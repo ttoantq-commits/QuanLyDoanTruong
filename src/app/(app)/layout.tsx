@@ -10,8 +10,8 @@ export default async function BoCucUngDung({ children }: { children: React.React
     <div className="khung-app min-h-dvh">
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("an-menu")==="1")document.documentElement.classList.add("an-menu")}catch(e){}` }} />
       <header className="bg-doan text-white print:hidden">
-        <div className="mx-auto max-w-5xl px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
+        <div className="px-4">
+          <div className="flex h-16 items-center justify-between gap-3">
             <MenuTrai muc={muc} tieuDe={p.truong.ten} phuDe={p.namHoc ? `Năm học ${p.namHoc.ten}` : "Chưa có năm học hiện tại"} />
             <div className="ten-dau min-w-0 flex-1">
               <div className="truncate text-base font-bold">{p.truong.ten}{p.truong.laGiaLap && <span className="ml-2 rounded bg-amber-400 px-1.5 text-xs text-slate-900">Giả lập</span>}</div>

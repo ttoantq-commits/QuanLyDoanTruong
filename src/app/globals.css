@@ -45,8 +45,6 @@ main:has(details.xem-gop-y[open]) .an-khi-gop-y { display: none; }
   .menu-doc { transform: none; }
   html.an-menu .menu-doc { transform: translateX(-100%); }
   .menu-phu { display: none; }
-  .khung-app { padding-left: 18rem; transition: padding-left .2s; }
-  html.an-menu .khung-app { padding-left: 0; }
 }
 @media print { .khung-app { padding-left: 0 !important; } }
 /* Bảng trong văn bản in */
@@ -54,4 +52,4 @@ main:has(details.xem-gop-y[open]) .an-khi-gop-y { display: none; }
 .bang-in th, .bang-in td { border: 1px solid #000; padding: 2px 6px; vertical-align: top; }
 .bang-in th { font-weight: 700; text-align: center; }
 /* Menu trái đang mở trên màn hình rộng: tên trường / năm học đã ở đầu menu, ẩn ở thanh trên */
-@media (min-width: 1024px) { html:not(.an-menu) .ten-dau { visibility: hidden; } }
+@media (min-width: 1024px) { html:not(.an-menu) :is(.ten-dau, .nut-menu-dau) { visibility: hidden; } }
