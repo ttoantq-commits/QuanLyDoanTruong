@@ -4,7 +4,9 @@ import { z } from "zod";
 import { giaoDich } from "@/lib/db";
 import { LoiNghiepVu } from "@/lib/loi";
 import { bamMatKhau, dungMatKhau, kiemTraMatKhauMoi } from "@/lib/auth/mat-khau";
-import { coGuiEmail, guiEmail } from "@/lib/email";
+import { coGuiEmailMacDinh, giaiMa, guiEmail, maHoa, type CauHinhGui } from "@/lib/email";
+import type { PoolClient } from "pg";
+import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { kiemTra } from "@/lib/services/kiem-tra";
 import { thuHoiPhienNguoiDung, type PhienTruong } from "@/lib/services/xac-thuc";
@@ -45,7 +47,6 @@ const THONG_BAO_CHUNG = `Nếu tài khoản có gắn email, liên kết đặt 
 
 /** Quên mật khẩu: nhập tên đăng nhập (c3mq.ten) hoặc email → gửi liên kết đặt lại. Không tiết lộ tài khoản có tồn tại hay không. */
 export async function yeuCauDatLaiMatKhau(v: { tenHoacEmail: string; goc: string }, ip?: string | null): Promise<string> {
-  if (!coGuiEmail()) throw new LoiNghiepVu("Hệ thống chưa bật gửi email. Hãy nhờ Quản trị trường đặt lại mật khẩu (Quản trị › Tài khoản).");
   const vao = v.tenHoacEmail.trim().toLowerCase();
   if (!vao) throw new LoiNghiepVu("Vui lòng nhập tên đăng nhập hoặc email.");
   const tim = await giaoDich({ cheDo: "KHONG" }, async (c) => {
@@ -62,6 +63,8 @@ export async function yeuCauDatLaiMatKhau(v: { tenHoacEmail: string; goc: string
   });
   if (!tim) return THONG_BAO_CHUNG;
   const truongId = String(tim.truong_id);
+  const cauHinh = await giaoDich({ cheDo: "KHONG" }, (c) => layCauHinhGui(c, truongId));
+  if (!cauHinh) throw new LoiNghiepVu("Trường chưa cài Gmail gửi thư. Hãy nhờ Quản trị trường đặt lại mật khẩu (Quản trị › Tài khoản).");
   const kq = await giaoDich({ cheDo: "TRUONG", truongId, nguoiDungId: "" }, async (c) => {
     const nd = (await c.query(
       `SELECT n.id, n.ten_dang_nhap, n.ho_ten, k.email FROM nguoi_dung n JOIN tai_khoan_chu k ON k.nguoi_dung_id = n.id
@@ -86,6 +89,9 @@ export async function yeuCauDatLaiMatKhau(v: { tenHoacEmail: string; goc: string
     html: `<p>Xin chào ${esc(kq.hoTen)},</p><p>Có yêu cầu đặt lại mật khẩu cho tài khoản <b>${esc(kq.ten)}</b>.</p>
       <p><a href="${link}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Đặt mật khẩu mới</a></p>
       <p style="color:#64748b">Liên kết có hiệu lực ${PHUT_HET_HAN} phút và chỉ dùng được một lần. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.</p>`,
+  }, cauHinh).catch((e) => {
+    console.error("Gửi email đặt lại mật khẩu lỗi:", (e as Error).message);
+    throw new LoiNghiepVu("Không gửi được email (Gmail của trường từ chối). Báo Quản trị trường kiểm tra mục Gmail gửi thư.");
   });
   return THONG_BAO_CHUNG;
 }
@@ -125,4 +131,67 @@ export async function datLaiBangLienKet(v: { token: string; matKhauMoi: string }
     await ghiLichSu(c, { truongId, nguoiDungId: id, hoTen: nd.ho_ten, ip },
       { bang: "nguoi_dung", banGhiId: id, hanhDong: "DAT_LAI_MAT_KHAU", lyDo: "Quên mật khẩu, đặt lại qua email" });
   });
+}
+
+// ================= Gmail gửi thư của trường (Thiết đặt trường) =================
+export async function layCauHinhGui(c: PoolClient, truongId: string): Promise<CauHinhGui | null> {
+  const r = (await c.query(`SELECT dia_chi, ten_hien_thi, mat_khau_mh FROM email_gui WHERE truong_id = $1`, [truongId])).rows[0];
+  if (r) {
+    try { return { diaChi: r.dia_chi, matKhau: giaiMa(r.mat_khau_mh), tenHienThi: r.ten_hien_thi }; } catch { return null; }
+  }
+  return coGuiEmailMacDinh() ? { diaChi: process.env.SMTP_USER!, matKhau: process.env.SMTP_PASS!, tenHienThi: null } : null;
+}
+
+export async function cauHinhEmailTruong(p: PhienTruong): Promise<{ diaChi: string; tenHienThi: string; daCo: boolean }> {
+  batBuocVaiTro(p, "QUAN_TRI_TRUONG");
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = (await c.query(`SELECT dia_chi, ten_hien_thi FROM email_gui WHERE truong_id = $1`, [p.truong.id])).rows[0];
+    return { diaChi: r?.dia_chi ?? "", tenHienThi: r?.ten_hien_thi ?? "", daCo: !!r };
+  });
+}
+
+/** Lưu Gmail gửi thư của trường. Ô mật khẩu để trống = giữ mật khẩu cũ. Địa chỉ để trống = tắt gửi thư. */
+export async function luuCauHinhEmailTruong(p: PhienTruong, v: { diaChi: string; matKhau: string; tenHienThi: string }, ip?: string | null) {
+  const vt = batBuocVaiTro(p, "QUAN_TRI_TRUONG");
+  const diaChi = v.diaChi.trim() ? kiemTra(EMAIL, v.diaChi) : null;
+  const matKhau = v.matKhau.replace(/\s+/g, "");
+  const tenHienThi = v.tenHienThi.trim().slice(0, 200) || null;
+  if (matKhau.length > 100) throw new LoiNghiepVu("Mật khẩu ứng dụng quá dài.");
+  await giaoDich(nguCanh(p), async (c) => {
+    const cu = (await c.query(`SELECT dia_chi FROM email_gui WHERE truong_id = $1 FOR UPDATE`, [p.truong.id])).rows[0];
+    if (!diaChi) {
+      await c.query(`DELETE FROM email_gui WHERE truong_id = $1`, [p.truong.id]);
+    } else if (cu) {
+      if (!matKhau && cu.dia_chi.toLowerCase() !== diaChi) throw new LoiNghiepVu("Đổi Gmail thì phải nhập mật khẩu ứng dụng của Gmail mới.");
+      await c.query(
+        `UPDATE email_gui SET dia_chi = $2, ten_hien_thi = $3, mat_khau_mh = coalesce($4, mat_khau_mh), sua_luc = now(), nguoi_sua_id = $5 WHERE truong_id = $1`,
+        [p.truong.id, diaChi, tenHienThi, matKhau ? maHoa(matKhau) : null, p.nguoiDung.id]);
+    } else {
+      if (!matKhau) throw new LoiNghiepVu("Vui lòng nhập mật khẩu ứng dụng (16 ký tự) của Gmail.");
+      await c.query(`INSERT INTO email_gui (truong_id, dia_chi, ten_hien_thi, mat_khau_mh, nguoi_sua_id) VALUES ($1,$2,$3,$4,$5)`,
+        [p.truong.id, diaChi, tenHienThi, maHoa(matKhau), p.nguoiDung.id]);
+    }
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
+      bang: "truong", banGhiId: p.truong.id, hanhDong: "SUA", lyDo: "Gmail gửi thư",
+      cu: { diaChi: cu?.dia_chi ?? null }, moi: { diaChi, doiMatKhau: !!matKhau },
+    });
+  });
+}
+
+/** Gửi thư thử bằng Gmail của trường tới chính Gmail đó (hoặc email của người bấm). */
+export async function guiThuEmailTruong(p: PhienTruong): Promise<string> {
+  batBuocVaiTro(p, "QUAN_TRI_TRUONG");
+  const ch = await giaoDich(nguCanh(p), async (c) =>
+    (await c.query(`SELECT 1 FROM email_gui WHERE truong_id = $1`, [p.truong.id])).rowCount ? layCauHinhGui(c, p.truong.id) : null);
+  if (!ch) throw new LoiNghiepVu("Chưa lưu Gmail gửi thư.");
+  const den = (await emailCuaToi(p)) ?? ch.diaChi;
+  try {
+    await guiEmail({ den, tieuDe: "Thư thử – Thi đua Đoàn trường", noiDung: `Gmail ${ch.diaChi} đã gửi thư được. Chức năng quên mật khẩu qua email đã sẵn sàng.` }, ch);
+  } catch (e) {
+    const m = (e as Error).message;
+    throw new LoiNghiepVu(/535|Username and Password|BadCredentials|Invalid login/i.test(m)
+      ? "Gmail từ chối đăng nhập: kiểm tra địa chỉ Gmail và mật khẩu ứng dụng 16 ký tự (không phải mật khẩu Gmail thường)."
+      : `Không gửi được thư: ${m.slice(0, 200)}`);
+  }
+  return den;
 }

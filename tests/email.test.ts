@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { dongPool } from "@/lib/db";
 import { docPhien, type PhienTruong } from "@/lib/services/xac-thuc";
-import { datEmailCuaToi, datLaiBangLienKet, kiemTraLienKetDatLai, yeuCauDatLaiMatKhau } from "@/lib/services/email-tai-khoan";
+import { cauHinhEmailTruong, datEmailCuaToi, datLaiBangLienKet, guiThuEmailTruong, kiemTraLienKetDatLai, luuCauHinhEmailTruong, yeuCauDatLaiMatKhau } from "@/lib/services/email-tai-khoan";
 import { dangNhapEmail } from "@/lib/services/dang-ky";
 import { datEmailTaiKhoan, datLaiMatKhau, taoTaiKhoan } from "@/lib/services/tai-khoan";
 import { dangNhapLai, taoQtht, taoTruongVaQtt } from "./tien-ich";
@@ -44,6 +44,15 @@ describe("Email tài khoản & quên mật khẩu", () => {
     await expect(datLaiBangLienKet({ token, matKhauMoi: "MatKhauKhac2026" })).rejects.toThrow(/hết hạn|đã được dùng/);
     const r = await dangNhapEmail({ email, matKhau: "MatKhauMoi2026" });
     expect(((await docPhien(r.token)) as PhienTruong).nguoiDung.tenDangNhap).toBe(tenDay);
+
+    // Gmail riêng của trường: lưu (mã hóa), gửi thư thử, thư quên mật khẩu đi từ Gmail đó
+    await expect(luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "", tenHienThi: "" })).rejects.toThrow(/mật khẩu ứng dụng/);
+    await luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "abcd efgh ijkl mnop", tenHienThi: "Đoàn trường" });
+    expect(await cauHinhEmailTruong(t.phien)).toEqual({ diaChi: "dt@gmail.com", tenHienThi: "Đoàn trường", daCo: true });
+    await luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "", tenHienThi: "Đoàn trường" }); // giữ mật khẩu cũ
+    expect(await guiThuEmailTruong(t.phien)).toBe("dt@gmail.com");
+    await yeuCauDatLaiMatKhau({ tenHoacEmail: email, goc: "http://x" });
+    expect((hop.at(-1) as unknown as { tu: string }).tu).toBe("dt@gmail.com");
 
     // Quản trị đặt mật khẩu cụ thể
     const k = await datLaiMatKhau(t.phien, idB, null, "abc123");

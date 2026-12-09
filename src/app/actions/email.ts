@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { thongDiepLoi } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
-import { datEmailCuaToi, datLaiBangLienKet, yeuCauDatLaiMatKhau } from "@/lib/services/email-tai-khoan";
+import { datEmailCuaToi, datLaiBangLienKet, guiThuEmailTruong, luuCauHinhEmailTruong, yeuCauDatLaiMatKhau } from "@/lib/services/email-tai-khoan";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -43,4 +43,24 @@ export async function hdDatLaiMatKhau(_: KetQua, f: FormData): Promise<KetQua> {
     return { loi: thongDiepLoi(e) };
   }
   redirect("/dang-nhap?da-dat-lai=1");
+}
+
+export async function hdLuuEmailTruong(_: KetQua, f: FormData): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  try {
+    await luuCauHinhEmailTruong(p, { diaChi: s(f, "diaChi"), matKhau: s(f, "matKhau"), tenHienThi: s(f, "tenHienThi") }, await layIp());
+    revalidatePath("/quan-tri/truong");
+    return { thongBao: s(f, "diaChi").trim() ? "Đã lưu Gmail gửi thư. Bấm “Gửi thư thử” để kiểm tra." : "Đã tắt gửi thư." };
+  } catch (e) {
+    return { loi: thongDiepLoi(e) };
+  }
+}
+
+export async function hdGuiThuEmail(): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  try {
+    return { thongBao: `Đã gửi thư thử tới ${await guiThuEmailTruong(p)}. Kiểm tra hộp thư (cả mục Spam).` };
+  } catch (e) {
+    return { loi: thongDiepLoi(e) };
+  }
 }

@@ -5,8 +5,10 @@ import { layThongTinTruong } from "@/lib/services/thong-tin-truong";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdLuuThongTinTruong } from "@/app/actions/thong-tin-truong";
+import { hdGuiThuEmail, hdLuuEmailTruong } from "@/app/actions/email";
+import { cauHinhEmailTruong } from "@/lib/services/email-tai-khoan";
 
-export const metadata: Metadata = { title: "Thông tin trường" };
+export const metadata: Metadata = { title: "Thiết đặt trường" };
 
 function O({ ten, nhan, gt, bb, goiY, sua }: { ten: string; nhan: string; gt: string; bb?: boolean; goiY?: string; sua: boolean }) {
   return (
@@ -20,10 +22,11 @@ export default async function TrangThongTinTruong() {
   if (!coVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH")) return <p className="the text-sm">Bạn không có quyền xem trang này.</p>;
   const t = await layThongTinTruong(p);
   const sua = coVaiTro(p, "QUAN_TRI_TRUONG");
+  const em = sua ? await cauHinhEmailTruong(p) : null;
   return (
     <div className="space-y-4">
       <section className="the">
-        <h1 className="text-lg font-bold">Thông tin trường</h1>
+        <h1 className="text-lg font-bold">Thiết đặt trường</h1>
         <p className="text-sm text-slate-500">Mã trường: <b>{t.ma}</b> (dùng khi đăng nhập){t.email && <> · Email người đăng ký: {t.email}</>}</p>
       </section>
       <FormHanhDong action={hdLuuThongTinTruong} className="the space-y-3">
@@ -36,6 +39,35 @@ export default async function TrangThongTinTruong() {
         <O sua={sua} ten="hieuTruong" nhan="Hiệu trưởng" gt={t.hieuTruong} />
         {sua ? <NutGui>Lưu</NutGui> : <p className="text-xs text-slate-500">Chỉ Quản trị trường sửa được.</p>}
       </FormHanhDong>
+      {em && (
+        <section className="the space-y-3">
+          <h2 className="font-bold">Gmail gửi thư {em.daCo ? <span className="huy-hieu ml-1 bg-green-100 text-green-800">Đang bật</span> : <span className="huy-hieu ml-1 bg-slate-100 text-slate-600">Chưa cài</span>}</h2>
+          <p className="text-sm text-slate-600">Dùng Gmail riêng của Đoàn trường để gửi thư quên mật khẩu cho mọi người trong trường. Mật khẩu được mã hóa khi lưu, không ai xem lại được.</p>
+          <FormHanhDong action={hdLuuEmailTruong} className="space-y-3">
+            <div><label className="nhan" htmlFor="diaChi">Địa chỉ Gmail của Đoàn trường</label>
+              <input id="diaChi" name="diaChi" type="email" className="o-nhap" defaultValue={em.diaChi} placeholder="doantruong.minhquang@gmail.com" autoComplete="off" /></div>
+            <div><label className="nhan" htmlFor="matKhauUd">Mật khẩu ứng dụng (16 ký tự){em.daCo && " – để trống nếu không đổi"}</label>
+              <input id="matKhauUd" name="matKhau" type="password" className="o-nhap" autoComplete="new-password" placeholder={em.daCo ? "•••• •••• •••• ••••" : "abcd efgh ijkl mnop"} /></div>
+            <div><label className="nhan" htmlFor="tenHienThi">Tên người gửi hiển thị</label>
+              <input id="tenHienThi" name="tenHienThi" className="o-nhap" maxLength={200} defaultValue={em.tenHienThi} placeholder={t.tenDonVi || "Đoàn trường"} /></div>
+            <NutGui>Lưu</NutGui>
+          </FormHanhDong>
+          {em.daCo && (
+            <FormHanhDong action={hdGuiThuEmail}>
+              <NutGui className="nut-phu">Gửi thư thử</NutGui>
+            </FormHanhDong>
+          )}
+          <details className="text-sm text-slate-600">
+            <summary className="cursor-pointer text-doan">Cách lấy mật khẩu ứng dụng Gmail</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Đăng nhập Gmail của Đoàn trường, bật <b>Xác minh 2 bước</b> (myaccount.google.com › Bảo mật).</li>
+              <li>Mở <a className="text-doan underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">myaccount.google.com/apppasswords</a>, đặt tên “Thi dua”, bấm Tạo.</li>
+              <li>Chép 16 ký tự Google hiện ra vào ô “Mật khẩu ứng dụng” ở trên, bấm Lưu rồi Gửi thư thử.</li>
+            </ol>
+            <p className="mt-2">Để tắt gửi thư: xóa trống ô Gmail rồi bấm Lưu.</p>
+          </details>
+        </section>
+      )}
     </div>
   );
 }
