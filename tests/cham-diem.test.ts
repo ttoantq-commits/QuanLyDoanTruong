@@ -77,7 +77,7 @@ describe("Phân công", () => {
     const ds = await cd.danhSachPhanCong(ptA, tuanA);
     expect(ds.length).toBe(4);
     // thứ tự xoay 12A1, 11A1, 10A2, 10A1; tuần 1: mỗi lớp kiểm tra lớp liền sau, lớp cuối quay về đầu
-    expect(ds.map((x) => [x.tenLopCham, x.tenLopBiCham])).toEqual([["12A1", "11A1"], ["11A1", "10A2"], ["10A2", "10A1"], ["10A1", "12A1"]]);
+    expect(ds.map((x) => [x.tenLopCham, x.tenLopBiCham])).toEqual([["10A1", "12A1"], ["10A2", "10A1"], ["11A1", "10A2"], ["12A1", "11A1"]]);
     expect(ds.every((x) => x.loai === "XOAY_VONG")).toBe(true);
   });
   it("sửa tay phải có lý do, không tự chấm mình", async () => {

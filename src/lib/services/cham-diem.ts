@@ -73,7 +73,7 @@ export async function danhSachPhanCong(p: PhienTruong, tuanId: string): Promise<
       `SELECT pc.id, pc.lop_cham_id, lc.ten AS ten_cham, pc.lop_bi_cham_id, l.ten AS ten_bi_cham, pc.loai, pc.ly_do
          FROM phan_cong pc JOIN lop l ON l.id = pc.lop_bi_cham_id JOIN lop lc ON lc.id = pc.lop_cham_id
         WHERE pc.tuan_id = $1 AND pc.thu_hoi_luc IS NULL
-        ORDER BY lc.khoi DESC NULLS LAST, length(lc.ten) DESC, lc.ten DESC`,
+        ORDER BY lc.khoi NULLS LAST, length(lc.ten), lc.ten`,
       [tuanId],
     );
     // Tài khoản chỉ có vai trò Cờ đỏ: chỉ thấy phân công của lớp mình

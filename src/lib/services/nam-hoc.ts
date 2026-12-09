@@ -65,7 +65,7 @@ function kiemTraHocKy(tuNgay: string, denNgay: string, v: Partial<HocKy> | undef
 export async function danhSachNamHoc(p: PhienTruong): Promise<NamHoc[]> {
   batBuocVaiTro(p, ...XEM);
   return giaoDich(nguCanh(p), async (c) => {
-    const r = await c.query(`SELECT id, ten, tu_ngay, den_ngay, hien_tai, che_do_cham, hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc ORDER BY ten DESC`);
+    const r = await c.query(`SELECT id, ten, tu_ngay, den_ngay, hien_tai, che_do_cham, hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc ORDER BY ten`);
     return r.rows.map((x) => ({
       id: String(x.id), ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, hienTai: x.hien_tai, cheDoCham: x.che_do_cham,
       hocKy: x.hk1_tu ? { hk1Tu: x.hk1_tu, hk1Den: x.hk1_den, hk2Tu: x.hk2_tu, hk2Den: x.hk2_den } : null,
