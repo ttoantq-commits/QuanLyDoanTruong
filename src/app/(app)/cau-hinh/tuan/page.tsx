@@ -17,11 +17,11 @@ function ChonTuan({ tuan, chon }: { tuan: Tuan[]; chon: string[] }) {
   const den = so.length ? Math.max(...so) : tuan[tuan.length - 1]?.soTuan;
   const chon1 = (name: string, macDinh?: number) => (
     <select name={name} className="o-nhap" defaultValue={macDinh} required>
-      {tuan.map((t) => <option key={t.id} value={t.soTuan}>{t.ten} ({ngayVN(t.tuNgay)})</option>)}
+      {tuan.map((t) => <option key={t.id} value={t.soTuan}>{t.ten} · {ngayVN(t.tuNgay).slice(0, 5)}</option>)}
     </select>
   );
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-3">
       <div><label className="nhan">Từ tuần</label>{chon1("tuTuan", tu)}</div>
       <div><label className="nhan">Đến tuần</label>{chon1("denTuan", den)}</div>
       <p className="col-span-2 text-xs text-slate-500">Các đợt được dùng chung tuần, ví dụ Đợt 1 tuần 1–10, Đợt 2 tuần 1–20.</p>
@@ -37,12 +37,12 @@ export default async function TrangTuan() {
   return (
     <div className="space-y-4">
       <section className="the space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-bold">Đợt thi đua ({dot.length})</h2>
         </div>
         {dot.map((d) => (
           <div key={d.id} className="rounded-lg border border-slate-200 p-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="font-semibold">{d.ten}</span>
               <span className="text-sm text-slate-500">{(() => { const so = tuan.filter((t) => d.tuanIds.includes(t.id)).map((t) => t.soTuan); return so.length ? `Tuần ${Math.min(...so)} – ${Math.max(...so)} (${so.length} tuần)` : "Chưa có tuần"; })()}</span>
               {d.trangThai === "DA_CHOT" && <span className="huy-hieu bg-slate-200">Đã chốt</span>}
@@ -50,7 +50,7 @@ export default async function TrangTuan() {
             {sua && d.trangThai === "MO" && (
               <details className="mt-2">
                 <summary className="cursor-pointer text-sm text-doan">Sửa đợt</summary>
-                <FormHanhDong action={hdLuuDot} className="mt-2 space-y-2">
+                <FormHanhDong action={hdLuuDot} className="mt-2 space-y-3">
                   <input type="hidden" name="id" value={d.id} />
                   <input name="ten" defaultValue={d.ten} className="o-nhap" required maxLength={100} />
                   <ChonTuan tuan={tuan} chon={d.tuanIds} />
@@ -67,7 +67,7 @@ export default async function TrangTuan() {
         {sua && tuan.length > 0 && (
           <details className="rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer text-sm font-medium text-doan">+ Tạo đợt mới</summary>
-            <FormHanhDong action={hdLuuDot} xoaSauKhiXong className="mt-2 space-y-2">
+            <FormHanhDong action={hdLuuDot} xoaSauKhiXong className="mt-2 space-y-3">
               <input name="ten" className="o-nhap" placeholder={`Đợt ${dot.length + 1}`} required maxLength={100} />
               <ChonTuan tuan={tuan} chon={[]} />
               <NutGui className="nut-phu nut-nho">Tạo đợt</NutGui>
@@ -77,7 +77,7 @@ export default async function TrangTuan() {
       </section>
 
       <section className="the space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-bold">Tuần ({tuan.length})</h2>
           {sua && (
             <FormHanhDong action={hdSinhTuan}><NutGui className="nut-phu nut-nho">Sinh tiếp tuần còn thiếu</NutGui></FormHanhDong>
@@ -122,7 +122,7 @@ export default async function TrangTuan() {
         {sua && (
           <details className="rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer text-sm text-doan">+ Thêm tuần thủ công</summary>
-            <FormHanhDong action={hdThemTuan} className="mt-2 flex flex-wrap items-end gap-2">
+            <FormHanhDong action={hdThemTuan} className="mt-2 flex flex-wrap items-end gap-3">
               <div><label className="nhan">Số tuần</label><input name="soTuan" className="o-nhap w-24" inputMode="numeric" required /></div>
               <div><label className="nhan">Từ ngày</label><ONgay name="tuNgay" required /></div>
               <div><label className="nhan">Đến ngày</label><ONgay name="denNgay" required /></div>

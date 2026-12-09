@@ -30,10 +30,10 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
   const chon = tieuChi.find((t) => t.id === tc);
   if (tieuChi.length === 0) return <p className="text-sm text-amber-700">Chưa có barem chấm. Đoàn trường cần nhập barem trước.</p>;
   return (
-    <form ref={ref} onSubmit={guiKhongXoa(guiDi)} className="space-y-2 rounded-lg bg-slate-50 p-3">
+    <form ref={ref} onSubmit={guiKhongXoa(guiDi)} className="space-y-3 rounded-lg bg-slate-50 p-3">
       <input type="hidden" name="tuanId" value={tuanId} />
       <input type="hidden" name="lopId" value={lopId} />
-      <fieldset disabled={dangGui} className="contents">
+      <fieldset disabled={dangGui} className="m-0 min-w-0 space-y-3 border-0 p-0">
         <div>
           <label className="nhan">Học sinh</label>
           <select name="hocSinhId" className="o-nhap" defaultValue="">
@@ -50,7 +50,7 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
             {tot.length > 0 && <optgroup label="Việc tốt (cộng điểm)">{tot.map((t) => <option key={t.id} value={t.id}>{t.ten} (+{vn(t.diem)})</option>)}</optgroup>}
           </select>
         </div>
-        <div className="grid grid-cols-[9.5rem_1fr] gap-2">
+        <div className="grid grid-cols-[9.5rem_1fr] gap-3">
           <div><label className="nhan">Ngày</label>
             <select name="ngay" className="o-nhap px-2" defaultValue={ngayMacDinh}>
               {Array.from({ length: 7 }, (_, i) => congNgayVN(tuNgay, i)).filter((n) => n <= denNgay).map((n) => <option key={n} value={n}>{thuVN(n)} {n.slice(8, 10)}/{n.slice(5, 7)}</option>)}

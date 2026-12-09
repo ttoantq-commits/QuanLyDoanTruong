@@ -31,14 +31,14 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
             Lớp chưa có sẽ được tạo; học sinh đã có (cùng lớp, họ tên, ngày sinh) được cập nhật. Lỗi ở bất kỳ dòng nào thì không ghi dòng nào.
           </p>
           <a href="/api/mau-hoc-sinh" className="nut-phu nut-nho mb-2">⬇ Tải file mẫu</a>
-          <FormHanhDong action={hdNhapExcelHocSinh} xoaSauKhiXong className="space-y-2">
+          <FormHanhDong action={hdNhapExcelHocSinh} xoaSauKhiXong className="space-y-3">
             <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
             <NutGui>Tải lên và nhập</NutGui>
           </FormHanhDong>
         </section>
       )}
-      <section className="the space-y-2">
+      <section className="the space-y-3">
         <label className="nhan">Lớp</label>
         <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} />
         <p className="text-sm text-slate-500">Lớp {chon.ten}: {ds.filter((x) => x.dangDung).length} học sinh</p>
@@ -47,7 +47,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
         <section className="the">
           <h2 className="mb-1 font-bold">Thêm học sinh lớp {chon.ten}</h2>
           <p className="mb-2 text-xs text-slate-500">Dán danh sách từ Excel: mỗi dòng một em, có thể kèm cột STT ở đầu. Ví dụ: <code>1⇥Nguyễn Văn An</code></p>
-          <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-2">
+          <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-3">
             <input type="hidden" name="lopId" value={chon.id} />
             <textarea name="danhSach" rows={6} className="o-nhap font-mono text-sm" required placeholder={"1\tNguyễn Văn An\n2\tTrần Thị Bình"} />
             <NutGui>Thêm</NutGui>
@@ -69,7 +69,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
               {sua && (
                 <details>
                   <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
-                  <FormHanhDong action={hdSuaHocSinh} className="mt-1 grid grid-cols-[4rem_1fr] gap-2 sm:grid-cols-[4rem_1fr_auto_auto] sm:items-center">
+                  <FormHanhDong action={hdSuaHocSinh} className="mt-1 grid grid-cols-[4rem_1fr] gap-3 sm:grid-cols-[4rem_1fr_auto_auto] sm:items-center">
                     <input type="hidden" name="id" value={h.id} />
                     <input name="stt" className="o-nhap" inputMode="numeric" defaultValue={h.stt ?? ""} />
                     <input name="hoTen" className="o-nhap" required defaultValue={h.hoTen} />

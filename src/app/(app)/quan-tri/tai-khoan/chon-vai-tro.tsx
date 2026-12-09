@@ -6,11 +6,11 @@ import { TEN_VAI_TRO, VAI_TRO } from "@/lib/vai-tro";
 export function ChonVaiTro({ lop, nhieu }: { lop: { id: string; ten: string }[]; nhieu: boolean }) {
   const [gvcn, setGvcn] = useState(false);
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {nhieu ? (
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {VAI_TRO.map((v) => (
-            <label key={v} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
+            <label key={v} className="flex items-center gap-3 rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
               <input type="checkbox" name="vaiTro" value={v} onChange={(e) => v === "GVCN" && setGvcn(e.target.checked)} />
               {TEN_VAI_TRO[v]}
             </label>

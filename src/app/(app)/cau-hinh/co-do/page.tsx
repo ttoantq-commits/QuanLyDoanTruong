@@ -29,7 +29,7 @@ export default async function TrangCoDo() {
       {sua && (
         <section className="the">
           <h2 className="mb-2 font-bold">Thêm thành viên đội cờ đỏ</h2>
-          <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr_auto] sm:items-end">
+          <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="grid gap-3 sm:grid-cols-[8rem_1fr_1fr_auto] sm:items-end">
             <ChonHocSinhLop lop={lop} hocSinh={hs} />
             <div><label className="nhan">Tài khoản đăng nhập (vai trò Cờ đỏ)</label><ChonTk tk={tk} /></div>
             <NutGui>Thêm</NutGui>
@@ -49,7 +49,7 @@ export default async function TrangCoDo() {
               {sua && (
                 <details>
                   <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
-                  <FormHanhDong action={hdSuaCoDo} className="mt-1 grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center">
+                  <FormHanhDong action={hdSuaCoDo} className="mt-1 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center">
                     <input type="hidden" name="id" value={c.id} />
                     <ChonHocSinhLop lop={lop} hocSinh={hs} lopCoDinh={c.lopId} tenMacDinh={c.hoTen} />
                     <ChonTk tk={tk} macDinh={c.nguoiDungId} />

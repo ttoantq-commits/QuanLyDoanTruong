@@ -44,10 +44,10 @@ export default async function TrangTaiKhoan() {
 
       <section>
         <h2 className="mb-2 text-base font-bold">Danh sách tài khoản ({ds.length})</h2>
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {ds.map((t) => (
             <li key={t.id} className="the">
-              <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="font-semibold">{t.hoTen}</div>
                   <div className="text-sm text-slate-500">{t.tenDangNhap}</div>
@@ -74,26 +74,26 @@ export default async function TrangTaiKhoan() {
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm font-medium text-doan">Thao tác</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <FormHanhDong action={hanhDongGanVaiTro} className="space-y-2 rounded-lg bg-slate-50 p-3">
+                  <FormHanhDong action={hanhDongGanVaiTro} className="space-y-3 rounded-lg bg-slate-50 p-3">
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Gán thêm vai trò</div>
                     <ChonVaiTro lop={lop} nhieu={false} />
                     <NutGui className="nut-phu nut-nho">Gán</NutGui>
                   </FormHanhDong>
-                  <FormHanhDong action={hanhDongSuaHoTen} className="space-y-2 rounded-lg bg-slate-50 p-3">
+                  <FormHanhDong action={hanhDongSuaHoTen} className="space-y-3 rounded-lg bg-slate-50 p-3">
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Sửa họ tên</div>
                     <input name="hoTen" className="o-nhap" defaultValue={t.hoTen} required maxLength={100} />
                     <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                   </FormHanhDong>
-                  <FormHanhDong action={hanhDongDatLaiMatKhau} className="space-y-2 rounded-lg bg-slate-50 p-3"
+                  <FormHanhDong action={hanhDongDatLaiMatKhau} className="space-y-3 rounded-lg bg-slate-50 p-3"
                     xacNhan={`Đặt lại mật khẩu cho ${t.hoTen}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`}>
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Quên mật khẩu</div>
                     <NutGui className="nut-phu nut-nho">Đặt lại mật khẩu tạm</NutGui>
                   </FormHanhDong>
                   {t.id !== p.nguoiDung.id && (
-                    <FormHanhDong action={hanhDongKhoa} className="space-y-2 rounded-lg bg-slate-50 p-3"
+                    <FormHanhDong action={hanhDongKhoa} className="space-y-3 rounded-lg bg-slate-50 p-3"
                       xacNhan={t.kichHoat ? `Khóa tài khoản ${t.hoTen}? Người này bị đăng xuất ngay.` : undefined}>
                       <input type="hidden" name="id" value={t.id} />
                       <input type="hidden" name="khoa" value={t.kichHoat ? "1" : "0"} />

@@ -21,19 +21,19 @@ export default async function TrangTruong({ params }: { params: Promise<{ id: st
     <div className="space-y-5">
       <Link href="/he-thong" className="text-sm text-doan">← Danh sách trường</Link>
       <section className="the space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-lg font-bold">{t.ten}</h1>
           <span className="font-mono text-sm text-slate-500">{t.ma}</span>
           <TrangThaiTruong tt={t.trangThai} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormHanhDong action={hanhDongSuaTruong} className="space-y-2">
+          <FormHanhDong action={hanhDongSuaTruong} className="space-y-3">
             <input type="hidden" name="truongId" value={t.id} />
             <label className="nhan">Đổi tên trường</label>
             <input name="ten" className="o-nhap" defaultValue={t.ten} required maxLength={200} />
             <NutGui className="nut-phu nut-nho">Lưu tên</NutGui>
           </FormHanhDong>
-          <FormHanhDong action={hanhDongSuaTruong} className="space-y-2"
+          <FormHanhDong action={hanhDongSuaTruong} className="space-y-3"
             xacNhan="Đổi trạng thái trường? Tạm khóa hoặc ngừng hoạt động sẽ đăng xuất ngay mọi người dùng của trường.">
             <input type="hidden" name="truongId" value={t.id} />
             <label className="nhan">Trạng thái</label>
@@ -48,9 +48,9 @@ export default async function TrangTruong({ params }: { params: Promise<{ id: st
 
       <section className="the space-y-3">
         <h2 className="text-base font-bold">Tài khoản Quản trị trường</h2>
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {qtt.map((q) => (
-            <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
+            <li key={q.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
               <div>
                 <div className="font-medium">{q.hoTen}</div>
                 <div className="text-sm text-slate-500">{q.tenDangNhap}
@@ -58,7 +58,7 @@ export default async function TrangTruong({ params }: { params: Promise<{ id: st
                   {q.phaiDoiMk && <span className="huy-hieu ml-2 bg-amber-100 text-amber-800">Chưa đổi mật khẩu tạm</span>}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-3">
                 <FormHanhDong action={hanhDongDatLaiMkQtt} xacNhan="Đặt lại mật khẩu tạm cho tài khoản này?">
                   <input type="hidden" name="truongId" value={t.id} /><input type="hidden" name="id" value={q.id} />
                   <NutGui className="nut-phu nut-nho">Đặt lại mật khẩu</NutGui>

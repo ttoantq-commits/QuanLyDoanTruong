@@ -12,6 +12,7 @@ import { ID, kiemTra } from "@/lib/services/kiem-tra";
 import { DIEM } from "@/lib/services/nam-hoc";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
+import { xepTheoTen } from "@/lib/dinh-dang";
 
 const XEM: VaiTro[] = ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH", "CO_DO"];
 /** Vai trò được nhập điểm cho mọi lớp (không cần phân công). */
@@ -223,6 +224,7 @@ export async function bangNhapDiem(p: PhienTruong, tuanId: string): Promise<Bang
     if (cheDoCham === "THEO_TIEU_CHI" && lopNhap.length) {
       const hs = await c.query(`SELECT id, lop_id, stt, ho_ten FROM hoc_sinh WHERE lop_id = ANY($1::bigint[]) AND dang_dung ORDER BY stt NULLS LAST, ho_ten`, [lopNhap]);
       for (const x of hs.rows) (hocSinh[String(x.lop_id)] ??= []).push({ id: String(x.id), stt: x.stt, hoTen: x.ho_ten });
+      for (const k of Object.keys(hocSinh)) hocSinh[k] = xepTheoTen(hocSinh[k], (h) => h.hoTen);
     }
     return { tuan, cheDoCham, diemGoc: nhr.diem_goc, nguong: { toiThieu: ng?.toi_thieu ?? null, toiDa: ng?.toi_da ?? null }, tieuChi, dong, nhapMoiLop, ghiNhan, hocSinh };
   });

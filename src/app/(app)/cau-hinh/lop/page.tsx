@@ -18,7 +18,7 @@ export default async function TrangLop() {
       {sua && (
         <section className="the">
           <h2 className="mb-2 font-bold">Thêm lớp</h2>
-          <FormHanhDong action={hdTaoLop} xoaSauKhiXong className="space-y-2">
+          <FormHanhDong action={hdTaoLop} xoaSauKhiXong className="space-y-3">
             <label className="nhan">Mỗi dòng một lớp; có thể ghi kèm sĩ số sau dấu chấm phẩy</label>
             <textarea name="danhSach" rows={5} className="o-nhap font-mono" placeholder={"10A1;42\n10A2;40\n11A1"} required />
             <NutGui>Thêm lớp</NutGui>
@@ -31,7 +31,7 @@ export default async function TrangLop() {
           {ds.map((l) => (
             <li key={l.id} className="px-4 py-2">
               {sua ? (
-                <FormHanhDong action={hdSuaLop} className="flex flex-wrap items-center gap-2">
+                <FormHanhDong action={hdSuaLop} className="flex flex-wrap items-center gap-3">
                   <input type="hidden" name="id" value={l.id} />
                   <input name="ten" defaultValue={l.ten} className="o-nhap w-28 py-1.5" required maxLength={30} />
                   <input name="siSo" defaultValue={l.siSo ?? ""} className="o-nhap w-20 py-1.5" inputMode="numeric" placeholder="Sĩ số" />

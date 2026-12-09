@@ -17,7 +17,7 @@ export default async function TaiKhoanCuaToi() {
         <div><span className="text-slate-500">Tên đăng nhập:</span> {p.nguoiDung.tenDangNhap}</div>
         <div><span className="text-slate-500">Vai trò:</span> {p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? ` lớp ${v.tenLop}` : "")).join(", ") || "—"}</div>
       </section>
-      <section className="the flex flex-col gap-2">
+      <section className="the flex flex-col gap-3">
         <Link href="/doi-mat-khau" className="nut-phu">Đổi mật khẩu</Link>
         <form action={hanhDongDangXuat}><button className="nut-phu w-full">Đăng xuất</button></form>
         <form action={hanhDongDangXuat}>

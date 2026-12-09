@@ -9,6 +9,7 @@ import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/
 import { HO_TEN, ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
+import { xepTheoTen } from "@/lib/dinh-dang";
 
 const QUAN_LY: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
 export type HocSinh = {
@@ -49,7 +50,7 @@ export async function danhSachHocSinh(p: PhienTruong, lopId: string, chiDangDung
       `SELECT id, lop_id, stt, ho_ten, dang_dung, ngay_sinh, gioi_tinh, doan_vien, cho_o, ghi_chu, dia_chi, cccd
          FROM hoc_sinh WHERE lop_id = $1 ${chiDangDung ? "AND dang_dung" : ""} ORDER BY stt NULLS LAST, ho_ten`, [lopId]);
     const day = coTheSuaHocSinh(p, lopId);
-    return r.rows.map((x) => ({
+    return xepTheoTen(r.rows, (x) => x.ho_ten).map((x) => ({
       id: String(x.id), lopId: String(x.lop_id), stt: x.stt, hoTen: x.ho_ten, dangDung: x.dang_dung,
       ngaySinh: x.ngay_sinh, gioiTinh: x.gioi_tinh, doanVien: x.doan_vien, choO: x.cho_o, ghiChu: x.ghi_chu,
       diaChi: day ? x.dia_chi : null, cccd: day ? x.cccd : null,
@@ -109,6 +110,6 @@ export async function tenHocSinhTheoLop(p: PhienTruong): Promise<{ lopId: string
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
       `SELECT lop_id, ho_ten FROM hoc_sinh WHERE nam_hoc_id = $1 AND dang_dung ORDER BY lop_id, stt NULLS LAST, ho_ten`, [nh.id]);
-    return r.rows.map((x) => ({ lopId: String(x.lop_id), hoTen: x.ho_ten as string }));
+    return xepTheoTen(r.rows.map((x) => ({ lopId: String(x.lop_id), hoTen: x.ho_ten as string })), (h) => h.hoTen);
   });
 }

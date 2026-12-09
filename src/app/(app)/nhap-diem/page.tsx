@@ -27,7 +27,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
   const homNay = homNayVN();
   return (
     <div className="space-y-3">
-      <div className="the space-y-2">
+      <div className="the space-y-3">
         <h1 className="text-lg font-bold">Nhập điểm tuần</h1>
         <ChonTuan ds={ds} chon={chon.id} />
         <p className="text-sm text-slate-600">
@@ -42,18 +42,18 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
           </p>
         )}
       </div>
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {b.dong.map((d) => (
           <li key={d.lopId} className="the p-0">
             <details>
-              <summary className="flex cursor-pointer items-center gap-2 px-4 py-3">
+              <summary className="flex cursor-pointer items-center gap-3 px-4 py-3">
                 <span className="w-16 font-bold">{d.tenLop}</span>
                 <span className="flex-1 text-xs text-slate-500">{d.lopCham.length ? `Lớp chấm: ${d.lopCham.join(", ")}` : "Chưa phân công"}</span>
                 {!d.diem ? <span className="huy-hieu bg-slate-100 text-slate-500">Chưa nhập</span>
                   : d.diem.tinhTrang === "KHONG_CHAM" ? <span className="huy-hieu bg-amber-100 text-amber-800">Không chấm</span>
                   : <span className={`huy-hieu text-sm ${d.diem.ngoaiNguong ? "bg-amber-100 text-amber-900" : "bg-green-100 text-green-800"}`}>{diemVN(d.diem.diem!)}</span>}
               </summary>
-              <div className="space-y-2 border-t border-slate-100 px-4 py-3">
+              <div className="space-y-3 border-t border-slate-100 px-4 py-3">
                 {d.diem && (
                   <p className="text-xs text-slate-500">
                     Nhập bởi {d.diem.nguoiNhap} lúc {gioVN(d.diem.nhapLuc)}
@@ -64,12 +64,12 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
                 {theoTc && (() => {
                   const gn = b.ghiNhan.filter((g) => g.lopId === d.lopId);
                   return (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       <div className="text-sm font-semibold">Ghi nhận trong tuần ({gn.length})</div>
                       {gn.length > 0 && (
                         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                           {gn.map((g) => (
-                            <li key={g.id} className="flex items-start gap-2 px-3 py-2 text-sm">
+                            <li key={g.id} className="flex items-start gap-3 px-3 py-2 text-sm">
                               <span className={`w-12 shrink-0 font-semibold ${Number(g.diem) < 0 ? "text-red-700" : "text-green-700"}`}>{Number(g.diem) > 0 ? "+" : ""}{diemVN(g.diem)}</span>
                               <span className="flex-1">
                                 <b>{g.tenHocSinh ?? "Cả lớp"}</b> · {g.tenTieuChi}

@@ -22,8 +22,8 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
     guiDi(f);
   }
   return (
-    <form ref={ref} onSubmit={guiKhongXoa(guiDi)} className="space-y-2">
-      <fieldset disabled={dangGui} className="contents">
+    <form ref={ref} onSubmit={guiKhongXoa(guiDi)} className="space-y-3">
+      <fieldset disabled={dangGui} className="m-0 min-w-0 space-y-3 border-0 p-0">
         <input type="hidden" name="tuanId" value={tuanId} />
         <input type="hidden" name="lopId" value={dong.lopId} />
         <div className="flex gap-4 text-sm">
@@ -44,7 +44,7 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
         )}
         <details className="text-sm" open={!!(d?.uuDiem || d?.hanChe)}>
           <summary className="cursor-pointer text-doan">Nhận xét (ưu điểm, hạn chế)</summary>
-          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+          <div className="mt-1 grid gap-3 sm:grid-cols-2">
             <textarea name="uuDiem" rows={2} className="o-nhap" placeholder="Ưu điểm" maxLength={2000} defaultValue={d?.uuDiem ?? ""} />
             <textarea name="hanChe" rows={2} className="o-nhap" placeholder="Hạn chế" maxLength={2000} defaultValue={d?.hanChe ?? ""} />
           </div>

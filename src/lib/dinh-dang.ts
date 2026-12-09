@@ -36,3 +36,20 @@ export function gioVN(t: Date | string): string {
 export function congNgayVN(s: string, n: number): string {
   return new Date(Date.parse(s + "T00:00:00Z") + n * 86400_000).toISOString().slice(0, 10);
 }
+
+const soSanhVN = new Intl.Collator("vi", { sensitivity: "base", numeric: true });
+
+/** So sánh họ tên kiểu Việt Nam: theo Tên (chữ cuối), rồi Họ đệm. */
+export function soSanhHoTen(a: string, b: string): number {
+  const tach = (s: string) => {
+    const t = s.trim().split(/\s+/);
+    return [t[t.length - 1] ?? "", t.slice(0, -1).join(" ")];
+  };
+  const [ta, ha] = tach(a), [tb, hb] = tach(b);
+  return soSanhVN.compare(ta, tb) || soSanhVN.compare(ha, hb);
+}
+
+/** Sắp xếp danh sách theo họ tên kiểu Việt Nam (giữ nhóm theo khóa nếu có). */
+export function xepTheoTen<T>(ds: T[], hoTen: (x: T) => string, nhom?: (x: T) => string): T[] {
+  return [...ds].sort((a, b) => (nhom ? soSanhVN.compare(nhom(a), nhom(b)) : 0) || soSanhHoTen(hoTen(a), hoTen(b)));
+}

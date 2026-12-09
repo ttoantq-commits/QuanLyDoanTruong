@@ -9,6 +9,7 @@ import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen
 import { HO_TEN, ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
+import { xepTheoTen } from "@/lib/dinh-dang";
 
 const XEM: VaiTro[] = ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH"];
 const NGAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ.").refine((s) => !Number.isNaN(Date.parse(s + "T00:00:00Z")), "Ngày không hợp lệ.");
@@ -369,7 +370,9 @@ export async function danhSachCoDo(p: PhienTruong): Promise<CoDo[]> {
         WHERE c.nam_hoc_id = $1 ORDER BY l.khoi NULLS LAST, length(l.ten), l.ten, c.ho_ten`,
       [nh.id],
     );
-    return r.rows.map((x) => ({
+    const thuTu = new Map<string, string>();
+    for (const x of r.rows) if (!thuTu.has(String(x.lop_id))) thuTu.set(String(x.lop_id), String(thuTu.size).padStart(5, "0"));
+    return xepTheoTen(r.rows, (x) => x.ho_ten, (x) => thuTu.get(String(x.lop_id))!).map((x) => ({
       id: String(x.id), lopId: String(x.lop_id), tenLop: x.ten_lop, hoTen: x.ho_ten,
       nguoiDungId: x.nguoi_dung_id ? String(x.nguoi_dung_id) : null, tenDangNhap: x.ten_dang_nhap, dangDung: x.dang_dung,
     }));
@@ -385,7 +388,7 @@ export async function taiKhoanCoDo(p: PhienTruong) {
         WHERE n.kich_hoat AND EXISTS (SELECT 1 FROM vai_tro_nguoi_dung v WHERE v.nguoi_dung_id = n.id AND v.vai_tro = 'CO_DO' AND v.thu_hoi_luc IS NULL)
         ORDER BY n.ho_ten`,
     );
-    return r.rows.map((x) => ({ id: String(x.id), tenDangNhap: x.ten_dang_nhap as string, hoTen: x.ho_ten as string }));
+    return xepTheoTen(r.rows, (x) => x.ho_ten).map((x) => ({ id: String(x.id), tenDangNhap: x.ten_dang_nhap as string, hoTen: x.ho_ten as string }));
   });
 }
 

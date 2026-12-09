@@ -28,7 +28,7 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
         <div onClick={() => setMo(false)} className={`absolute inset-0 bg-slate-900/50 transition-opacity ${mo ? "opacity-100" : "opacity-0"}`} />
         <aside className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white text-slate-800 shadow-xl transition-transform duration-200 ${mo ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="bg-doan px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] text-white">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="truncate font-bold">{tieuDe}</div>
                 <div className="truncate text-xs text-blue-100">{phuDe}</div>

@@ -32,15 +32,15 @@ export default async function TrangNamHoc() {
             </div>
             <div><label className="nhan">Từ ngày</label><ONgay name="tuNgay" required defaultValue={`${namGoiY}-09-05`} /></div>
             <div><label className="nhan">Đến ngày</label><ONgay name="denNgay" required defaultValue={`${namGoiY + 1}-05-31`} /></div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hienTai" value="1" defaultChecked={ds.length === 0} /> Đặt làm năm học hiện tại</label>
+            <label className="flex items-center gap-3 text-sm"><input type="checkbox" name="hienTai" value="1" defaultChecked={ds.length === 0} /> Đặt làm năm học hiện tại</label>
             <div className="sm:text-right"><NutGui>Tạo năm học</NutGui></div>
           </FormHanhDong>
         </section>
       )}
-      <section className="space-y-2">
+      <section className="space-y-3">
         {ds.map((n) => (
           <div key={n.id} className="the">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="font-bold">{n.ten}</span>
                 {n.hienTai && <span className="huy-hieu ml-2 bg-green-100 text-green-800">Năm hiện tại</span>}

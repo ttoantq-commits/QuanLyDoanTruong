@@ -26,7 +26,7 @@ export default async function TrangQtht() {
             <label className="nhan">Tên trường</label>
             <input name="ten" className="o-nhap" required maxLength={200} placeholder="VD: Trường THPT Minh Quang" />
           </div>
-          <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="laGiaLap" value="1" /> Trường giả lập</label>
+          <label className="flex items-center gap-3 pb-3 text-sm"><input type="checkbox" name="laGiaLap" value="1" /> Trường giả lập</label>
           <NutGui>Thêm</NutGui>
         </FormHanhDong>
         <p className="mt-2 text-xs text-slate-500">Mã trường dùng để đăng nhập, không phân biệt hoa thường. Trường giả lập dùng để kiểm tra cách ly dữ liệu.</p>

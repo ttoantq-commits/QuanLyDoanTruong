@@ -23,7 +23,7 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
   const [pc, lop] = await Promise.all([danhSachPhanCong(p, chon.id), danhSachLop(p, true)]);
   return (
     <div className="space-y-3">
-      <div className="the space-y-2">
+      <div className="the space-y-3">
         <h1 className="text-lg font-bold">Phân công cờ đỏ</h1>
         <ChonTuan ds={ds} chon={chon.id} />
         {sua && (
@@ -44,7 +44,7 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               {sua && (
                 <details>
                   <summary className="cursor-pointer text-xs text-doan">Đổi lớp chấm</summary>
-                  <FormHanhDong action={hdDoiPhanCong} className="mt-1 grid gap-2 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
+                  <FormHanhDong action={hdDoiPhanCong} className="mt-1 grid gap-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
                     <input type="hidden" name="tuanId" value={chon.id} /><input type="hidden" name="lopBiChamId" value={x.lopBiChamId} />
                     <select name="lopChamId" className="o-nhap" defaultValue={x.lopChamId}>
                       <option value="">— Không ai chấm —</option>
