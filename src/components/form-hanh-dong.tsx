@@ -27,7 +27,7 @@ export function FormHanhDong({ action, children, className, xacNhan, xoaSauKhiXo
       <fieldset disabled={dangGui} className="contents">
         {children}
       </fieldset>
-      {kq?.loi && <p role="alert" className="mt-2 w-full rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{kq.loi}</p>}
+      {kq?.loi && <p role="alert" className="mt-2 w-full whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{kq.loi}</p>}
       {kq?.thongBao && !kq.loi && <p className="mt-2 w-full rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{kq.thongBao}</p>}
       {kq?.matKhauTam && (
         <div className="mt-2 w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">

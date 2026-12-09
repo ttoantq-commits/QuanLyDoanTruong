@@ -5,7 +5,9 @@ import { coTheSuaHocSinh, danhSachHocSinh } from "@/lib/services/hoc-sinh";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonLop } from "@/components/chon-lop";
-import { hdSuaHocSinh, hdThemHocSinh } from "@/app/actions/hoc-sinh";
+import { hdNhapExcelHocSinh, hdSuaHocSinh, hdThemHocSinh } from "@/app/actions/hoc-sinh";
+import { coVaiTro } from "@/lib/services/phan-quyen";
+import { ngayVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Học sinh" };
 
@@ -18,8 +20,24 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
   const chon = lop.find((l) => l.id === lopId) ?? lop[0];
   const ds = await danhSachHocSinh(p, chon.id);
   const sua = coTheSuaHocSinh(p, chon.id);
+  const quanLy = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG");
   return (
     <div className="space-y-4">
+      {quanLy && (
+        <section className="the">
+          <h2 className="mb-1 font-bold">Nhập học sinh cả trường từ file Excel</h2>
+          <p className="mb-2 text-xs text-slate-500">
+            Cột: <b>STT, Họ và tên, Lớp, Ngày sinh, Giới tính, CCCD, Địa chỉ, Đoàn viên, Chỗ ở, Ghi chú</b>. Ngày sinh dạng dd/mm/yyyy; Đoàn viên ghi “x” hoặc “Có”.
+            Lớp chưa có sẽ được tạo; học sinh đã có (cùng lớp, họ tên, ngày sinh) được cập nhật. Lỗi ở bất kỳ dòng nào thì không ghi dòng nào.
+          </p>
+          <a href="/api/mau-hoc-sinh" className="nut-phu nut-nho mb-2">⬇ Tải file mẫu</a>
+          <FormHanhDong action={hdNhapExcelHocSinh} xoaSauKhiXong className="space-y-2">
+            <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
+            <NutGui>Tải lên và nhập</NutGui>
+          </FormHanhDong>
+        </section>
+      )}
       <section className="the space-y-2">
         <label className="nhan">Lớp</label>
         <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} />
@@ -40,7 +58,14 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
         <ul className="divide-y divide-slate-100">
           {ds.map((h) => (
             <li key={h.id} className="px-4 py-2">
-              <div className={`text-sm ${h.dangDung ? "" : "text-slate-400 line-through"}`}><span className="inline-block w-8 text-slate-400">{h.stt ?? ""}</span>{h.hoTen}</div>
+              <div className={`text-sm ${h.dangDung ? "" : "text-slate-400 line-through"}`}>
+                <span className="inline-block w-8 text-slate-400">{h.stt ?? ""}</span><b className="font-medium">{h.hoTen}</b>
+                {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">Đoàn viên</span>}
+                <div className="ml-8 text-xs text-slate-500">
+                  {[h.ngaySinh && ngayVN(h.ngaySinh), h.gioiTinh, h.choO, h.ghiChu].filter(Boolean).join(" · ")}
+                  {(h.cccd || h.diaChi) && <div>{[h.cccd && `CCCD ${h.cccd}`, h.diaChi].filter(Boolean).join(" · ")}</div>}
+                </div>
+              </div>
               {sua && (
                 <details>
                   <summary className="cursor-pointer text-xs text-doan">Sửa</summary>

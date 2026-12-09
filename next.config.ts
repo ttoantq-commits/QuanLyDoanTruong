@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   // Docker đặt BUILD_STANDALONE=1 để đóng gói gọn; chạy thường trên máy (npm start) thì không cần.
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
+  agentRules: false,
+  experimental: {
+    // Tải file Excel học sinh (Vercel giới hạn thân yêu cầu ~4,5 MB)
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   serverExternalPackages: ["@node-rs/argon2"],
   turbopack: {
     rules: {

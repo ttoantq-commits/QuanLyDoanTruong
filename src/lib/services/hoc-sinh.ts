@@ -11,7 +11,11 @@ import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 
 const QUAN_LY: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
-export type HocSinh = { id: string; lopId: string; stt: number | null; hoTen: string; dangDung: boolean };
+export type HocSinh = {
+  id: string; lopId: string; stt: number | null; hoTen: string; dangDung: boolean;
+  ngaySinh: string | null; gioiTinh: string | null; doanVien: boolean | null; choO: string | null; ghiChu: string | null;
+  diaChi: string | null; cccd: string | null; // chỉ người quản lý danh sách mới nhận được
+};
 
 function namHoc(p: PhienTruong) {
   if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
@@ -42,9 +46,14 @@ export async function danhSachHocSinh(p: PhienTruong, lopId: string, chiDangDung
   return giaoDich(nguCanh(p), async (c) => {
     await kiemTraLop(c, nh.id, lopId);
     const r = await c.query(
-      `SELECT id, lop_id, stt, ho_ten, dang_dung FROM hoc_sinh WHERE lop_id = $1 ${chiDangDung ? "AND dang_dung" : ""}
-        ORDER BY stt NULLS LAST, ho_ten`, [lopId]);
-    return r.rows.map((x) => ({ id: String(x.id), lopId: String(x.lop_id), stt: x.stt, hoTen: x.ho_ten, dangDung: x.dang_dung }));
+      `SELECT id, lop_id, stt, ho_ten, dang_dung, ngay_sinh, gioi_tinh, doan_vien, cho_o, ghi_chu, dia_chi, cccd
+         FROM hoc_sinh WHERE lop_id = $1 ${chiDangDung ? "AND dang_dung" : ""} ORDER BY stt NULLS LAST, ho_ten`, [lopId]);
+    const day = coTheSuaHocSinh(p, lopId);
+    return r.rows.map((x) => ({
+      id: String(x.id), lopId: String(x.lop_id), stt: x.stt, hoTen: x.ho_ten, dangDung: x.dang_dung,
+      ngaySinh: x.ngay_sinh, gioiTinh: x.gioi_tinh, doanVien: x.doan_vien, choO: x.cho_o, ghiChu: x.ghi_chu,
+      diaChi: day ? x.dia_chi : null, cccd: day ? x.cccd : null,
+    }));
   });
 }
 
