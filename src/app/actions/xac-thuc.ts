@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { thongDiepLoi } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { dangNhapQtht, dangNhapTruong, dangXuat, doiMatKhau } from "@/lib/services/xac-thuc";
+import { dangNhapEmail } from "@/lib/services/dang-ky";
 import {
   batBuocDangNhap, batBuocQtht, datCookiePhien, layIp, layThietBi, layToken, xoaCookiePhien,
 } from "@/lib/auth/phien-hien-tai";
@@ -12,10 +13,11 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 export async function hanhDongDangNhap(_: KetQua, f: FormData): Promise<KetQua> {
   let phaiDoiMk = false;
   try {
-    const r = await dangNhapTruong({
-      maTruong: s(f, "maTruong"), tenDangNhap: s(f, "tenDangNhap"), matKhau: s(f, "matKhau"),
-      ip: await layIp(), thietBi: await layThietBi(),
-    });
+    const ten = s(f, "tenDangNhap").trim();
+    const may = { ip: await layIp(), thietBi: await layThietBi() };
+    const r = ten.includes("@")
+      ? await dangNhapEmail({ email: ten, matKhau: s(f, "matKhau"), ...may })
+      : await dangNhapTruong({ maTruong: s(f, "maTruong"), tenDangNhap: ten, matKhau: s(f, "matKhau"), ...may });
     await datCookiePhien("TRUONG", r.token);
     phaiDoiMk = r.phaiDoiMk;
   } catch (e) {
