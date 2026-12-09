@@ -154,11 +154,12 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
     const nx = bc.nhanXet;
     ws.addRow(["I. NHẬN XÉT CHUNG"]).font = { bold: true };
     for (const d of (nx.noiDung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
-    if (nx.uuDiem) { ws.addRow(["Ưu điểm:"]).font = { bold: true }; for (const d of nx.uuDiem.split(/\r?\n/)) ws.addRow([d]); }
-    if (nx.hanChe) { ws.addRow(["Hạn chế:"]).font = { bold: true }; for (const d of nx.hanChe.split(/\r?\n/)) ws.addRow([d]); }
+    ws.addRow([`II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG ${bc.tieuDe.toUpperCase()}`]).font = { bold: true };
+    ws.addRow(["1. Ưu điểm"]).font = { bold: true }; for (const d of (nx.uuDiem || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
+    ws.addRow(["2. Hạn chế"]).font = { bold: true }; for (const d of (nx.hanChe || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
     if (nx.chuThich) { ws.addRow(["Chú thích:"]).font = { bold: true, italic: true }; for (const d of nx.chuThich.split(/\r?\n/)) ws.addRow([d]); }
     ws.addRow([]);
-    ws.addRow(["II. KẾT QUẢ XẾP HẠNG"]).font = { bold: true };
+    ws.addRow(["III. BẢNG XẾP HẠNG THI ĐUA"]).font = { bold: true };
   }
   ws.addRow(["Hạng", "Lớp", "Điểm TB", "Số tuần chấm", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém", "Điểm cộng", "Điểm trừ"]).font = { bold: true };
   for (const d of [...bc.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999))) {

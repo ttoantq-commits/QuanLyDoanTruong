@@ -12,13 +12,13 @@ export default async function BoCucUngDung({ children }: { children: React.React
   return (
     <div className="khung-app min-h-dvh">
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("an-menu")==="1")document.documentElement.classList.add("an-menu")}catch(e){}` }} />
-      <header className="bg-doan text-white print:hidden">
+      <header className="sticky top-0 z-40 bg-doan text-white shadow-sm print:hidden">
         <div className="px-4">
-          <div className="flex h-16 items-center justify-between gap-3">
+          <div className="flex h-14 items-center justify-between gap-3">
             <MenuTrai muc={muc} tieuDe={tenDoan} phuDe={p.namHoc ? `Năm học ${p.namHoc.ten}` : "Chưa có năm học hiện tại"} />
             <Link href="/tong-quan" title="Về trang chủ" className="ten-dau min-w-0 flex-1 hover:opacity-90">
-              <div className="truncate text-base font-bold">{tenDoan}{p.truong.laGiaLap && <span className="ml-2 rounded bg-amber-400 px-1.5 text-xs text-slate-900">Giả lập</span>}</div>
-              <div className="text-xs text-blue-100">
+              <div className="truncate text-base font-bold leading-5">{tenDoan}{p.truong.laGiaLap && <span className="ml-2 rounded bg-amber-400 px-1.5 text-xs text-slate-900">Giả lập</span>}</div>
+              <div className="text-xs leading-4 text-blue-100">
                 {p.namHoc ? `Năm học ${p.namHoc.ten}` : "Chưa có năm học hiện tại"}
               </div>
             </Link>

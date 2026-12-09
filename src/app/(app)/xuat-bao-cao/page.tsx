@@ -153,11 +153,12 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             <section>
               <h3 className="font-bold">I. NHẬN XÉT CHUNG</h3>
               <p className="whitespace-pre-line text-justify">{bc.nhanXet.noiDung || "…"}</p>
-              {bc.nhanXet.uuDiem && <><p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.uuDiem}</p></>}
-              {bc.nhanXet.hanChe && <><p className="font-bold">{bc.nhanXet.uuDiem ? "2" : "1"}. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.hanChe}</p></>}
+              <h3 className="font-bold">II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG {bc.tieuDe.toUpperCase()}</h3>
+              <p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.uuDiem || "…"}</p>
+              <p className="font-bold">2. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.hanChe || "…"}</p>
             </section>
           )}
-          {xem === "tong-hop" && loai !== "TUAN" && <h3 className="font-bold">II. KẾT QUẢ XẾP HẠNG</h3>}
+          {xem === "tong-hop" && loai !== "TUAN" && <h3 className="font-bold">III. BẢNG XẾP HẠNG THI ĐUA</h3>}
           {xem === "tong-hop" && (
             <div className="overflow-x-auto">
               <table className="bang-in">
@@ -182,7 +183,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           )}
           {xem === "tong-hop" && loai !== "TUAN" && (
             <section>
-              <h3 className="font-bold">III. THỐNG KÊ THEO CHI ĐOÀN</h3>
+              <h3 className="font-bold">IV. THỐNG KÊ THEO CHI ĐOÀN</h3>
               <BangChiDoan dong={bc.dong} />
             </section>
           )}

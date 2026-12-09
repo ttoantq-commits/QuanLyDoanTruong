@@ -75,12 +75,16 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
         <section>
           <h2 className="font-bold">I. NHẬN XÉT CHUNG</h2>
           <p className="whitespace-pre-line text-justify">{bc.nhanXetChung || "…"}</p>
-          {bc.uuDiem && <><p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.uuDiem}</p></>}
-          {bc.hanChe && <><p className="font-bold">{bc.uuDiem ? "2" : "1"}. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.hanChe}</p></>}
         </section>
 
         <section>
-          <h2 className="font-bold">II. KẾT QUẢ XẾP HẠNG</h2>
+          <h2 className="font-bold">II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG TUẦN</h2>
+          <p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.uuDiem || "…"}</p>
+          <p className="font-bold">2. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.hanChe || "…"}</p>
+        </section>
+
+        <section>
+          <h2 className="font-bold">III. BẢNG XẾP HẠNG THI ĐUA</h2>
           <table className="mt-1 w-full border-collapse text-[13pt] [&_td]:border [&_td]:border-black [&_td]:px-2 [&_td]:py-0.5 [&_th]:border [&_th]:border-black [&_th]:px-2 [&_th]:py-0.5">
             <thead><tr><th className="w-16">Hạng</th><th>Lớp</th><th className="w-24">Điểm</th><th>Ghi chú</th></tr></thead>
             <tbody>
@@ -90,9 +94,21 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
           </table>
         </section>
 
+        <section>
+          <h2 className="font-bold">IV. KẾ HOẠCH TUẦN{bc.keHoach ? ` (${bc.keHoach.tenTuan.toUpperCase()}: ${ngayVN(bc.keHoach.tuNgay)} – ${ngayVN(bc.keHoach.denNgay)})` : ""}</h2>
+          <p className="whitespace-pre-line text-justify">{bc.keHoach?.noiDung || "…"}</p>
+        </section>
+
+        <ChuKyBaoCao nguoiLap={bc.nguoiGui ?? (bc.laQuanTri ? p.nguoiDung.hoTen : "")} biThu={ky.biThu} />
+        {bc.chuThich && (
+          <section className="mt-6 border-t border-black pt-1 text-[11pt]">
+            <p className="italic">Chú thích:</p>
+            <p className="whitespace-pre-line text-justify">{bc.chuThich}</p>
+          </section>
+        )}
         {chiTiet.length > 0 && (
-          <section className="space-y-2">
-            <h2 className="font-bold">III. NHẬN XÉT TỪNG LỚP</h2>
+          <section className="space-y-2 break-before-page pt-4">
+            <h2 className="font-bold">PHỤ LỤC: NHẬN XÉT TỪNG LỚP</h2>
             {chiTiet.map((d, i) => {
               const tk = d.thongKe;
               const trong = !tk.viecTot.length && !tk.viPham.length && !tk.hocTapTot.length && !tk.hocTapKem.length;
@@ -114,20 +130,6 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
           </section>
         )}
 
-        {bc.keHoach && (
-          <section>
-            <h2 className="font-bold">{chiTiet.length ? "IV" : "III"}. KẾ HOẠCH {bc.keHoach.tenTuan.toUpperCase()} ({ngayVN(bc.keHoach.tuNgay)} – {ngayVN(bc.keHoach.denNgay)})</h2>
-            <p className="whitespace-pre-line text-justify">{bc.keHoach.noiDung || "…"}</p>
-          </section>
-        )}
-
-        <ChuKyBaoCao nguoiLap={bc.nguoiGui ?? (bc.laQuanTri ? p.nguoiDung.hoTen : "")} biThu={ky.biThu} />
-        {bc.chuThich && (
-          <section className="mt-6 border-t border-black pt-1 text-[11pt]">
-            <p className="italic">Chú thích:</p>
-            <p className="whitespace-pre-line text-justify">{bc.chuThich}</p>
-          </section>
-        )}
       </article>
     </div>
   );

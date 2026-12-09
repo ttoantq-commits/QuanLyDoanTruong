@@ -75,7 +75,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       <section className="the an-khi-gop-y space-y-2">
         <h2 className="text-lg font-bold">Báo cáo thi đua {bc.tuan.ten} ({ngayVN(bc.tuan.tuNgay)} – {ngayVN(bc.tuan.denNgay)})</h2>
         <p className="text-sm text-slate-500">{p.truong.ten} · Đã chấm {coDiem}/{bc.dong.length} lớp{bc.tuan.trangThai === "DA_CHOT" ? " · Đã chốt" : ""}</p>
-        <h3 className="pt-2 font-semibold">Nhận xét chung</h3>
+        <h3 className="pt-2 font-semibold">I. Nhận xét chung · II. Nhận xét các hoạt động trong tuần</h3>
         {bc.laQuanTri && (
           <FormHanhDong action={hdTuDienNhanXet} className="print:hidden"
             xacNhan="Viết lại nhận xét chung, ưu điểm, hạn chế và chú thích từ số liệu chấm của tuần. Các dòng bạn tự nhập thêm được giữ lại. Tiếp tục?">
@@ -87,11 +87,12 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         {bc.laQuanTri ? (
           <FormHanhDong action={hdLuuNhanXetChung} className="space-y-3 print:hidden">
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
+            <label className="nhan">I. Nhận xét chung</label>
             <textarea name="noiDung" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXetChung}
               placeholder="Tình hình chung của tuần: nền nếp, học tập, các lớp tiêu biểu, lớp cần nhắc nhở…" />
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className="nhan text-green-700">Ưu điểm</label><textarea name="uuDiem" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.uuDiem} /></div>
-              <div><label className="nhan text-red-700">Hạn chế</label><textarea name="hanChe" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.hanChe} /></div>
+              <div><label className="nhan text-green-700">II.1. Ưu điểm</label><textarea name="uuDiem" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.uuDiem} /></div>
+              <div><label className="nhan text-red-700">II.2. Hạn chế</label><textarea name="hanChe" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.hanChe} /></div>
             </div>
             <div><label className="nhan">Chú thích cuối báo cáo (họ tên – lớp)</label>
               <textarea name="chuThich" rows={4} className="o-nhap text-sm" maxLength={20000} defaultValue={bc.chuThich} placeholder="¹ Điểm 10: Nguyễn Văn An – 10A1; …" /></div>
@@ -107,7 +108,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="the an-khi-gop-y p-0">
-        <div className="px-4 pt-3 font-bold">Xếp hạng</div>
+        <div className="px-4 pt-3 font-bold">III. Bảng xếp hạng thi đua</div>
         <div className="overflow-x-auto">
           <table className="bang">
             <thead><tr><th>Hạng</th><th>Lớp</th><th className="text-right">Điểm</th></tr></thead>
@@ -149,7 +150,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       {bc.keHoach && (
         <section className="the an-khi-gop-y space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-bold">Kế hoạch {bc.keHoach.tenTuan.toLowerCase()} ({ngayVN(bc.keHoach.tuNgay)} – {ngayVN(bc.keHoach.denNgay)})</h2>
+            <h2 className="font-bold">IV. Kế hoạch tuần – {bc.keHoach.tenTuan} ({ngayVN(bc.keHoach.tuNgay)} – {ngayVN(bc.keHoach.denNgay)})</h2>
             <Link className="text-sm text-doan print:hidden" href={`/ke-hoach?tuan=${bc.keHoach.tuanId}`}>{bc.laQuanTri ? "Nhập / sửa kế hoạch" : "Xem và góp ý"}</Link>
           </div>
           <p className="whitespace-pre-line text-sm">{bc.keHoach.noiDung || "Chưa có kế hoạch."}</p>

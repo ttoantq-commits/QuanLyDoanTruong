@@ -157,9 +157,9 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
                     </ul>
                     {coDo && <Link className="nut-phu mt-2" href={n.ma === "CHUA_CHAM" ? `/nhap-diem?tuan=${tuan.id}` : `/bao-cao-co-do?tuan=${tuan.id}`}>{n.ma === "CHUA_CHAM" ? "Vào chấm ngay" : n.ma === "XONG" ? "Xem báo cáo" : "Xem và hoàn thành báo cáo"}</Link>}
                     {quanTri && n.ma !== "XONG" && coTk.length > 0 && (
-                      <FormHanhDong action={hdNhacCoDo} className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
+                      <FormHanhDong action={hdNhacCoDo} className="mt-2 space-y-2">
                         <input type="hidden" name="tuanId" value={tuan.id} /><input type="hidden" name="lopChamIds" value={coTk.map((x) => x.lopChamId).join(",")} />
-                        <input name="noiDung" className="o-nhap flex-1" required maxLength={500} defaultValue={n.nhac(tuan.ten)} />
+                        <textarea name="noiDung" rows={3} className="o-nhap" required maxLength={500} defaultValue={n.nhac(tuan.ten)} />
                         <NutGui className="nut-phu">Gửi cho {coTk.length} lớp</NutGui>
                       </FormHanhDong>
                     )}
