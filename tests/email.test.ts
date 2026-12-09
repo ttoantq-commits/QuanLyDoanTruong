@@ -48,9 +48,13 @@ describe("Email tài khoản & quên mật khẩu", () => {
     // Gmail riêng của trường: lưu (mã hóa), gửi thư thử, thư quên mật khẩu đi từ Gmail đó
     await expect(luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "", tenHienThi: "" })).rejects.toThrow(/mật khẩu ứng dụng/);
     await luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "abcd efgh ijkl mnop", tenHienThi: "Đoàn trường" });
-    expect(await cauHinhEmailTruong(t.phien)).toEqual({ diaChi: "dt@gmail.com", tenHienThi: "Đoàn trường", daCo: true });
+    expect(await cauHinhEmailTruong(t.phien)).toEqual({ diaChi: "dt@gmail.com", tenHienThi: "Đoàn trường", daCo: true, hoatDong: false });
     await luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "", tenHienThi: "Đoàn trường" }); // giữ mật khẩu cũ
     expect(await guiThuEmailTruong(t.phien)).toBe("dt@gmail.com");
+    expect((await cauHinhEmailTruong(t.phien)).hoatDong).toBe(true);
+    await luuCauHinhEmailTruong(t.phien, { diaChi: "dt@gmail.com", matKhau: "mat khau moi", tenHienThi: "" });
+    expect((await cauHinhEmailTruong(t.phien)).hoatDong).toBe(false); // đổi mật khẩu → phải kiểm tra lại
+    await guiThuEmailTruong(t.phien);
     await yeuCauDatLaiMatKhau({ tenHoacEmail: email, goc: "http://x" });
     expect((hop.at(-1) as unknown as { tu: string }).tu).toBe("dt@gmail.com");
 

@@ -142,11 +142,11 @@ export async function layCauHinhGui(c: PoolClient, truongId: string): Promise<Ca
   return coGuiEmailMacDinh() ? { diaChi: process.env.SMTP_USER!, matKhau: process.env.SMTP_PASS!, tenHienThi: null } : null;
 }
 
-export async function cauHinhEmailTruong(p: PhienTruong): Promise<{ diaChi: string; tenHienThi: string; daCo: boolean }> {
+export async function cauHinhEmailTruong(p: PhienTruong): Promise<{ diaChi: string; tenHienThi: string; daCo: boolean; hoatDong: boolean }> {
   batBuocVaiTro(p, "QUAN_TRI_TRUONG");
   return giaoDich(nguCanh(p), async (c) => {
-    const r = (await c.query(`SELECT dia_chi, ten_hien_thi FROM email_gui WHERE truong_id = $1`, [p.truong.id])).rows[0];
-    return { diaChi: r?.dia_chi ?? "", tenHienThi: r?.ten_hien_thi ?? "", daCo: !!r };
+    const r = (await c.query(`SELECT dia_chi, ten_hien_thi, da_kiem_tra_luc FROM email_gui WHERE truong_id = $1`, [p.truong.id])).rows[0];
+    return { diaChi: r?.dia_chi ?? "", tenHienThi: r?.ten_hien_thi ?? "", daCo: !!r, hoatDong: !!r?.da_kiem_tra_luc };
   });
 }
 
@@ -164,7 +164,8 @@ export async function luuCauHinhEmailTruong(p: PhienTruong, v: { diaChi: string;
     } else if (cu) {
       if (!matKhau && cu.dia_chi.toLowerCase() !== diaChi) throw new LoiNghiepVu("Đổi Gmail thì phải nhập mật khẩu ứng dụng của Gmail mới.");
       await c.query(
-        `UPDATE email_gui SET dia_chi = $2, ten_hien_thi = $3, mat_khau_mh = coalesce($4, mat_khau_mh), sua_luc = now(), nguoi_sua_id = $5 WHERE truong_id = $1`,
+        `UPDATE email_gui SET dia_chi = $2, ten_hien_thi = $3, mat_khau_mh = coalesce($4, mat_khau_mh), sua_luc = now(), nguoi_sua_id = $5,
+             da_kiem_tra_luc = CASE WHEN $4::bytea IS NULL AND lower(dia_chi) = lower($2) THEN da_kiem_tra_luc END WHERE truong_id = $1`,
         [p.truong.id, diaChi, tenHienThi, matKhau ? maHoa(matKhau) : null, p.nguoiDung.id]);
     } else {
       if (!matKhau) throw new LoiNghiepVu("Vui lòng nhập mật khẩu ứng dụng (16 ký tự) của Gmail.");
@@ -193,5 +194,6 @@ export async function guiThuEmailTruong(p: PhienTruong): Promise<string> {
       ? "Gmail từ chối đăng nhập: kiểm tra địa chỉ Gmail và mật khẩu ứng dụng 16 ký tự (không phải mật khẩu Gmail thường)."
       : `Không gửi được thư: ${m.slice(0, 200)}`);
   }
+  await giaoDich(nguCanh(p), (c) => c.query(`UPDATE email_gui SET da_kiem_tra_luc = now() WHERE truong_id = $1`, [p.truong.id]));
   return den;
 }

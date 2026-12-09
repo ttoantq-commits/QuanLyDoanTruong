@@ -49,8 +49,16 @@ export async function hdLuuEmailTruong(_: KetQua, f: FormData): Promise<KetQua> 
   const p = await batBuocDangNhap();
   try {
     await luuCauHinhEmailTruong(p, { diaChi: s(f, "diaChi"), matKhau: s(f, "matKhau"), tenHienThi: s(f, "tenHienThi") }, await layIp());
-    revalidatePath("/quan-tri/truong");
-    return { thongBao: s(f, "diaChi").trim() ? "Đã lưu Gmail gửi thư. Bấm “Gửi thư thử” để kiểm tra." : "Đã tắt gửi thư." };
+    if (!s(f, "diaChi").trim()) { revalidatePath("/quan-tri/truong"); return { thongBao: "Đã tắt gửi thư." }; }
+    // Lưu xong thì gửi thử ngay: thành công → dấu tích xanh.
+    try {
+      const den = await guiThuEmailTruong(p);
+      revalidatePath("/quan-tri/truong");
+      return { thongBao: `✓ Đã lưu và gửi thử thành công tới ${den}. Gmail gửi thư đang hoạt động.` };
+    } catch (e) {
+      revalidatePath("/quan-tri/truong");
+      return { loi: `Đã lưu nhưng gửi thử thất bại: ${thongDiepLoi(e)}` };
+    }
   } catch (e) {
     return { loi: thongDiepLoi(e) };
   }
@@ -59,7 +67,9 @@ export async function hdLuuEmailTruong(_: KetQua, f: FormData): Promise<KetQua> 
 export async function hdGuiThuEmail(): Promise<KetQua> {
   const p = await batBuocDangNhap();
   try {
-    return { thongBao: `Đã gửi thư thử tới ${await guiThuEmailTruong(p)}. Kiểm tra hộp thư (cả mục Spam).` };
+    const den = await guiThuEmailTruong(p);
+    revalidatePath("/quan-tri/truong");
+    return { thongBao: `✓ Đã gửi thư thử tới ${den}. Kiểm tra hộp thư (cả mục Spam).` };
   } catch (e) {
     return { loi: thongDiepLoi(e) };
   }

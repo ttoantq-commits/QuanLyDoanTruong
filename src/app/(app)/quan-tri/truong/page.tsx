@@ -41,16 +41,19 @@ export default async function TrangThongTinTruong() {
       </FormHanhDong>
       {em && (
         <section className="the space-y-3">
-          <h2 className="font-bold">Gmail gửi thư {em.daCo ? <span className="huy-hieu ml-1 bg-green-100 text-green-800">Đang bật</span> : <span className="huy-hieu ml-1 bg-slate-100 text-slate-600">Chưa cài</span>}</h2>
+          <h2 className="font-bold">Gmail gửi thư {em.hoatDong ? <span className="huy-hieu ml-1 bg-green-100 text-green-800">✓ Đang hoạt động</span>
+            : em.daCo ? <span className="huy-hieu ml-1 bg-amber-100 text-amber-800">Đã lưu, gửi thử chưa thành công</span>
+            : <span className="huy-hieu ml-1 bg-slate-100 text-slate-600">Chưa cài</span>}</h2>
           <p className="text-sm text-slate-600">Dùng Gmail riêng của Đoàn trường để gửi thư quên mật khẩu cho mọi người trong trường. Mật khẩu được mã hóa khi lưu, không ai xem lại được.</p>
           <FormHanhDong action={hdLuuEmailTruong} className="space-y-3">
             <div><label className="nhan" htmlFor="diaChi">Địa chỉ Gmail của Đoàn trường</label>
-              <input id="diaChi" name="diaChi" type="email" className="o-nhap" defaultValue={em.diaChi} placeholder="doantruong.minhquang@gmail.com" autoComplete="off" /></div>
+              <div className="relative"><input id="diaChi" name="diaChi" type="email" className={`o-nhap ${em.hoatDong ? "pr-10" : ""}`} defaultValue={em.diaChi} placeholder="doantruong.minhquang@gmail.com" autoComplete="off" />
+              {em.hoatDong && <span className="absolute inset-y-0 right-3 flex items-center text-xl font-bold text-green-600" title="Đã gửi thử thành công">✓</span>}</div></div>
             <div><label className="nhan" htmlFor="matKhauUd">Mật khẩu ứng dụng (16 ký tự){em.daCo && " – để trống nếu không đổi"}</label>
               <input id="matKhauUd" name="matKhau" type="password" className="o-nhap" autoComplete="new-password" placeholder={em.daCo ? "•••• •••• •••• ••••" : "abcd efgh ijkl mnop"} /></div>
             <div><label className="nhan" htmlFor="tenHienThi">Tên người gửi hiển thị</label>
               <input id="tenHienThi" name="tenHienThi" className="o-nhap" maxLength={200} defaultValue={em.tenHienThi} placeholder={t.tenDonVi || "Đoàn trường"} /></div>
-            <NutGui>Lưu</NutGui>
+            <NutGui>Lưu và gửi thử</NutGui>
           </FormHanhDong>
           {em.daCo && (
             <FormHanhDong action={hdGuiThuEmail}>
