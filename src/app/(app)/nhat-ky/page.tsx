@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { gioVN } from "@/lib/dinh-dang";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
@@ -13,7 +14,6 @@ const TEN_HANH_DONG: Record<string, string> = {
   DANG_NHAP: "Đăng nhập", DANG_NHAP_SAI: "Đăng nhập sai", DANG_XUAT: "Đăng xuất", CHOT: "Chốt",
 };
 
-const dinhDang = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 
 function tomTat(v: unknown) {
   if (v == null) return "";
@@ -35,7 +35,7 @@ export default async function TrangNhatKy({ searchParams }: { searchParams: Prom
           <tbody>
             {ds.map((d) => (
               <tr key={d.id}>
-                <td className="whitespace-nowrap">{dinhDang.format(d.luc)}</td>
+                <td className="whitespace-nowrap">{gioVN(d.luc)}</td>
                 <td>{d.hoTen ?? "—"}<div className="text-xs text-slate-400">{d.vaiTro && laVaiTro(d.vaiTro) ? TEN_VAI_TRO[d.vaiTro] : d.vaiTro}</div></td>
                 <td>{TEN_HANH_DONG[d.hanhDong] ?? d.hanhDong}</td>
                 <td className="text-xs">{d.bang}{d.banGhiId ? ` #${d.banGhiId}` : ""}</td>

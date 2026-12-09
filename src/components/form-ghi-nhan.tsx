@@ -1,6 +1,7 @@
 "use client";
 // Cờ đỏ ghi lỗi / việc tốt: chọn học sinh (hoặc cả lớp) → chọn mục trong barem → Ghi nhận.
 import { useActionState, useEffect, useRef, useState } from "react";
+import { congNgayVN, thuVN } from "@/lib/dinh-dang";
 import type { KetQua } from "@/lib/ket-qua";
 import { hdGhiNhan } from "@/app/actions/cham-diem";
 import { guiKhongXoa } from "@/components/dung-form";
@@ -50,7 +51,10 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
           </select>
         </div>
         <div className="grid grid-cols-[9.5rem_1fr] gap-2">
-          <div><label className="nhan">Ngày</label><input type="date" name="ngay" className="o-nhap" min={tuNgay} max={denNgay} defaultValue={ngayMacDinh} /></div>
+          <div><label className="nhan">Ngày</label>
+            <select name="ngay" className="o-nhap px-2" defaultValue={ngayMacDinh}>
+              {Array.from({ length: 7 }, (_, i) => congNgayVN(tuNgay, i)).filter((n) => n <= denNgay).map((n) => <option key={n} value={n}>{thuVN(n)} {n.slice(8, 10)}/{n.slice(5, 7)}</option>)}
+            </select></div>
           <div><label className="nhan">Ghi chú</label><input name="ghiChu" className="o-nhap" maxLength={500} placeholder="Không bắt buộc" /></div>
         </div>
         <button type="submit" className={`w-full ${chon && Number(chon.diem) > 0 ? "nut-chinh" : "nut-nguy"}`}>

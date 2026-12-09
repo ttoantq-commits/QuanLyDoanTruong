@@ -13,3 +13,26 @@ export function diemVN(s: string | null | undefined): string {
 export function homNayVN(): string {
   return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 }
+
+const THU = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+/** "2026-09-07" -> "Thứ 2" */
+export function thuVN(s: string): string {
+  return THU[new Date(s + "T00:00:00Z").getUTCDay()];
+}
+/** "2026-09-07" -> "Thứ 2, 07/09/2026" */
+export function ngayThuVN(s: string): string {
+  return `${thuVN(s)}, ${ngayVN(s)}`;
+}
+/** Khoảng tuần: "Thứ 2 07/09/2026 – Chủ nhật 13/09/2026" */
+export function tuanVN(tu: string, den: string): string {
+  return `${thuVN(tu)} ${ngayVN(tu)} – ${thuVN(den)} ${ngayVN(den)}`;
+}
+/** Thời điểm (Date hoặc chuỗi ISO) -> "dd/mm/yyyy HH:mm" giờ Việt Nam */
+export function gioVN(t: Date | string): string {
+  const d = new Date(new Date(t).getTime() + 7 * 3600_000).toISOString();
+  return `${ngayVN(d.slice(0, 10))} ${d.slice(11, 16)}`;
+}
+/** Cộng số ngày vào chuỗi YYYY-MM-DD */
+export function congNgayVN(s: string, n: number): string {
+  return new Date(Date.parse(s + "T00:00:00Z") + n * 86400_000).toISOString().slice(0, 10);
+}

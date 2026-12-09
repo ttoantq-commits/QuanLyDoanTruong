@@ -9,7 +9,7 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
 import { hdHuyGhiNhan, hdXoaDiem } from "@/app/actions/cham-diem";
-import { diemVN, homNayVN } from "@/lib/dinh-dang";
+import { diemVN, gioVN, homNayVN, ngayThuVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Nhập điểm tuần" };
 
@@ -25,7 +25,6 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
   const daNhap = b.dong.filter((d) => d.diem).length;
   const theoTc = b.cheDoCham === "THEO_TIEU_CHI";
   const homNay = homNayVN();
-  const ddmm = (s: string) => s.slice(8, 10) + "/" + s.slice(5, 7);
   return (
     <div className="space-y-3">
       <div className="the space-y-2">
@@ -57,7 +56,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
               <div className="space-y-2 border-t border-slate-100 px-4 py-3">
                 {d.diem && (
                   <p className="text-xs text-slate-500">
-                    Nhập bởi {d.diem.nguoiNhap} lúc {new Date(d.diem.nhapLuc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
+                    Nhập bởi {d.diem.nguoiNhap} lúc {gioVN(d.diem.nhapLuc)}
                     {d.diem.ngoaiNguong && " · đã xác nhận ngoài ngưỡng"}
                     {d.diem.lyDo && <> · Lý do: {d.diem.lyDo}</>}
                   </p>
@@ -74,7 +73,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
                               <span className={`w-12 shrink-0 font-semibold ${Number(g.diem) < 0 ? "text-red-700" : "text-green-700"}`}>{Number(g.diem) > 0 ? "+" : ""}{diemVN(g.diem)}</span>
                               <span className="flex-1">
                                 <b>{g.tenHocSinh ?? "Cả lớp"}</b> · {g.tenTieuChi}
-                                <span className="block text-xs text-slate-500">{ddmm(g.ngay)} · {g.nguoiGhi}{g.ghiChu && ` · ${g.ghiChu}`}</span>
+                                <span className="block text-xs text-slate-500">{ngayThuVN(g.ngay)} · {g.nguoiGhi}{g.ghiChu && ` · ${g.ghiChu}`}</span>
                               </span>
                               {d.duocNhap && (
                                 <FormHanhDong action={hdHuyGhiNhan} xacNhan={`Hủy ghi nhận "${g.tenTieuChi}" của ${g.tenHocSinh ?? "cả lớp"}?`}>

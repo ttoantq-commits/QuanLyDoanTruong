@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { ONgay } from "@/components/o-ngay";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdHuyDot, hdHuyTuan, hdLuuDot, hdSinhTuan, hdSuaTuan, hdThemTuan } from "@/app/actions/cau-hinh";
-import { ngayVN } from "@/lib/dinh-dang";
+import { ngayThuVN, ngayVN } from "@/lib/dinh-dang";
 import type { Tuan } from "@/lib/services/nam-hoc";
 
 export const metadata: Metadata = { title: "Tuần và đợt" };
@@ -18,7 +19,7 @@ function ChonTuan({ tuan, chon, dotHienTai }: { tuan: Tuan[]; chon: string[]; do
         return (
           <label key={t.id} className={`flex items-center gap-1.5 rounded border px-2 py-1 text-xs ${khac ? "border-slate-100 text-slate-400" : "border-slate-200"}`}>
             <input type="checkbox" name="tuanId" value={t.id} defaultChecked={chon.includes(t.id)} disabled={!!khac} />
-            {t.ten} <span className="text-slate-400">{ngayVN(t.tuNgay).slice(0, 5)}</span>{khac && <span>({t.tenDot})</span>}
+            {t.ten} <span className="text-slate-400">{ngayVN(t.tuNgay)}</span>{khac && <span>({t.tenDot})</span>}
           </label>
         );
       })}
@@ -88,7 +89,7 @@ export default async function TrangTuan() {
               {tuan.map((t) => (
                 <tr key={t.id}>
                   <td className="whitespace-nowrap font-medium">{t.ten}</td>
-                  <td className="whitespace-nowrap">{ngayVN(t.tuNgay)} – {ngayVN(t.denNgay)}</td>
+                  <td className="whitespace-nowrap text-sm">{ngayThuVN(t.tuNgay)}<br />{ngayThuVN(t.denNgay)}</td>
                   <td>{t.tenDot ?? <span className="text-slate-400">—</span>}</td>
                   <td>{t.trangThai === "DA_CHOT" ? "Đã chốt" : "Mở"}</td>
                   {sua && (
@@ -98,8 +99,8 @@ export default async function TrangTuan() {
                           <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
                           <FormHanhDong action={hdSuaTuan} className="mt-1 flex flex-wrap gap-1">
                             <input type="hidden" name="id" value={t.id} />
-                            <input type="date" name="tuNgay" defaultValue={t.tuNgay} className="o-nhap w-40 py-1" required />
-                            <input type="date" name="denNgay" defaultValue={t.denNgay} className="o-nhap w-40 py-1" required />
+                            <ONgay name="tuNgay" defaultValue={t.tuNgay} className="o-nhap w-36 py-1" required />
+                            <ONgay name="denNgay" defaultValue={t.denNgay} className="o-nhap w-36 py-1" required />
                             <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                           </FormHanhDong>
                           <FormHanhDong action={hdHuyTuan} className="mt-1" xacNhan={`Hủy ${t.ten}?`}>
@@ -121,8 +122,8 @@ export default async function TrangTuan() {
             <summary className="cursor-pointer text-sm text-doan">+ Thêm tuần thủ công</summary>
             <FormHanhDong action={hdThemTuan} className="mt-2 flex flex-wrap items-end gap-2">
               <div><label className="nhan">Số tuần</label><input name="soTuan" className="o-nhap w-24" inputMode="numeric" required /></div>
-              <div><label className="nhan">Từ ngày</label><input type="date" name="tuNgay" className="o-nhap" required /></div>
-              <div><label className="nhan">Đến ngày</label><input type="date" name="denNgay" className="o-nhap" required /></div>
+              <div><label className="nhan">Từ ngày</label><ONgay name="tuNgay" required /></div>
+              <div><label className="nhan">Đến ngày</label><ONgay name="denNgay" required /></div>
               <NutGui className="nut-phu">Thêm</NutGui>
             </FormHanhDong>
           </details>
