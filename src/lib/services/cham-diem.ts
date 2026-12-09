@@ -448,14 +448,16 @@ export type GhiNhan = { id: string; lopId: string; hocSinhId: string | null; ten
 
 export async function ghiNhan(
   p: PhienTruong,
-  v: { tuanId: string; lopId: string; hocSinhId: string; tieuChiId: string; ngay?: string; ghiChu?: string },
+  v: { tuanId: string; lopId: string; hocSinhId: string | string[]; tieuChiId: string; ngay?: string; ghiChu?: string },
   ip?: string | null,
 ): Promise<string> {
   batBuocVaiTro(p, ...NHAP_MOI_LOP, "CO_DO");
   kiemTra(ID, v.tuanId);
   kiemTra(ID, v.lopId);
   kiemTra(ID, v.tieuChiId);
-  const hsId = v.hocSinhId.trim() === "" ? null : kiemTra(ID, v.hocSinhId);
+  // Chọn nhiều học sinh: mỗi em một ghi nhận. Không chọn ai = ghi cho cả lớp.
+  const dsHs = [...new Set((Array.isArray(v.hocSinhId) ? v.hocSinhId : [v.hocSinhId]).map((x) => x.trim()).filter(Boolean))].map((x) => kiemTra(ID, x));
+  if (dsHs.length > 60) throw new LoiNghiepVu("Mỗi lần ghi tối đa 60 học sinh.");
   const ghiChu = kiemTra(z.string().trim().max(500, "Ghi chú quá dài."), v.ghiChu ?? "") || null;
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
@@ -468,28 +470,34 @@ export async function ghiNhan(
     if (!lop) throw new LoiNghiepVu("Không tìm thấy lớp.");
     const tc = (await c.query(`SELECT ten, diem::text FROM tieu_chi WHERE id = $1 AND nam_hoc_id = $2 AND dang_dung`, [v.tieuChiId, nh.id])).rows[0];
     if (!tc) throw new LoiNghiepVu("Tiêu chí không còn dùng. Hãy tải lại trang.");
-    let tenHs: string | null = null;
-    if (hsId) {
+    const nguoi: { id: string | null; ten: string | null }[] = [];
+    for (const hsId of dsHs) {
       const hs = (await c.query(`SELECT ho_ten, lop_id FROM hoc_sinh WHERE id = $1 AND dang_dung`, [hsId])).rows[0];
       if (!hs || String(hs.lop_id) !== v.lopId) throw new LoiNghiepVu("Học sinh không thuộc lớp này.");
-      tenHs = hs.ho_ten;
+      nguoi.push({ id: hsId, ten: hs.ho_ten });
     }
+    if (!nguoi.length) nguoi.push({ id: null, ten: null });
     let ngay = v.ngay?.trim() || ngayVN();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) throw new LoiNghiepVu("Ngày không hợp lệ.");
     if (ngay < tuan.tuNgay || ngay > tuan.denNgay) {
       if (v.ngay?.trim()) throw new LoiNghiepVu(`Ngày phải nằm trong ${tuan.ten} (${tuan.tuNgay} – ${tuan.denNgay}).`);
       ngay = tuan.tuNgay;
     }
-    const id = String((await c.query(
-      `INSERT INTO ghi_nhan (truong_id, nam_hoc_id, tuan_id, lop_id, hoc_sinh_id, tieu_chi_id, diem_chup, ten_chup, ten_hs_chup, ngay, ghi_chu, nguoi_ghi_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
-      [p.truong.id, nh.id, v.tuanId, v.lopId, hsId, v.tieuChiId, tc.diem, tc.ten, tenHs, ngay, ghiChu, p.nguoiDung.id],
-    )).rows[0].id);
+    const ids: string[] = [];
+    for (const n of nguoi) {
+      ids.push(String((await c.query(
+        `INSERT INTO ghi_nhan (truong_id, nam_hoc_id, tuan_id, lop_id, hoc_sinh_id, tieu_chi_id, diem_chup, ten_chup, ten_hs_chup, ngay, ghi_chu, nguoi_ghi_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        [p.truong.id, nh.id, v.tuanId, v.lopId, n.id, v.tieuChiId, tc.diem, tc.ten, n.ten, ngay, ghiChu, p.nguoiDung.id],
+      )).rows[0].id));
+    }
     const diem = await dongBoDiemLop(c, p, nh.id, v.tuanId, v.lopId);
-    await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
-      bang: "ghi_nhan", banGhiId: id, hanhDong: "THEM",
-      moi: { tuan: tuan.ten, lop: lop.ten, hocSinh: tenHs ?? "(cả lớp)", tieuChi: tc.ten, diem: tc.diem, ngay, ghiChu, diemLop: diem },
-    });
+    for (const [i, n] of nguoi.entries()) {
+      await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
+        bang: "ghi_nhan", banGhiId: ids[i], hanhDong: "THEM",
+        moi: { tuan: tuan.ten, lop: lop.ten, hocSinh: n.ten ?? "(cả lớp)", tieuChi: tc.ten, diem: tc.diem, ngay, ghiChu, diemLop: diem },
+      });
+    }
     return diem;
   });
 }

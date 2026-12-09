@@ -212,3 +212,13 @@ describe("Cờ đỏ chỉ thấy việc của mình", () => {
     expect(ds[0].tenLopCham).toBe("10A1");
   });
 });
+
+describe("Ghi nhận nhiều học sinh", () => {
+  it("mỗi học sinh một ghi nhận, điểm lớp trừ theo số em", async () => {
+    const tc = (await nh.danhSachTieuChi(dtB)).find((t) => t.dangDung && Number(t.diem) < 0)!;
+    const ds = await hs.danhSachHocSinh(ptB, lopB[0].id);
+    const truoc = (await cd.bangNhapDiem(ptB, tuanB)).dong.find((d) => d.lopId === lopB[0].id)!.diem!.diem!;
+    const sau = await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: [ds[0].id, ds[1].id], tieuChiId: tc.id });
+    expect(Number(sau)).toBeCloseTo(Number(truoc) + 2 * Number(tc.diem));
+  });
+});

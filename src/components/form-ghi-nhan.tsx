@@ -5,7 +5,7 @@ import { congNgayVN, thuVN } from "@/lib/dinh-dang";
 import type { KetQua } from "@/lib/ket-qua";
 import { hdGhiNhan } from "@/app/actions/cham-diem";
 import { guiKhongXoa } from "@/components/dung-form";
-import { ChonTimKiem } from "@/components/chon-tim-kiem";
+import { ChonNhieuHocSinh } from "@/components/chon-nhieu-hoc-sinh";
 
 type TieuChi = { id: string; phan: "NEN_NEP" | "HOC_TAP"; stt: number; ten: string; diem: string };
 const vn = (s: string) => s.replace(".", ",");
@@ -16,6 +16,7 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
 }) {
   const [kq, guiDi, dangGui] = useActionState(hdGhiNhan, null as KetQua);
   const [tc, setTc] = useState("");
+  const [lan, setLan] = useState(0);
   const coHocTap = tieuChi.some((t) => t.phan === "HOC_TAP");
   const [phan, setPhan] = useState<"NEN_NEP" | "HOC_TAP">("NEN_NEP");
   const ref = useRef<HTMLFormElement>(null);
@@ -23,6 +24,7 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
     if (kq?.thongBao) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTc("");
+      setLan((x) => x + 1);
       const g = ref.current?.elements.namedItem("ghiChu") as HTMLInputElement | null;
       if (g) g.value = "";
     }
@@ -51,9 +53,8 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
           </div>
         )}
         <div>
-          <label className="nhan">Học sinh</label>
-          <ChonTimKiem name="hocSinhId" dauDong={{ value: "", label: "— Cả lớp —" }} macDinh=""
-            ds={hocSinh.map((h) => ({ value: h.id, label: h.hoTen }))} />
+          <label className="nhan">Học sinh (chọn được nhiều em)</label>
+          <ChonNhieuHocSinh key={lan} name="hocSinhId" ds={hocSinh} />
           {hocSinh.length === 0 && <p className="mt-1 text-xs text-amber-700">Lớp chưa có danh sách học sinh, chỉ ghi được cho cả lớp. Nhập danh sách ở Cấu hình › Học sinh.</p>}
         </div>
         <div>

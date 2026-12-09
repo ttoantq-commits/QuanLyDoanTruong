@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { danhSachTieuChi, layNguong } from "@/lib/services/nam-hoc";
+import { danhSachTieuChi } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { hdDungTieuChi, hdLuuNguong, hdLuuTieuChi, hdNhapNhieuTieuChi } from "@/app/actions/cau-hinh";
+import { hdDungTieuChi, hdLuuTieuChi, hdNhapNhieuTieuChi } from "@/app/actions/cau-hinh";
 import { diemVN } from "@/lib/dinh-dang";
 import { layDiemGoc } from "@/lib/services/cham-diem";
 import { hdLuuDiemGoc } from "@/app/actions/cham-diem";
@@ -12,22 +12,11 @@ import { TEN_PHAN, type TieuChi } from "@/lib/services/nam-hoc";
 
 export const metadata: Metadata = { title: "Barem chấm" };
 
-function ChonPhan({ macDinh }: { macDinh?: string }) {
-  return (
-    <div><label className="nhan">Phần</label>
-      <select name="phan" className="o-nhap" defaultValue={macDinh ?? "NEN_NEP"}>
-        <option value="NEN_NEP">Nền nếp (lỗi vi phạm, việc tốt)</option>
-        <option value="HOC_TAP">Học tập (điểm cao, điểm kém, …)</option>
-      </select>
-    </div>
-  );
-}
-
-function OTieuChi({ t, sttGoiY }: { t?: TieuChi; sttGoiY?: number }) {
+function OTieuChi({ t, sttGoiY, phan }: { t?: TieuChi; sttGoiY?: number; phan: string }) {
   return (
     <>
       {t && <input type="hidden" name="id" value={t.id} />}
-      <ChonPhan macDinh={t?.phan} />
+      <input type="hidden" name="phan" value={phan} />
       <div className="grid gap-3 sm:grid-cols-[5rem_1fr_7rem]">
         <div><label className="nhan">STT</label><input name="stt" className="o-nhap" inputMode="numeric" required defaultValue={t?.stt ?? sttGoiY} /></div>
         <div><label className="nhan">Tên tiêu chí</label><input name="ten" className="o-nhap" required maxLength={300} defaultValue={t?.ten} /></div>
@@ -43,9 +32,7 @@ export default async function TrangTieuChi() {
   const p = await batBuocDangNhap();
   if (!p.namHoc) return null;
   const suaTc = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
-  const suaNguong = coVaiTro(p, "PHU_TRACH");
-  const [ds, nguong, diemGoc] = await Promise.all([danhSachTieuChi(p), layNguong(p), layDiemGoc(p)]);
-  const sttMoi = Math.max(0, ...ds.filter((x) => x.dangDung && x.phan === "NEN_NEP").map((x) => x.stt)) + 1;
+  const [ds, diemGoc] = await Promise.all([danhSachTieuChi(p), layDiemGoc(p)]);
   return (
     <div className="space-y-4">
       <section className="the">
@@ -64,8 +51,8 @@ export default async function TrangTieuChi() {
           Điểm âm là trừ, điểm dương là cộng. Năm học này {p.namHoc.cheDoCham === "THEO_TIEU_CHI" ? "chấm theo tiêu chí" : "đang nhập tổng điểm (tiêu chí chỉ để tham khảo)"}.
         </p>
         {(["NEN_NEP", "HOC_TAP"] as const).map((ph) => (
-          <div key={ph} className="mt-3">
-            <h3 className="mb-1 text-sm font-bold text-doan">{TEN_PHAN[ph]}</h3>
+          <div key={ph} className="mt-4 border-t border-slate-100 pt-3">
+            <h3 className="mb-1 font-bold text-doan">{ph === "NEN_NEP" ? "I. Nền nếp" : "II. Học tập"}</h3>
         <div className="overflow-x-auto">
           <table className="bang">
             <thead><tr><th>STT</th><th>Tên tiêu chí</th><th>Nội dung</th><th className="text-right">Điểm</th><th>Ghi chú</th>{suaTc && <th></th>}</tr></thead>
@@ -82,7 +69,7 @@ export default async function TrangTieuChi() {
                       <details name="sua">
                         <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
                         <div className="mt-2 w-[min(80vw,32rem)] space-y-3 rounded-lg bg-slate-50 p-3">
-                          <FormHanhDong action={hdLuuTieuChi} className="space-y-3"><OTieuChi t={t} /><NutGui className="nut-phu nut-nho">Lưu</NutGui></FormHanhDong>
+                          <FormHanhDong action={hdLuuTieuChi} className="space-y-3"><OTieuChi t={t} phan={t.phan} /><NutGui className="nut-phu nut-nho">Lưu</NutGui></FormHanhDong>
                           <FormHanhDong action={hdDungTieuChi}>
                             <input type="hidden" name="id" value={t.id} /><input type="hidden" name="dangDung" value={t.dangDung ? "0" : "1"} />
                             <NutGui className="nut-phu nut-nho">{t.dangDung ? "Ngừng dùng" : "Dùng lại"}</NutGui>
@@ -97,44 +84,30 @@ export default async function TrangTieuChi() {
             </tbody>
           </table>
         </div>
+            {suaTc && (
+              <div className="mt-2 grid gap-3 lg:grid-cols-2">
+                <details className="khoi-tao rounded-lg bg-slate-50 p-3" open={ds.filter((t) => t.phan === ph).length === 0 && ph === "NEN_NEP"}>
+                  <summary className="cursor-pointer text-sm font-medium text-doan">+ Thêm tiêu chí {TEN_PHAN[ph].toLowerCase()}</summary>
+                  <FormHanhDong action={hdLuuTieuChi} xoaSauKhiXong className="mt-2 space-y-3">
+                    <OTieuChi phan={ph} sttGoiY={Math.max(0, ...ds.filter((x) => x.dangDung && x.phan === ph).map((x) => x.stt)) + 1} />
+                    <NutGui>Thêm tiêu chí</NutGui>
+                  </FormHanhDong>
+                </details>
+                <details className="khoi-tao rounded-lg bg-slate-50 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-doan">+ Dán nhiều tiêu chí {TEN_PHAN[ph].toLowerCase()} từ Excel</summary>
+                  <FormHanhDong action={hdNhapNhieuTieuChi} xoaSauKhiXong className="mt-2 space-y-3">
+                    <p className="text-xs text-slate-600">Trong Excel, chọn 5 cột theo thứ tự <b>STT | Tên tiêu chí | Nội dung | Điểm | Ghi chú</b> (không lấy dòng tiêu đề), sao chép rồi dán vào ô dưới. Có lỗi ở bất kỳ dòng nào thì không dòng nào được ghi.</p>
+                    <input type="hidden" name="phan" value={ph} />
+                    <textarea name="vanBan" rows={6} className="o-nhap font-mono text-xs" required />
+                    <NutGui>Nhập</NutGui>
+                  </FormHanhDong>
+                </details>
+              </div>
+            )}
           </div>
         ))}
-        {suaTc && (
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            <details className="khoi-tao rounded-lg bg-slate-50 p-3" open={ds.length === 0}>
-              <summary className="cursor-pointer text-sm font-medium text-doan">+ Thêm một tiêu chí</summary>
-              <FormHanhDong action={hdLuuTieuChi} xoaSauKhiXong className="mt-2 space-y-3"><OTieuChi sttGoiY={sttMoi} /><NutGui>Thêm tiêu chí</NutGui></FormHanhDong>
-            </details>
-            <details className="khoi-tao rounded-lg bg-slate-50 p-3">
-              <summary className="cursor-pointer text-sm font-medium text-doan">+ Dán nhiều tiêu chí từ Excel</summary>
-              <FormHanhDong action={hdNhapNhieuTieuChi} xoaSauKhiXong className="mt-2 space-y-3">
-                <p className="text-xs text-slate-600">Trong Excel, chọn 5 cột theo thứ tự <b>STT | Tên tiêu chí | Nội dung | Điểm | Ghi chú</b> (không lấy dòng tiêu đề), sao chép rồi dán vào ô dưới. Có lỗi ở bất kỳ dòng nào thì không dòng nào được ghi.</p>
-                <ChonPhan />
-                <textarea name="vanBan" rows={6} className="o-nhap font-mono text-xs" required />
-                <NutGui>Nhập</NutGui>
-              </FormHanhDong>
-            </details>
-          </div>
-        )}
       </section>
 
-      <section className="the">
-        <h2 className="font-bold">Ngưỡng cảnh báo điểm tuần</h2>
-        <p className="mb-2 text-xs text-slate-500">Khi nhập điểm ngoài khoảng này, hệ thống hỏi xác nhận lần hai (không chặn). Để trống là không cảnh báo.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(["NHAP_TONG", "THEO_TIEU_CHI"] as const).map((cd) => (
-            <FormHanhDong key={cd} action={hdLuuNguong} className="space-y-3 rounded-lg border border-slate-200 p-3">
-              <input type="hidden" name="cheDoCham" value={cd} />
-              <div className="text-sm font-medium">{cd === "NHAP_TONG" ? "Nhập tổng điểm" : "Chấm theo tiêu chí"}</div>
-              <div className="flex gap-3">
-                <div className="flex-1"><label className="nhan">Tối thiểu</label><input name="toiThieu" className="o-nhap" inputMode="decimal" defaultValue={diemVN(nguong[cd].toiThieu)} disabled={!suaNguong} /></div>
-                <div className="flex-1"><label className="nhan">Tối đa</label><input name="toiDa" className="o-nhap" inputMode="decimal" defaultValue={diemVN(nguong[cd].toiDa)} disabled={!suaNguong} /></div>
-              </div>
-              {suaNguong && <NutGui className="nut-phu nut-nho">Lưu ngưỡng</NutGui>}
-            </FormHanhDong>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

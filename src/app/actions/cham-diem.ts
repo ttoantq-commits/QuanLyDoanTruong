@@ -51,8 +51,9 @@ export const hdLuuDiemGoc = async (_: KetQua, f: FormData) =>
   });
 export const hdGhiNhan = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    const d = await cd.ghiNhan(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), hocSinhId: s(f, "hocSinhId"), tieuChiId: s(f, "tieuChiId"), ngay: s(f, "ngay"), ghiChu: s(f, "ghiChu") }, ip);
-    return `Đã ghi nhận. Điểm lớp: ${d.replace(".", ",")}.`;
+    const hs = f.getAll("hocSinhId").map(String).filter(Boolean);
+    const d = await cd.ghiNhan(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), hocSinhId: hs, tieuChiId: s(f, "tieuChiId"), ngay: s(f, "ngay"), ghiChu: s(f, "ghiChu") }, ip);
+    return `Đã ghi nhận${hs.length > 1 ? ` cho ${hs.length} học sinh` : ""}. Điểm lớp: ${d.replace(".", ",")}.`;
   });
 export const hdHuyGhiNhan = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
