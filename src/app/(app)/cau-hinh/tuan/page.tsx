@@ -77,9 +77,10 @@ export default async function TrangTuan() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-bold">Tuần ({tuan.length})</h2>
           {sua && (
-            <FormHanhDong action={hdSinhTuan}><NutGui className="nut-chinh nut-nho">Tự sinh tuần (Thứ Hai–Chủ nhật)</NutGui></FormHanhDong>
+            <FormHanhDong action={hdSinhTuan}><NutGui className="nut-phu nut-nho">Sinh tiếp tuần còn thiếu</NutGui></FormHanhDong>
           )}
         </div>
+        <p className="text-xs text-slate-500">Tuần được tự sinh khi tạo năm học: mỗi tuần từ Thứ Hai đến Chủ nhật, tuần 1 bắt đầu từ Thứ Hai đầu tiên kể từ ngày bắt đầu năm học. Tuần nghỉ (Tết, thi) có thể hủy.</p>
         <div className="overflow-x-auto">
           <table className="bang">
             <thead><tr><th>Tuần</th><th>Từ – đến</th><th>Đợt</th><th>Trạng thái</th>{sua && <th></th>}</tr></thead>

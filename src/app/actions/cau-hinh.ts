@@ -21,7 +21,7 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 export const hdTaoNamHoc = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await nh.taoNamHoc(p, { ten: s(f, "ten"), tuNgay: s(f, "tuNgay"), denNgay: s(f, "denNgay"), cheDoCham: s(f, "cheDoCham"), hienTai: s(f, "hienTai") === "1" }, ip);
-    return `Đã tạo năm học ${s(f, "ten")}.`;
+    return `Đã tạo năm học ${s(f, "ten")} và tự sinh các tuần (Thứ Hai – Chủ nhật).`;
   });
 export const hdSuaNamHoc = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {

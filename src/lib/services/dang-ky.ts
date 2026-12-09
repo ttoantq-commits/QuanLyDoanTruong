@@ -9,6 +9,7 @@ import { bamMatKhau, kiemTraMatKhauMoi } from "@/lib/auth/mat-khau";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { HO_TEN, kiemTra } from "@/lib/services/kiem-tra";
 import { dangNhapTruong, taoPhienTruong, type ThongTinMay } from "@/lib/services/xac-thuc";
+import { sinhTuanTrong } from "@/lib/services/nam-hoc";
 
 export const TEN_QUAN_TRI = "quantri";
 const SO_LAN_DANG_KY_MOI_IP_MOT_NGAY = 5;
@@ -68,6 +69,7 @@ export async function dangKyTruong(v: DangKy, may: ThongTinMay = {}): Promise<{ 
       `INSERT INTO nam_hoc (truong_id, ten, tu_ngay, den_ngay, hien_tai, che_do_cham) VALUES ($1,$2,$3,$4,true,'THEO_TIEU_CHI') RETURNING id`,
       [truongId, nh.ten, nh.tuNgay, nh.denNgay],
     )).rows[0].id);
+    await sinhTuanTrong(c, truongId, namHocId);
     await c.query(
       `INSERT INTO to_chuc (truong_id, nam_hoc_id, ten_don_vi, cap_tren, dia_danh) VALUES ($1,$2,$3,$4,$5)`,
       [truongId, namHocId, d.tenDonVi, d.capTren || null, d.diaDanh || null],

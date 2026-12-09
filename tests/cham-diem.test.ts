@@ -38,14 +38,13 @@ beforeAll(async () => {
 
   await nh.taoNhieuLop(ptA, "10A1\n10A2\n11A1\n12A1");
   lopA = await nh.danhSachLop(ptA);
-  tuanA = await nh.themTuan(ptA, { soTuan: "1", tuNgay: "2026-09-07", denNgay: "2026-09-13" });
-  tuanA2 = await nh.themTuan(ptA, { soTuan: "2", tuNgay: "2026-09-14", denNgay: "2026-09-20" });
+  [tuanA, tuanA2] = (await nh.danhSachTuan(ptA)).map((t) => t.id);
   await nh.themCoDo(ptA, { lopId: lopA[0].id, hoTen: "Học sinh 1", nguoiDungId: cd1.nguoiDung.id });
   await nh.themCoDo(ptA, { lopId: lopA[1].id, hoTen: "Học sinh 2", nguoiDungId: cd2.nguoiDung.id });
 
   await nh.taoNhieuLop(ptB, "6A\n6B\n7A");
   lopB = await nh.danhSachLop(ptB);
-  tuanB = await nh.themTuan(ptB, { soTuan: "1", tuNgay: "2026-09-07", denNgay: "2026-09-13" });
+  tuanB = (await nh.danhSachTuan(ptB))[0].id;
 });
 afterAll(async () => { await dongPool(); });
 

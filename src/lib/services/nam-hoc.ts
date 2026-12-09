@@ -67,7 +67,8 @@ export async function taoNamHoc(p: PhienTruong, v: { ten: string; tuNgay: string
       [p.truong.id, d.ten, d.tuNgay, d.denNgay, d.cheDoCham, !!v.hienTai],
     );
     const id = String(r.rows[0].id);
-    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: id, hanhDong: "THEM", moi: { ...d, hienTai: !!v.hienTai } });
+    const tuan = await sinhTuanTrong(c, p.truong.id, id);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: id, hanhDong: "THEM", moi: { ...d, hienTai: !!v.hienTai, soTuanTuSinh: tuan.length } });
     return id;
   });
 }
@@ -202,32 +203,45 @@ export function thuHaiCuaTuan(ngay: string): string {
 }
 
 /** Tự sinh tuần Thứ Hai–Chủ nhật từ sau tuần cuối cùng đã có (hoặc từ ngày bắt đầu năm học) đến ngày kết thúc năm học. */
+/** Các tuần Thứ Hai → Chủ nhật của năm học: tuần 1 bắt đầu Thứ Hai đầu tiên kể từ ngày bắt đầu năm học,
+ *  tuần cuối là tuần có Thứ Hai không quá ngày kết thúc năm học. */
+export function tuanTuDong(tuNgay: string, denNgay: string, tuSau?: string): { tuNgay: string; denNgay: string }[] {
+  let bd = thuHaiCuaTuan(tuNgay);
+  if (bd < tuNgay) bd = congNgay(bd, 7);
+  if (tuSau) while (bd <= tuSau) bd = congNgay(bd, 7);
+  const kq: { tuNgay: string; denNgay: string }[] = [];
+  while (bd <= denNgay && kq.length < 60) {
+    kq.push({ tuNgay: bd, denNgay: congNgay(bd, 6) });
+    bd = congNgay(bd, 7);
+  }
+  return kq;
+}
+
+/** Sinh các tuần còn thiếu (sau tuần cuối hiện có) đến hết năm học. Dùng chung khi tạo năm học. */
+export async function sinhTuanTrong(c: PoolClient, truongId: string, namHocId: string) {
+  const n = (await c.query(`SELECT tu_ngay, den_ngay FROM nam_hoc WHERE id = $1`, [namHocId])).rows[0];
+  const cuoi = (await c.query(
+    `SELECT max(den_ngay) AS den, coalesce(max(so_tuan), 0) AS so FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy`, [namHocId],
+  )).rows[0];
+  let so = Number(cuoi.so);
+  const ds = tuanTuDong(n.tu_ngay, n.den_ngay, cuoi.den ?? undefined).slice(0, 60 - so);
+  for (const t of ds) {
+    so++;
+    await c.query(`INSERT INTO tuan (truong_id, nam_hoc_id, so_tuan, ten, tu_ngay, den_ngay) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [truongId, namHocId, so, `Tuần ${so}`, t.tuNgay, t.denNgay]);
+  }
+  return ds;
+}
+
 export async function sinhTuan(p: PhienTruong, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
-    const n = (await c.query(`SELECT tu_ngay, den_ngay FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
-    const cuoi = (await c.query(
-      `SELECT max(den_ngay) AS den, coalesce(max(so_tuan), 0) AS so FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy`, [nh.id],
-    )).rows[0];
-    let bd = cuoi.den ? thuHaiCuaTuan(congNgay(cuoi.den, 1)) : thuHaiCuaTuan(n.tu_ngay);
-    if (cuoi.den && bd <= cuoi.den) bd = congNgay(bd, 7);
-    let so = Number(cuoi.so);
-    let dem = 0;
-    while (bd <= n.den_ngay && so < 60) {
-      so++;
-      const r = await c.query(
-        `INSERT INTO tuan (truong_id, nam_hoc_id, so_tuan, ten, tu_ngay, den_ngay) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-        [p.truong.id, nh.id, so, `Tuần ${so}`, bd, congNgay(bd, 6)],
-      );
-      await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "tuan", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: { so, tuNgay: bd } });
-      bd = congNgay(bd, 7);
-      dem++;
-    }
-    return dem;
+    const ds = await sinhTuanTrong(c, p.truong.id, nh.id);
+    if (ds.length) await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "tuan", banGhiId: nh.id, hanhDong: "THEM", moi: { soTuan: ds.length, tu: ds[0].tuNgay, den: ds.at(-1)!.denNgay } });
+    return ds.length;
   });
 }
-
 export async function themTuan(p: PhienTruong, v: { soTuan: string; tuNgay: string; denNgay: string }, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   const nh = namHocHienTai(p);

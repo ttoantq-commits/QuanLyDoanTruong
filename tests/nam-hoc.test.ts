@@ -67,13 +67,13 @@ describe("Lớp", () => {
 });
 
 describe("Tuần", () => {
-  it("tự sinh tuần Thứ Hai–Chủ nhật phủ năm học; chạy lại không sinh trùng", async () => {
-    const n = await nh.sinhTuan(ptA);
+  it("tạo năm học là tự sinh tuần Thứ Hai–Chủ nhật trong năm học; chạy lại không sinh trùng", async () => {
     const ds = await nh.danhSachTuan(ptA);
-    expect(n).toBe(ds.length);
-    expect(ds[0]).toMatchObject({ soTuan: 1, ten: "Tuần 1", tuNgay: "2026-08-31", denNgay: "2026-09-06" }); // 05/09/2026 là Thứ Bảy
+    expect(ds[0]).toMatchObject({ soTuan: 1, ten: "Tuần 1", tuNgay: "2026-09-07", denNgay: "2026-09-13" }); // 05/09/2026 là Thứ Bảy → Thứ Hai đầu tiên 07/09
     for (const t of ds) expect(new Date(t.tuNgay + "T00:00:00Z").getUTCDay()).toBe(1);
-    expect(ds.at(-1)!.denNgay >= "2027-05-31").toBe(true);
+    expect(ds.at(-1)).toMatchObject({ tuNgay: "2027-05-31", denNgay: "2027-06-06" }); // 31/05/2027 là Thứ Hai
+    expect(ds.length).toBe(39);
+    expect(nh.tuanTuDong("2026-09-07", "2026-09-20").map((t) => t.tuNgay)).toEqual(["2026-09-07", "2026-09-14"]);
     expect(await nh.sinhTuan(ptA)).toBe(0);
   });
   it("tuần chồng ngày bị từ chối; hủy tuần rồi sinh lại", async () => {
