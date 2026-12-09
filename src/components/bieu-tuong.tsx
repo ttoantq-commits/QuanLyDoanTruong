@@ -1,0 +1,23 @@
+import type { BieuTuong } from "@/lib/menu";
+
+// Biểu tượng nét (24×24), tự vẽ để không phụ thuộc thư viện ngoài.
+const DUONG: Record<BieuTuong | "them" | "thoat", string> = {
+  nha: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  but: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  xoay: "M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4",
+  nguoi: "M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1a3 3 0 0 0-3-3M17 5a3 3 0 0 1 0 6M3 19v-1a3 3 0 0 1 3-3M7 5a3 3 0 0 0 0 6",
+  truong: "M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M12 9v2",
+  "banh-rang": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2",
+  so: "M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4",
+  "ca-nhan": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0",
+  them: "M5 12h.01M12 12h.01M19 12h.01",
+  thoat: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+};
+
+export function BieuTuongIcon({ ten, className = "h-6 w-6" }: { ten: BieuTuong | "them" | "thoat"; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={ten === "them" ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={DUONG[ten]} />
+    </svg>
+  );
+}
