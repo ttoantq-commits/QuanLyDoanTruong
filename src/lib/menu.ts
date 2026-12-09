@@ -15,11 +15,3 @@ export const MENU: MucMenu[] = [
   { href: "/nhat-ky", ten: "Nhật ký", bieuTuong: "so", vaiTro: ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG"] },
   { href: "/tai-khoan-cua-toi", ten: "Cá nhân", bieuTuong: "ca-nhan" },
 ];
-
-/** Chia menu cho điện thoại: tối đa 4 ô; nếu nhiều hơn thì 3 ô chính + ô "Thêm". */
-export function chiaMenuDienThoai(muc: MucMenu[], vaiTro: VaiTro[]) {
-  if (muc.length <= 4) return { chinh: muc, them: [] as MucMenu[] };
-  const noiBat = muc.filter((m) => m.noiBat === "tat-ca" || m.noiBat?.some((v) => vaiTro.includes(v)));
-  const chinh = [...noiBat, ...muc.filter((m) => !noiBat.includes(m))].slice(0, 3);
-  return { chinh: muc.filter((m) => chinh.includes(m)), them: muc.filter((m) => !chinh.includes(m)) };
-}
