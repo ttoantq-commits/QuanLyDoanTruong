@@ -19,6 +19,14 @@ const THONG_TIN = z.object({
   capTren: NGAN, diaDanh: z.string().trim().max(100, "Địa danh quá dài."), biThu: NGAN, hieuTruong: NGAN,
 });
 
+/** Tên tổ chức Đoàn hiển thị ở đầu trang: to_chuc.ten_don_vi, mặc định "Đoàn trường <tên trường>". */
+export async function tenDonViDoan(p: PhienTruong): Promise<string> {
+  const mac = `Đoàn trường ${p.truong.ten.replace(/^\s*trường\s+/i, "")}`;
+  if (!p.namHoc) return mac;
+  const r = await giaoDich(nguCanh(p), (c) => c.query(`SELECT ten_don_vi FROM to_chuc WHERE nam_hoc_id = $1`, [p.namHoc!.id]));
+  return (r.rows[0]?.ten_don_vi as string | undefined)?.trim() || mac;
+}
+
 export async function layThongTinTruong(p: PhienTruong): Promise<ThongTinTruong> {
   batBuocVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH");
   return giaoDich(nguCanh(p), async (c) => {

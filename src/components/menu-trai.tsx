@@ -42,10 +42,10 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
                 className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/10">
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
-              <div className="min-w-0">
-                <div className="truncate font-bold">{tieuDe}</div>
+              <Link href="/tong-quan" onClick={() => setMo(false)} className="min-w-0 hover:opacity-90" title="Về trang chủ">
+                <div className="line-clamp-2 text-[15px] font-bold leading-[18px]">{tieuDe}</div>
                 <div className="truncate text-xs text-blue-100">{phuDe}</div>
-              </div>
+              </Link>
             </div>
           </div>
           <nav className="flex-1 overflow-y-auto p-2 lg:border-r lg:border-slate-200">
