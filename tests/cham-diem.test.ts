@@ -342,3 +342,18 @@ describe("Xuất báo cáo theo kỳ", () => {
     expect((await k.baoCaoKy(ptA, "HK1", null)).tieuDe).toBe("Học kỳ 1");
   });
 });
+
+describe("Chuông thông báo", () => {
+  it("quản trị nhận tin nhắn của cờ đỏ; mở chuông thì hết mới; cờ đỏ thấy tin riêng gửi mình", async () => {
+    const tb = await import("@/lib/services/thong-bao");
+    const a = await tb.thongBao(ptA);
+    expect(a.ds.some((x) => x.loai === "Tin nhắn nhóm" && x.noiDung.includes("Chào cả nhóm"))).toBe(true);
+    expect(a.chuaDoc).toBeGreaterThan(0);
+    await tb.daXemThongBao(ptA);
+    expect((await tb.thongBao(ptA)).chuaDoc).toBe(0);
+    const c = await tb.thongBao(cd1);
+    expect(c.ds.some((x) => x.loai === "Tin nhắn riêng")).toBe(true);
+    expect(c.ds.some((x) => x.noiDung.startsWith("Cờ đỏ 1:"))).toBe(false);
+    expect((await tb.thongBao(ptB)).ds.some((x) => x.noiDung.includes("Chào cả nhóm"))).toBe(false);
+  });
+});

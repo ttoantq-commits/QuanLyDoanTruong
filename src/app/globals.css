@@ -53,3 +53,5 @@ main:has(details.xem-gop-y[open]) .an-khi-gop-y { display: none; }
 .bang-in { width: 100%; border-collapse: collapse; font-size: 12pt; }
 .bang-in th, .bang-in td { border: 1px solid #000; padding: 2px 6px; vertical-align: top; }
 .bang-in th { font-weight: 700; text-align: center; }
+/* Menu trái đang mở trên màn hình rộng: tên trường / năm học đã ở đầu menu, ẩn ở thanh trên */
+@media (min-width: 1024px) { html:not(.an-menu) .ten-dau { visibility: hidden; } }
