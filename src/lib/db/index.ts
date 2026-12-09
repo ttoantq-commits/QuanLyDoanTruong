@@ -1,7 +1,11 @@
 // Lớp truy cập CSDL dùng chung. MỌI truy vấn dữ liệu nghiệp vụ phải đi qua giaoDich(), hàm này
 // tự đặt ngữ cảnh (trường, người dùng, chế độ) bằng set_config(..., true) — chỉ có hiệu lực trong giao dịch.
 // Row-Level Security trong CSDL dựa vào ngữ cảnh này để cách ly dữ liệu giữa các trường.
-import { Pool, type PoolClient } from "pg";
+import { Pool, types, type PoolClient } from "pg";
+import { urlUngDung } from "./ket-noi";
+
+// Kiểu date trả về chuỗi "YYYY-MM-DD" (không đổi múi giờ); numeric trả về chuỗi để không mất độ chính xác.
+types.setTypeParser(1082, (v) => v);
 
 export type NguCanh =
   | { cheDo: "TRUONG"; truongId: string; nguoiDungId: string }
@@ -12,9 +16,8 @@ const g = globalThis as unknown as { __qldtPool?: Pool };
 
 export function pool(): Pool {
   if (!g.__qldtPool) {
-    const url = process.env.DATABASE_URL;
-    if (!url) throw new Error("Thiếu biến môi trường DATABASE_URL");
-    g.__qldtPool = new Pool({ connectionString: url, max: 10, options: "-c search_path=qldt" });
+    // Không dùng tham số "options" khi kết nối: bộ gộp kết nối (PgBouncer của Neon) không hỗ trợ.
+    g.__qldtPool = new Pool({ connectionString: urlUngDung(), max: process.env.VERCEL ? 3 : 10 });
   }
   return g.__qldtPool;
 }
@@ -31,7 +34,7 @@ export async function giaoDich<T>(nc: NguCanh, fn: (c: PoolClient) => Promise<T>
   try {
     await c.query("BEGIN");
     await c.query(
-      `SELECT set_config('app.che_do', $1, true), set_config('app.truong_id', $2, true),
+      `SELECT set_config('search_path', 'qldt', true), set_config('app.che_do', $1, true), set_config('app.truong_id', $2, true),
               set_config('app.nguoi_dung_id', $3, true), set_config('app.qtht_id', $4, true)`,
       [
         nc.cheDo === "KHONG" ? "" : nc.cheDo,

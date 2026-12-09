@@ -21,6 +21,6 @@ export default async function setup() {
   const app = new URL(admin);
   app.username = "qldt_app";
   app.password = matKhau;
-  process.env.DATABASE_URL = app.toString();
+  process.env.APP_DATABASE_URL = app.toString();
   process.env.TEST_ADMIN_URL = admin;
 }

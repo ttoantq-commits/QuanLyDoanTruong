@@ -19,7 +19,7 @@ export async function layThietBi(): Promise<string | null> {
 }
 
 function cookieAnToan() {
-  return process.env.COOKIE_SECURE === "true";
+  return process.env.COOKIE_SECURE === "true" || !!process.env.VERCEL; // Vercel luôn chạy HTTPS
 }
 
 export async function datCookiePhien(loai: "TRUONG" | "HE_THONG", token: string) {

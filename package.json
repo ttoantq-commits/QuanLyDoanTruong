@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.ts",
     "tao-qtht": "tsx scripts/tao-qtht.ts",
-    "du-lieu-mau": "tsx scripts/du-lieu-mau.ts"
+    "du-lieu-mau": "tsx scripts/du-lieu-mau.ts",
+    "vercel-build": "tsx scripts/migrate.ts && tsx scripts/du-lieu-mau.ts && next build"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

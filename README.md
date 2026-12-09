@@ -28,6 +28,16 @@ src/app/              Giao diện và hành động máy chủ
 tests/                Kiểm thử tự động (cần PostgreSQL)
 ```
 
+## Chạy trên Internet bằng Vercel + Neon (miễn phí)
+
+1. Vào https://vercel.com → **Sign Up** → **Continue with GitHub**.
+2. **Add New… → Project** → chọn kho `QuanLyDoanTruong` → **Import** → **Deploy**. Lần đầu sẽ báo lỗi vì chưa có CSDL – bình thường.
+3. Trong dự án vừa tạo: tab **Storage** → **Create Database** → chọn **Neon** → vùng **Singapore** → **Create** → **Connect** (để mặc định các môi trường).
+4. Tab **Deployments** → bấm **⋯** ở bản mới nhất → **Redeploy**. Bản dựng tự tạo bảng và dữ liệu mẫu.
+5. Mở địa chỉ `https://<tên-dự-án>.vercel.app`. Quản trị hệ thống: `/he-thong/dang-nhap` (`admin` / `matkhau123`, bắt đổi mật khẩu ngay).
+
+Không cần đặt biến môi trường nào khác: ứng dụng tự tạo vai trò `qldt_app` (không có quyền vượt Row-Level Security) và tự suy ra mật khẩu của vai trò này từ chuỗi kết nối Neon.
+
 ## Chạy thử trên máy Windows (không cần Docker)
 
 1. Cài **Node.js** bản LTS: https://nodejs.org (bấm Next đến hết).
@@ -65,7 +75,7 @@ npm run typecheck && npm run lint
 ## Tiến độ G1
 
 - [x] **Module 1 – Nền tảng**: đăng nhập nhiều trường, Quản trị hệ thống (trường, tài khoản QTT), Quản trị trường (tài khoản, vai trò), đổi mật khẩu, khóa tạm khi sai nhiều lần, nhật ký, cách ly dữ liệu, PWA cơ bản
-- [ ] Module 2 – Khai báo năm học: năm học, lớp, tuần, đội cờ đỏ, đợt, ngưỡng điểm, tiêu chí
+- [x] **Module 2 – Khai báo năm học**: năm học, lớp (nhập nhiều lớp một lần), tuần (tự sinh Thứ Hai–Chủ nhật), đội cờ đỏ, đợt (không chồng tuần), ngưỡng điểm, tiêu chí (STT, Tên, Nội dung, Điểm ±, Ghi chú; dán từ Excel)
 - [ ] Module 3 – Phân công cờ đỏ và nhập điểm tuần
 - [ ] Module 4 – Chốt / mở chốt, xếp hạng tuần và đợt
 - [ ] Module 5 – Phản hồi GVCN/BGH, báo cáo, xuất Excel/PDF

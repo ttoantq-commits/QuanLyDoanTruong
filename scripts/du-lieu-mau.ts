@@ -15,7 +15,10 @@ async function main() {
       return;
     }
     const qthtId = await giaoDich({ cheDo: "KHONG" }, async (c) =>
-      (await c.query(`INSERT INTO quan_tri_he_thong (ten_dang_nhap, ho_ten, mat_khau_bam) VALUES ('admin','Quản trị hệ thống',$1) RETURNING id`, [mk])).rows[0].id,
+      (await c.query(
+        `INSERT INTO quan_tri_he_thong (ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk) VALUES ('admin','Quản trị hệ thống',$1,$2) RETURNING id`,
+        [mk, !!process.env.VERCEL], // trên Internet (Vercel): bắt đổi mật khẩu admin ngay lần đầu đăng nhập
+      )).rows[0].id,
     );
     const truong = [
       { ma: "MINHQUANG", ten: "Trường THPT Minh Quang", gia: false },

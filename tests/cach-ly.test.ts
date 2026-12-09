@@ -33,7 +33,7 @@ beforeAll(async () => {
   const nhB = (await db.query(`INSERT INTO nam_hoc (truong_id, ten, tu_ngay, den_ngay, hien_tai) VALUES ($1,'2026-2027','2026-09-01','2027-05-31',true) RETURNING id`, [B.truongId])).rows[0].id;
   lopB = (await db.query(`INSERT INTO lop (truong_id, nam_hoc_id, ten, khoi) VALUES ($1,$2,'10A1',10) RETURNING id`, [B.truongId, nhB])).rows[0].id;
   await db.end();
-  app = new Client({ connectionString: process.env.DATABASE_URL, options: "-c search_path=qldt" });
+  app = new Client({ connectionString: process.env.APP_DATABASE_URL, options: "-c search_path=qldt" });
   await app.connect();
 });
 

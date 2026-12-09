@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 import { napEnv } from "./env";
+import { matKhauApp, urlQuanTri } from "../src/lib/db/ket-noi";
 
 napEnv();
 
@@ -11,27 +12,41 @@ export async function chayMigration(adminUrl: string, appPassword: string, log =
   const url = new URL(adminUrl);
   const tenCsdl = url.pathname.replace(/^\//, "") || "qldt";
 
-  // 1. Tạo CSDL nếu chưa có (kết nối vào CSDL "postgres")
-  const urlGoc = new URL(adminUrl);
-  urlGoc.pathname = "/postgres";
-  const goc = new Client({ connectionString: urlGoc.toString() });
-  await goc.connect();
-  const co = await goc.query("SELECT 1 FROM pg_database WHERE datname = $1", [tenCsdl]);
-  if (co.rowCount === 0) {
+  // 1. Tạo CSDL nếu chưa có (thử kết nối trước; chỉ khi CSDL chưa tồn tại mới vào CSDL "postgres" để tạo)
+  const thu = new Client({ connectionString: adminUrl });
+  try {
+    await thu.connect();
+  } catch (e) {
+    if ((e as { code?: string }).code !== "3D000") throw e;
+    const urlGoc = new URL(adminUrl);
+    urlGoc.pathname = "/postgres";
+    const goc = new Client({ connectionString: urlGoc.toString() });
+    await goc.connect();
     await goc.query(`CREATE DATABASE "${tenCsdl.replace(/"/g, '""')}"`);
+    await goc.end();
     log(`Đã tạo CSDL ${tenCsdl}`);
+  } finally {
+    await thu.end().catch(() => {});
   }
-  // 2. Vai trò (dùng chung cho cả cụm PostgreSQL)
-  const vt = await goc.query("SELECT rolname FROM pg_roles WHERE rolname IN ('qldt_owner','qldt_app')");
+
+  // 2. Vai trò (dùng chung cho cả cụm PostgreSQL). Không cần superuser: chỉ cần quyền CREATEROLE (như Neon).
+  const db0 = new Client({ connectionString: adminUrl });
+  await db0.connect();
+  const vt = await db0.query("SELECT rolname FROM pg_roles WHERE rolname IN ('qldt_owner','qldt_app')");
   const daCo = new Set(vt.rows.map((r) => r.rolname));
-  if (!daCo.has("qldt_owner")) await goc.query("CREATE ROLE qldt_owner NOLOGIN");
+  if (!daCo.has("qldt_owner")) await db0.query("CREATE ROLE qldt_owner NOLOGIN");
   const matKhau = appPassword.replace(/'/g, "''");
   if (!daCo.has("qldt_app")) {
-    await goc.query(`CREATE ROLE qldt_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '${matKhau}'`);
+    await db0.query(`CREATE ROLE qldt_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '${matKhau}'`);
   } else {
-    await goc.query(`ALTER ROLE qldt_app PASSWORD '${matKhau}'`);
+    await db0.query(`ALTER ROLE qldt_app PASSWORD '${matKhau}'`);
   }
-  await goc.end();
+  // Người chạy migration phải "đóng vai" được qldt_owner (PostgreSQL 16 không tự cấp khi chỉ có CREATEROLE)
+  const laThanhVien = await db0.query(
+    "SELECT pg_has_role(current_user, 'qldt_owner', 'SET') AS co, (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS sieu",
+  );
+  if (!laThanhVien.rows[0].co && !laThanhVien.rows[0].sieu) await db0.query("GRANT qldt_owner TO current_user");
+  await db0.end();
 
   // 3. Chạy migration
   const db = new Client({ connectionString: adminUrl });
@@ -39,6 +54,7 @@ export async function chayMigration(adminUrl: string, appPassword: string, log =
   try {
     await db.query("REVOKE ALL ON SCHEMA public FROM PUBLIC");
     await db.query(`GRANT CONNECT ON DATABASE "${tenCsdl.replace(/"/g, '""')}" TO qldt_app`);
+    await db.query(`ALTER ROLE qldt_app IN DATABASE "${tenCsdl.replace(/"/g, '""')}" SET search_path = qldt`).catch(() => {});
     await db.query(`CREATE TABLE IF NOT EXISTS public.schema_migrations (ten text PRIMARY KEY, chay_luc timestamptz NOT NULL DEFAULT now())`);
     const daChay = new Set((await db.query("SELECT ten FROM public.schema_migrations")).rows.map((r) => r.ten));
     const thuMuc = path.resolve(__dirname, "..", "db", "migrations");
@@ -64,13 +80,11 @@ export async function chayMigration(adminUrl: string, appPassword: string, log =
 }
 
 if (require.main === module) {
-  const admin = process.env.DATABASE_ADMIN_URL;
-  const app = process.env.QLDT_APP_PASSWORD;
-  if (!admin || !app) {
-    console.error("Thiếu DATABASE_ADMIN_URL hoặc QLDT_APP_PASSWORD trong tệp .env");
+  if (!process.env.DATABASE_ADMIN_URL && !process.env.DATABASE_URL && !process.env.DATABASE_URL_UNPOOLED) {
+    console.error("Thiếu DATABASE_ADMIN_URL (hoặc DATABASE_URL) trong tệp .env / biến môi trường");
     process.exit(1);
   }
-  chayMigration(admin, app).catch((e) => {
+  chayMigration(urlQuanTri(), matKhauApp()).catch((e) => {
     console.error(e.message);
     process.exit(1);
   });
