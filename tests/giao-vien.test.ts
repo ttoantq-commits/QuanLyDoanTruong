@@ -95,7 +95,8 @@ describe("Tạo tài khoản cờ đỏ khi thêm thành viên", () => {
     expect(tienToTruong("Trường THPT Minh Quang")).toBe("c3mq");
     expect(goiYTenDangNhap("c3mq", "Nguyễn Văn Đức")).toBe("c3mq.nguyenvanduc");
     const a = await nh.themCoDo(ptA, { lopId: lop[0].id, hoTen: "Nguyễn Văn An", taoMoi: { tenDangNhap: "c3mq.nguyenvanan", matKhau: "c3mq@2026" } });
-    const b = await nh.themCoDo(ptA, { lopId: lop[1].id, hoTen: "Nguyễn Văn An", taoMoi: { tenDangNhap: "c3mq.nguyenvanan", matKhau: "c3mq@2026" } });
+    await expect(nh.themCoDo(ptA, { lopId: lop[1].id, hoTen: "Người Lạ" })).rejects.toThrow(/không có trong danh sách/);
+    const b = await nh.themCoDo(ptA, { lopId: lop[2].id, hoTen: "Nguyễn Văn An", taoMoi: { tenDangNhap: "c3mq.nguyenvanan", matKhau: "c3mq@2026" } });
     expect([a.tenDangNhap, b.tenDangNhap]).toEqual(["c3mq.nguyenvanan", "c3mq.nguyenvanan2"]);
     const dn = await dangNhapLai(A.ma, "c3mq.nguyenvanan", "c3mq@2026");
     expect(dn.phien.nguoiDung.phaiDoiMk).toBe(true);

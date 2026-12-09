@@ -35,7 +35,7 @@ export default async function TrangCoDo() {
             <ChonHocSinhLop lop={lop} hocSinh={hs} taiKhoan={{ ds: tk, tienTo, matKhauMacDinh: `${tienTo}@${new Date().getFullYear()}` }} />
             <NutGui className="nut-chinh w-full">Thêm</NutGui>
           </FormHanhDong>
-          <p className="mt-2 text-xs text-slate-500">Tên học sinh lấy từ danh sách lớp (mục Học sinh). Tài khoản cờ đỏ do Quản trị trường tạo ở mục Tài khoản (vai trò Cờ đỏ). Cờ đỏ chỉ nhập điểm được cho lớp được phân công.</p>
+          <p className="mt-2 text-xs text-slate-500">Tên học sinh bắt buộc chọn trong danh sách lớp (gõ vài chữ để tìm). Tài khoản cờ đỏ do Quản trị trường tạo ở mục Tài khoản (vai trò Cờ đỏ). Cờ đỏ chỉ nhập điểm được cho lớp được phân công.</p>
         </section>
       )}
       <section className="the p-0">

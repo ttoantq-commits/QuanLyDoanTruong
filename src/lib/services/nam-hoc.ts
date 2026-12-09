@@ -423,6 +423,14 @@ export async function taiKhoanCoDo(p: PhienTruong) {
   });
 }
 
+/** Lớp đã có danh sách học sinh thì họ tên cờ đỏ phải là một học sinh trong danh sách đó (tránh nhập sai lệch). */
+async function kiemTraTenTrongLop(c: PoolClient, lopId: string, hoTen: string) {
+  const r = await c.query(
+    `SELECT count(*)::int AS tong, count(*) FILTER (WHERE lower(ho_ten) = lower($2))::int AS khop FROM hoc_sinh WHERE lop_id = $1 AND dang_dung`,
+    [lopId, hoTen]);
+  if (r.rows[0].tong > 0 && r.rows[0].khop === 0) throw new LoiNghiepVu(`“${hoTen}” không có trong danh sách học sinh của lớp. Hãy chọn trong danh sách.`);
+}
+
 async function kiemTraTaiKhoanCoDo(c: PoolClient, nguoiDungId: string) {
   const r = await c.query(
     `SELECT 1 FROM vai_tro_nguoi_dung WHERE nguoi_dung_id = $1 AND vai_tro = 'CO_DO' AND thu_hoi_luc IS NULL`, [nguoiDungId],
@@ -443,6 +451,7 @@ export async function themCoDo(
   return giaoDich(nguCanh(p), async (c) => {
     const l = (await c.query(`SELECT 1 FROM lop WHERE id = $1 AND nam_hoc_id = $2`, [lopId, nh.id])).rows[0];
     if (!l) throw new LoiNghiepVu("Không tìm thấy lớp trong năm học hiện tại.");
+    await kiemTraTenTrongLop(c, lopId, hoTen);
     let ndId = nd, tenDangNhap: string | null = null;
     if (v.taoMoi) {
       const tk = await taoTaiKhoanCoDoTrongGd(c, p, { tenDangNhap: v.taoMoi.tenDangNhap, hoTen, matKhau: v.taoMoi.matKhau });
@@ -469,8 +478,9 @@ export async function suaCoDo(p: PhienTruong, id: string, v: { hoTen: string; ng
   const hoTen = kiemTra(HO_TEN, v.hoTen);
   const nd = v.nguoiDungId ? kiemTra(ID, v.nguoiDungId) : null;
   await giaoDich(nguCanh(p), async (c) => {
-    const cu = (await c.query(`SELECT ho_ten, nguoi_dung_id, dang_dung FROM co_do WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+    const cu = (await c.query(`SELECT ho_ten, nguoi_dung_id, dang_dung, lop_id FROM co_do WHERE id = $1 FOR UPDATE`, [id])).rows[0];
     if (!cu) throw new LoiNghiepVu("Không tìm thấy cờ đỏ.");
+    if (cu.ho_ten !== hoTen) await kiemTraTenTrongLop(c, String(cu.lop_id), hoTen);
     if (nd) await kiemTraTaiKhoanCoDo(c, nd);
     await c.query(`UPDATE co_do SET ho_ten = $2, nguoi_dung_id = $3, dang_dung = $4 WHERE id = $1`, [id, hoTen, nd, v.dangDung]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "co_do", banGhiId: id, hanhDong: "SUA", cu, moi: { hoTen, nguoiDungId: nd, dangDung: v.dangDung } });

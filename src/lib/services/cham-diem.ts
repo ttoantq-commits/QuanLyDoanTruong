@@ -448,7 +448,7 @@ export type GhiNhan = { id: string; lopId: string; hocSinhId: string | null; ten
 
 export async function ghiNhan(
   p: PhienTruong,
-  v: { tuanId: string; lopId: string; hocSinhId: string; tenHocSinh?: string; tieuChiId: string; ngay?: string; ghiChu?: string },
+  v: { tuanId: string; lopId: string; hocSinhId: string; tieuChiId: string; ngay?: string; ghiChu?: string },
   ip?: string | null,
 ): Promise<string> {
   batBuocVaiTro(p, ...NHAP_MOI_LOP, "CO_DO");
@@ -468,8 +468,7 @@ export async function ghiNhan(
     if (!lop) throw new LoiNghiepVu("Không tìm thấy lớp.");
     const tc = (await c.query(`SELECT ten, diem::text FROM tieu_chi WHERE id = $1 AND nam_hoc_id = $2 AND dang_dung`, [v.tieuChiId, nh.id])).rows[0];
     if (!tc) throw new LoiNghiepVu("Tiêu chí không còn dùng. Hãy tải lại trang.");
-    // Lớp chưa có danh sách: cho gõ tên học sinh (không gắn mã học sinh)
-    let tenHs: string | null = kiemTra(z.string().trim().max(100, "Họ tên quá dài."), v.tenHocSinh ?? "") || null;
+    let tenHs: string | null = null;
     if (hsId) {
       const hs = (await c.query(`SELECT ho_ten, lop_id FROM hoc_sinh WHERE id = $1 AND dang_dung`, [hsId])).rows[0];
       if (!hs || String(hs.lop_id) !== v.lopId) throw new LoiNghiepVu("Học sinh không thuộc lớp này.");

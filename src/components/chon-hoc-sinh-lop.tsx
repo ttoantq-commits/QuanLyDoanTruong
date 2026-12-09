@@ -2,39 +2,38 @@
 
 import { useEffect, useRef, useState } from "react";
 import { goiYTenDangNhap } from "@/lib/dinh-dang";
+import { ChonTimKiem } from "@/components/chon-tim-kiem";
 
 type Lop = { id: string; ten: string };
 type HocSinh = { lopId: string; hoTen: string };
 
-/** Chọn lớp rồi chọn học sinh trong danh sách lớp đó. Lớp chưa có danh sách thì cho gõ tên. */
+/** Chọn lớp rồi chọn học sinh trong danh sách lớp đó (gõ để tìm). Không nhập tên tự do. */
 type TaiKhoan = { ds: { id: string; hoTen: string; tenDangNhap: string }[]; tienTo: string; matKhauMacDinh: string };
 
 export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }: {
   lop: Lop[]; hocSinh: HocSinh[]; lopCoDinh?: string; tenMacDinh?: string; taiKhoan?: TaiKhoan;
 }) {
   const [lopId, datLop] = useState(lopCoDinh ?? "");
-  const [goTay, datGoTay] = useState(false);
   const [ten, datTen] = useState(tenMacDinh ?? "");
   const [tk, datTk] = useState(taiKhoan ? "__moi__" : "");
   const goc = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const f = goc.current?.closest("form");
     if (!f || lopCoDinh) return;
-    const khiXoa = () => { datLop(""); datGoTay(false); datTen(""); datTk(taiKhoan ? "__moi__" : ""); };
+    const khiXoa = () => { datLop(""); datTen(""); datTk(taiKhoan ? "__moi__" : ""); };
     f.addEventListener("reset", khiXoa);
     return () => f.removeEventListener("reset", khiXoa);
   }, [lopCoDinh, taiKhoan]);
 
   const ds = hocSinh.filter((h) => h.lopId === lopId);
   const coTenCu = !!tenMacDinh && !ds.some((h) => h.hoTen === tenMacDinh);
-  const nhapTay = goTay || (lopId !== "" && ds.length === 0);
 
   return (
     <div ref={goc} className={lopCoDinh ? "contents" : "space-y-3"}>
       {!lopCoDinh && (
         <div>
           <label className="nhan">Lớp</label>
-          <select name="lopId" className="o-nhap" required value={lopId} onChange={(e) => { datLop(e.target.value); datGoTay(false); datTen(""); }}>
+          <select name="lopId" className="o-nhap" required value={lopId} onChange={(e) => { datLop(e.target.value); datTen(""); }}>
             <option value="" disabled>—</option>
             {lop.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}
           </select>
@@ -42,20 +41,15 @@ export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }
       )}
       <div>
         {!lopCoDinh && <label className="nhan">Học sinh</label>}
-        {nhapTay ? (
-          <input name="hoTen" className="o-nhap" required maxLength={100} defaultValue={tenMacDinh} onChange={(e) => datTen(e.target.value)}
-            placeholder={ds.length === 0 && lopId ? "Lớp chưa có danh sách, gõ họ tên" : "Họ tên học sinh"} />
+        {!lopId ? (
+          <select className="o-nhap" disabled><option>— Chọn lớp trước —</option></select>
+        ) : ds.length === 0 && !coTenCu ? (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Lớp chưa có danh sách học sinh. Nhập danh sách ở Cấu hình › Học sinh trước.
+          </p>
         ) : (
-          <select key={lopId} name="hoTen" className="o-nhap" required defaultValue={tenMacDinh ?? ""} disabled={!lopId} onChange={(e) => datTen(e.target.value)}>
-            <option value="" disabled>{lopId ? "— Chọn học sinh —" : "— Chọn lớp trước —"}</option>
-            {coTenCu && <option value={tenMacDinh}>{tenMacDinh}</option>}
-            {ds.map((h, i) => <option key={i} value={h.hoTen}>{h.hoTen}</option>)}
-          </select>
-        )}
-        {lopId && ds.length > 0 && (
-          <button type="button" className="mt-1 text-xs text-doan" onClick={() => datGoTay(!goTay)}>
-            {goTay ? "Chọn từ danh sách lớp" : "Không có trong danh sách? Gõ tên"}
-          </button>
+          <ChonTimKiem key={lopId} name="hoTen" required giaTri={ten} onChon={datTen}
+            ds={[...(coTenCu ? [{ value: tenMacDinh!, label: tenMacDinh! }] : []), ...ds.map((h) => ({ value: h.hoTen, label: h.hoTen }))]} />
         )}
       </div>
       {taiKhoan && (

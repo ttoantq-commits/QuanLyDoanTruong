@@ -5,6 +5,7 @@ import { congNgayVN, thuVN } from "@/lib/dinh-dang";
 import type { KetQua } from "@/lib/ket-qua";
 import { hdGhiNhan } from "@/app/actions/cham-diem";
 import { guiKhongXoa } from "@/components/dung-form";
+import { ChonTimKiem } from "@/components/chon-tim-kiem";
 
 type TieuChi = { id: string; phan: "NEN_NEP" | "HOC_TAP"; stt: number; ten: string; diem: string };
 const vn = (s: string) => s.replace(".", ",");
@@ -51,18 +52,9 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
         )}
         <div>
           <label className="nhan">Học sinh</label>
-          {hocSinh.length > 0 ? (
-            <select name="hocSinhId" className="o-nhap" defaultValue="">
-              <option value="">— Cả lớp —</option>
-              {hocSinh.map((h) => <option key={h.id} value={h.id}>{h.hoTen}</option>)}
-            </select>
-          ) : (
-            <>
-              <input type="hidden" name="hocSinhId" value="" />
-              <input name="tenHocSinh" className="o-nhap" maxLength={100} placeholder="Gõ họ tên (để trống = cả lớp)" />
-              <p className="mt-1 text-xs text-amber-700">Lớp này chưa có danh sách học sinh. Quản trị nhập ở Cấu hình › Học sinh để chọn tên nhanh.</p>
-            </>
-          )}
+          <ChonTimKiem name="hocSinhId" dauDong={{ value: "", label: "— Cả lớp —" }} macDinh=""
+            ds={hocSinh.map((h) => ({ value: h.id, label: h.hoTen }))} />
+          {hocSinh.length === 0 && <p className="mt-1 text-xs text-amber-700">Lớp chưa có danh sách học sinh, chỉ ghi được cho cả lớp. Nhập danh sách ở Cấu hình › Học sinh.</p>}
         </div>
         <div>
           <label className="nhan">{phan === "HOC_TAP" ? "Nội dung học tập" : "Lỗi / việc tốt"}</label>
