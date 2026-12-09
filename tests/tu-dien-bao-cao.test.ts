@@ -35,7 +35,8 @@ describe("Tự điền báo cáo tuần", () => {
   });
   it("tuần chưa có điểm, ghi nhận: báo rõ, không liệt kê từng lớp", () => {
     const k = tuDienBaoCao(bc({ dong: [dong("10A1", null, null), dong("10A2", null, null)] }));
-    expect(k.hanChe).toMatch(/chưa chấm điểm, chưa có ghi nhận/);
+    expect(k.hanChe).toMatch(/chưa được chấm điểm, chưa có ghi nhận/);
+    expect(k.hanChe).not.toMatch(/Tự điền|bấm/);
     expect(k.hanChe).not.toMatch(/10A1/);
   });
   it("giữ dòng Đoàn tự nhập, thay phần máy viết lần trước", () => {

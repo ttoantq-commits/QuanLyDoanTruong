@@ -103,7 +103,7 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   if (cuoiTuan.length) han.push(`- Ba tập thể xếp cuối (3 vị trí cuối): ${moTaLop(cuoiTuan)}.`);
   const coGhiNhan = tong(viecTot) + tong(hocTot) + tong(viPham) + tong(hocKem) > 0;
   if (!coDiem.length && !coGhiNhan) {
-    han.push(`- Cờ đỏ chưa chấm điểm, chưa có ghi nhận nền nếp, học tập nào của các lớp trong ${bc.tuan.ten.toLowerCase()}; cần nhập điểm, ghi nhận rồi bấm Tự điền lại để có nhận xét chi tiết từng lớp.`);
+    han.push(`- Trong ${bc.tuan.ten.toLowerCase()}, các lớp chưa được chấm điểm, chưa có ghi nhận về nền nếp, học tập.`);
   } else if (chuaCham.length) han.push(`- Còn ${hai(chuaCham.length)} lớp chưa có điểm: ${chuaCham.join(", ")}.`);
 
   // ---- Ghép dòng Đoàn tự nhập (giữ nguyên, đặt sau phần máy viết)
