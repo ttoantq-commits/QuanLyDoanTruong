@@ -1,0 +1,47 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { thongDiepLoi } from "@/lib/loi";
+import type { KetQua } from "@/lib/ket-qua";
+import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
+import * as cd from "@/lib/services/cham-diem";
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? "");
+
+async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: string | null) => Promise<string>): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  try {
+    const thongBao = await fn(p, await layIp());
+    revalidatePath("/", "layout");
+    return { thongBao, lan: Date.now() };
+  } catch (e) {
+    if (e instanceof cd.CanXacNhan) return { canXacNhan: e.message, lan: Date.now() };
+    return { loi: thongDiepLoi(e), lan: Date.now() };
+  }
+}
+
+export const hdSinhPhanCong = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => `Đã phân công xoay vòng ${await cd.sinhPhanCong(p, s(f, "tuanId"), ip)} lớp.`);
+export const hdDoiPhanCong = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await cd.doiPhanCong(p, { tuanId: s(f, "tuanId"), lopBiChamId: s(f, "lopBiChamId"), lopChamId: s(f, "lopChamId"), lyDo: s(f, "lyDo") }, ip);
+    return "Đã đổi phân công.";
+  });
+export const hdLuuDiem = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const chiTiet = [...f.keys()].filter((k) => k.startsWith("sl_")).map((k) => ({ tieuChiId: k.slice(3), soLan: s(f, k) }));
+    const d = await cd.luuDiem(p, {
+      tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), tinhTrang: s(f, "tinhTrang"), diem: s(f, "diem"), chiTiet,
+      lyDo: s(f, "lyDo"), uuDiem: s(f, "uuDiem"), hanChe: s(f, "hanChe"), xacNhanNgoaiNguong: s(f, "xacNhan") === "1",
+    }, ip);
+    return d === null ? "Đã lưu: không chấm." : `Đã lưu ${d.replace(".", ",")} điểm.`;
+  });
+export const hdXoaDiem = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await cd.xoaDiem(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId") }, ip);
+    return "Đã xóa điểm, lớp trở về “chưa nhập”.";
+  });
+export const hdLuuDiemGoc = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await cd.luuDiemGoc(p, s(f, "diemGoc"), ip);
+    return "Đã lưu điểm gốc.";
+  });

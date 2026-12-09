@@ -6,6 +6,8 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdDungTieuChi, hdLuuNguong, hdLuuTieuChi, hdNhapNhieuTieuChi } from "@/app/actions/cau-hinh";
 import { diemVN } from "@/lib/dinh-dang";
+import { layDiemGoc } from "@/lib/services/cham-diem";
+import { hdLuuDiemGoc } from "@/app/actions/cham-diem";
 import type { TieuChi } from "@/lib/services/nam-hoc";
 
 export const metadata: Metadata = { title: "Tiêu chí và ngưỡng" };
@@ -30,10 +32,20 @@ export default async function TrangTieuChi() {
   if (!p.namHoc) return null;
   const suaTc = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
   const suaNguong = coVaiTro(p, "PHU_TRACH");
-  const [ds, nguong] = await Promise.all([danhSachTieuChi(p), layNguong(p)]);
+  const [ds, nguong, diemGoc] = await Promise.all([danhSachTieuChi(p), layNguong(p), layDiemGoc(p)]);
   const sttMoi = Math.max(0, ...ds.filter((x) => x.dangDung).map((x) => x.stt)) + 1;
   return (
     <div className="space-y-4">
+      <section className="the">
+        <h2 className="font-bold">Điểm gốc mỗi tuần</h2>
+        <p className="mb-2 text-xs text-slate-500">Khi chấm theo tiêu chí: điểm tuần = điểm gốc + tổng (số lần × điểm tiêu chí). Đổi điểm gốc không làm thay đổi điểm đã lưu.</p>
+        {suaTc ? (
+          <FormHanhDong action={hdLuuDiemGoc} className="flex items-end gap-2">
+            <div className="w-32"><label className="nhan">Điểm gốc</label><input name="diemGoc" className="o-nhap" inputMode="decimal" required defaultValue={diemVN(diemGoc)} /></div>
+            <NutGui className="nut-phu">Lưu</NutGui>
+          </FormHanhDong>
+        ) : <p className="text-lg font-semibold">{diemVN(diemGoc)}</p>}
+      </section>
       <section className="the">
         <h2 className="font-bold">Tiêu chí năm học {p.namHoc.ten}</h2>
         <p className="mb-2 text-xs text-slate-500">
