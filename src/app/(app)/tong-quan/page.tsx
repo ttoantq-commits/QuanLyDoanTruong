@@ -15,10 +15,10 @@ import { diemVN, gioVN, homNayVN, ngayVN, thuVN } from "@/lib/dinh-dang";
 const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
   { ma: "CHUA_CHAM", ten: "chưa chấm", mau: "bg-red-100 text-red-800",
     nhac: (t) => `Nhắc: ${t} các em chưa có ghi nhận nào cho lớp được phân công. Các em cập nhật ngay nhé.` },
-  { ma: "DANG_CHAM", ten: "đã chấm nhưng chưa bấm Hoàn thành báo cáo", mau: "bg-amber-100 text-amber-800",
-    nhac: (t) => `Nhắc: ${t} các em đã chấm nhưng chưa hoàn thành báo cáo tuần. Các em vào mục Báo cáo cờ đỏ, kiểm tra rồi bấm Hoàn thành trước Chủ nhật nhé.` },
+  { ma: "DANG_CHAM", ten: "đã chấm nhưng chưa gửi báo cáo tuần", mau: "bg-amber-100 text-amber-800",
+    nhac: (t) => `Nhắc: ${t} các em đã chấm nhưng chưa gửi báo cáo tuần. Các em vào mục Báo cáo cờ đỏ, kiểm tra rồi bấm Gửi trước Chủ nhật nhé.` },
   { ma: "CHUA_CO_THANH_VIEN", ten: "chưa có thành viên cờ đỏ", mau: "bg-slate-200 text-slate-700", nhac: () => "" },
-  { ma: "XONG", ten: "đã hoàn thành báo cáo tuần", mau: "bg-green-100 text-green-800", nhac: () => "" },
+  { ma: "XONG", ten: "đã gửi báo cáo tuần", mau: "bg-green-100 text-green-800", nhac: () => "" },
 ];
 
 export const metadata: Metadata = { title: "Tổng quan" };
@@ -129,7 +129,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
               <div className="h-full bg-green-500" style={{ width: `${Math.round((xong / tienDo.length) * 100)}%` }} />
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              Đã hoàn thành báo cáo <b>{xong}/{tienDo.length}</b> lớp · Chưa có ghi nhận nào: <b className={chuaLam.length ? "text-red-700" : ""}>{chuaLam.length}</b> lớp
+              Đã gửi báo cáo <b>{xong}/{tienDo.length}</b> lớp · Chưa có ghi nhận nào: <b className={chuaLam.length ? "text-red-700" : ""}>{chuaLam.length}</b> lớp
             </p>
           </div>
           <div className="divide-y divide-slate-100">
@@ -155,7 +155,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
                         </li>
                       ))}
                     </ul>
-                    {coDo && <Link className="nut-phu mt-2" href={n.ma === "CHUA_CHAM" ? `/nhap-diem?tuan=${tuan.id}` : `/bao-cao-co-do?tuan=${tuan.id}`}>{n.ma === "CHUA_CHAM" ? "Vào chấm ngay" : n.ma === "XONG" ? "Xem báo cáo" : "Xem và hoàn thành báo cáo"}</Link>}
+                    {coDo && <Link className="nut-phu mt-2" href={n.ma === "CHUA_CHAM" ? `/nhap-diem?tuan=${tuan.id}` : `/bao-cao-co-do?tuan=${tuan.id}`}>{n.ma === "CHUA_CHAM" ? "Vào chấm ngay" : n.ma === "XONG" ? "Xem báo cáo đã gửi" : "Xem và gửi báo cáo"}</Link>}
                     {quanTri && n.ma !== "XONG" && coTk.length > 0 && (
                       <FormHanhDong action={hdNhacCoDo} className="mt-2 space-y-2">
                         <input type="hidden" name="tuanId" value={tuan.id} /><input type="hidden" name="lopChamIds" value={coTk.map((x) => x.lopChamId).join(",")} />

@@ -65,8 +65,8 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
       `SELECT noi_dung, uu_diem, han_che, chu_thich FROM nhan_xet_ky WHERE nam_hoc_id = $1 AND khoa = $2`, [nh.id, khoaKy(loai, id)])).rows[0];
     const nhanXet = { noiDung: nxr?.noi_dung ?? "", uuDiem: nxr?.uu_diem ?? "", hanChe: nxr?.han_che ?? "", chuThich: nxr?.chu_thich ?? "" };
     const rong = { loai, id, tieuDe, soTuan: tuanIds.length, daGui, nguoiGui: g.ten, laQuanTri, lopGvcn, dong: [], viPham: [], tot: [], hsNoiBat: [], nhanXet };
-    // Báo cáo đợt/kỳ/năm tính từ điểm đã chấm: GVCN mặc định xem được (chỉ thấy DS học sinh lớp mình).
-    if (!xemHet && loai === "TUAN" && !daGui) return { ...rong, chuaGui: true };
+    // GVCN chỉ xem được sau khi Đoàn trường bấm Gửi.
+    if (!xemHet && !daGui) return { ...rong, chuaGui: true };
 
     const lop = (await c.query(
       `SELECT l.id, l.ten, count(d.id)::int AS so_tuan, round(avg(d.diem), 2)::text AS tb

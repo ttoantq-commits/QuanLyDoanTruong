@@ -126,7 +126,7 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
 }
 
 export async function luuNhanXetChung(
-  p: PhienTruong, tuanId: string, noiDung: string | { noiDung: string; uuDiem?: string; hanChe?: string; chuThich?: string; tuDong?: unknown }, ip?: string | null,
+  p: PhienTruong, tuanId: string, noiDung: string | { noiDung: string; uuDiem?: string; hanChe?: string; chuThich?: string; tuDong?: unknown; congBo?: boolean }, ip?: string | null,
 ) {
   const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
   kiemTra(ID, tuanId);
@@ -146,18 +146,19 @@ export async function luuNhanXetChung(
     if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
     await c.query(
       `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, uu_diem, han_che, nguoi_sua_id, chu_thich, tu_dong, gui_luc, nguoi_gui_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now(), $7)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, CASE WHEN $11 THEN now() END, CASE WHEN $11 THEN $7::bigint END)
        ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, uu_diem = EXCLUDED.uu_diem, han_che = EXCLUDED.han_che,
          nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now(),
-         gui_luc = coalesce(nhan_xet_tuan.gui_luc, now()), nguoi_gui_id = coalesce(nhan_xet_tuan.nguoi_gui_id, EXCLUDED.nguoi_sua_id),
+         gui_luc = CASE WHEN $11 THEN coalesce(nhan_xet_tuan.gui_luc, now()) ELSE nhan_xet_tuan.gui_luc END,
+         nguoi_gui_id = CASE WHEN $11 THEN coalesce(nhan_xet_tuan.nguoi_gui_id, EXCLUDED.nguoi_sua_id) ELSE nhan_xet_tuan.nguoi_gui_id END,
          chu_thich = CASE WHEN $10 THEN EXCLUDED.chu_thich ELSE nhan_xet_tuan.chu_thich END,
          tu_dong = coalesce(EXCLUDED.tu_dong, nhan_xet_tuan.tu_dong)`,
-      [p.truong.id, nh.id, tuanId, nd, uu, han, p.nguoiDung.id, ct ?? null, v.tuDong === undefined ? null : JSON.stringify(v.tuDong), ct !== undefined]);
+      [p.truong.id, nh.id, tuanId, nd, uu, han, p.nguoiDung.id, ct ?? null, v.tuDong === undefined ? null : JSON.stringify(v.tuDong), ct !== undefined, v.congBo === true]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nhan_xet_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd, uuDiem: uu, hanChe: han } });
   });
 }
 
-/** Báo cáo tuần được công bố cho GVCN ngay khi Đoàn trường lưu/tự điền nhận xét. Hàm này gửi (guiDi = true) hoặc thu hồi thủ công. Sau khi gửi, GVCN xem được báo cáo chung và chi tiết lớp mình. */
+/** GVCN chỉ xem được báo cáo tuần sau khi Đoàn trường bấm Gửi (Lưu / Tự điền chưa công bố). Hàm này gửi (guiDi = true) hoặc thu hồi thủ công. Sau khi gửi, GVCN xem được báo cáo chung và chi tiết lớp mình. */
 export async function guiBaoCao(p: PhienTruong, tuanId: string, guiDi: boolean, ip?: string | null) {
   const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
   kiemTra(ID, tuanId);
@@ -259,13 +260,13 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
   ws.addRow(["2. Hạn chế"]).font = { bold: true }; for (const d of (bc.hanChe || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
   ws.addRow([]);
   ws.addRow(["III. BẢNG XẾP HẠNG THI ĐUA"]).font = { bold: true };
-  const tieuDe = ws.addRow(["Lớp", "Điểm", "Hạng", "Ưu điểm", "Hạn chế", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém"]);
+  const tieuDe = ws.addRow(["Lớp", "Điểm", "Hạng", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém"]);
   tieuDe.font = { bold: true };
   const tom = (ds: MucThongKe[]) => ds.map((x) => `${x.hoTen}: ${x.noiDung}${x.soLan > 1 ? ` ×${x.soLan}` : ""}`).join("\n");
   for (const d of bc.dong) {
     const r = ws.addRow([
       d.tenLop, d.tinhTrang === "CO_DIEM" ? Number(d.diem) : d.tinhTrang === "KHONG_CHAM" ? `Không chấm: ${d.lyDoKhongCham ?? ""}` : "Chưa nhập",
-      d.hang ?? "", d.uuDiem ?? "", d.hanChe ?? "",
+      d.hang ?? "",
       tom(d.thongKe.viecTot), tom(d.thongKe.viPham), tom(d.thongKe.hocTapTot), tom(d.thongKe.hocTapKem),
     ]);
     r.alignment = { wrapText: true, vertical: "top" };
@@ -320,6 +321,6 @@ export async function tuDienNhanXet(p: PhienTruong, tuanId: string, ip?: string 
   const kq = tuDienBaoCao(bc, truoc);
   // Bản máy viết (không gồm dòng tự nhập) để lần sau nhận ra dòng nào là của người dùng.
   const may = tuDienBaoCao({ ...bc, nhanXetChung: "", uuDiem: "", hanChe: "" }, null);
-  await luuNhanXetChung(p, tuanId, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: may }, ip);
+  await luuNhanXetChung(p, tuanId, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: may, congBo: false }, ip);
   return kq;
 }

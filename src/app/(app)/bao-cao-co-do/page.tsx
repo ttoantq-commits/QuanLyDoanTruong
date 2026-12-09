@@ -40,7 +40,7 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
           <ChonDieuHuong nhan="Tuần" chon={url(tuan.id)} ds={dsTuan.map((t) => ({ href: url(t.id), ten: `${t.ten} (${ngayVN(t.tuNgay)} – ${ngayVN(t.denNgay)})` }))} />
           {bc.ds.length > 1 && chon && (
             <ChonDieuHuong nhan="Lớp được chấm" chon={url(tuan.id, chon.lopId)}
-              ds={bc.ds.map((x) => ({ href: url(tuan.id, x.lopId), ten: `Lớp ${x.tenLop} (cờ đỏ ${x.tenLopCham})${x.daGui ? " · đã hoàn thành" : ""}` }))} />
+              ds={bc.ds.map((x) => ({ href: url(tuan.id, x.lopId), ten: `Lớp ${x.tenLop} (cờ đỏ ${x.tenLopCham})${x.daGui ? " · đã gửi" : " · chưa gửi"}` }))} />
           )}
         </div>
         {chon && (
@@ -51,11 +51,11 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
             </div>
             {chon.guiDuoc && (
               <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${chon.daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
-                <span className="mr-auto">{chon.daGui ? <>✓ Đã hoàn thành lúc <b>{gioVN(chon.daGui)}</b>{chon.nguoiGui ? ` (${chon.nguoiGui})` : ""}. GVCN lớp {chon.tenLop} xem được báo cáo; sửa sau đó GVCN thấy ngay.</>
-                  : `GVCN lớp ${chon.tenLop} đã xem được báo cáo này (cập nhật theo ghi nhận). Chấm xong tuần thì bấm Hoàn thành.`}</span>
+                <span className="mr-auto">{chon.daGui ? <>✓ Đã gửi lúc <b>{gioVN(chon.daGui)}</b>{chon.nguoiGui ? ` (${chon.nguoiGui})` : ""}. Đoàn trường và GVCN lớp {chon.tenLop} đã đọc được; sửa sau đó họ thấy ngay.</>
+                  : `Chưa gửi: Đoàn trường và GVCN lớp ${chon.tenLop} chưa đọc được. Xem lại báo cáo bên dưới rồi bấm Gửi.`}</span>
                 <FormHanhDong action={hdGuiBaoCaoCoDo} className="inline">
                   <input type="hidden" name="tuanId" value={tuan.id} /><input type="hidden" name="lopId" value={chon.lopId} /><input type="hidden" name="gui" value={chon.daGui ? "0" : "1"} />
-                  <NutGui className={chon.daGui ? "nut-phu" : "nut-chinh"}>{chon.daGui ? "Mở lại" : "✓ Hoàn thành báo cáo"}</NutGui>
+                  <NutGui className={chon.daGui ? "nut-phu" : "nut-chinh"}>{chon.daGui ? "Thu hồi" : "Gửi báo cáo (Đoàn trường, GVCN)"}</NutGui>
                 </FormHanhDong>
               </div>
             )}
@@ -66,7 +66,7 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
       {!chon && (
         <p className="the text-sm">
           {laCoDoThuan ? "Tuần này lớp bạn chưa được phân công chấm lớp nào." : coVaiTro(p, "GVCN") && !coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH")
-            ? "Cờ đỏ chưa có ghi nhận nào tuần này cho lớp bạn chủ nhiệm." : "Tuần này chưa có phân công."}
+            ? "Cờ đỏ chưa gửi báo cáo tuần này của lớp bạn chủ nhiệm." : "Chưa có báo cáo cờ đỏ nào được gửi trong tuần này."}
         </p>
       )}
 

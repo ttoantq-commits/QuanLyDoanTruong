@@ -238,7 +238,7 @@ describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
     expect(chua.chuaGui).toBe(true);
     expect(chua.dong).toHaveLength(0);
     await bc.luuNhanXetChung(dtB, tuanB, "Tuần này nền nếp tốt.");
-    expect((await bc.baoCaoTuan(gv, tuanB)).chuaGui).toBe(false); // lưu xong là GVCN xem được ngay
+    expect((await bc.baoCaoTuan(gv, tuanB)).chuaGui).toBe(true); // lưu chưa gửi → GVCN chưa xem
     await expect(bc.guiBaoCao(gv, tuanB, true)).rejects.toThrow(/quyền/);
     await bc.guiBaoCao(dtB, tuanB, true);
     const r = await bc.baoCaoTuan(gv, tuanB);
@@ -330,7 +330,7 @@ describe("Xuất báo cáo theo kỳ", () => {
     expect(ql.chuaGui).toBe(false);
     expect(ql.dong.length).toBeGreaterThan(0);
     expect(ql.viPham.length).toBeGreaterThan(0);
-    expect((await k.baoCaoKy(gv, "NAM", null)).chuaGui).toBe(false); // mặc định GVCN xem được
+    expect((await k.baoCaoKy(gv, "NAM", null)).chuaGui).toBe(true); // chưa gửi
     await expect(k.guiBaoCaoKy(gv, "NAM", null, true)).rejects.toThrow(/quyền/);
     await k.guiBaoCaoKy(dtB, "NAM", null, true);
     const r = await k.baoCaoKy(gv, "NAM", null);
@@ -339,6 +339,7 @@ describe("Xuất báo cáo theo kỳ", () => {
     expect(r.viPham.every((x) => x.lopId === lopB[1].id)).toBe(true);
     expect((await k.xuatExcelKy(gv, "NAM", null)).buf.length).toBeGreaterThan(1000);
     await k.guiBaoCaoKy(dtB, "NAM", null, false);
+    await expect(k.xuatExcelKy(gv, "NAM", null)).rejects.toThrow(/chưa/);
     expect((await k.baoCaoKy(ptA, "HK1", null)).tieuDe).toBe("Học kỳ 1");
   });
 });
@@ -359,7 +360,7 @@ describe("Chuông thông báo", () => {
 });
 
 describe("Báo cáo cờ đỏ", () => {
-  it("cờ đỏ chấm xong là GVCN lớp đó xem được ngay; Hoàn thành chỉ cờ đỏ lớp chấm bấm được", async () => {
+  it("cờ đỏ bấm Gửi thì Đoàn trường, GVCN mới đọc được; chỉ cờ đỏ lớp chấm gửi được", async () => {
     const b = await import("@/lib/services/bao-cao-co-do");
     const ds = await b.baoCaoCoDo(cd1, tuanA2);
     expect(ds.ds).toHaveLength(1);
@@ -369,7 +370,7 @@ describe("Báo cáo cờ đỏ", () => {
     await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
     const gv = (await dangNhapLai(A.ma, "gvcnA", "MatKhau12345")).phien;
     await cd.luuDiem(cd1, { tuanId: tuanA2, lopId: lop, tinhTrang: "CO_DIEM", diem: "9", uuDiem: "Sạch đẹp" });
-    expect((await b.baoCaoCoDo(gv, tuanA2)).ds).toHaveLength(1); // có điểm → GVCN xem được, chưa cần bấm
+    expect((await b.baoCaoCoDo(gv, tuanA2)).ds).toHaveLength(0); // chưa gửi → GVCN chưa đọc được
     await expect(b.guiBaoCaoCoDo(cd2, { tuanId: tuanA2, lopId: lop, gui: true })).rejects.toThrow();
     await b.guiBaoCaoCoDo(cd1, { tuanId: tuanA2, lopId: lop, gui: true });
     const x = (await b.baoCaoCoDo(gv, tuanA2)).ds;
@@ -429,5 +430,19 @@ describe("Giao nhiệm vụ", () => {
     expect((await nv.nhiemVuCuaToi(bghA)).some((x) => x.id === id2)).toBe(true);
     await nv.huyNhiemVu(ptA, id2);
     expect((await nv.nhiemVuCuaToi(bghA)).some((x) => x.id === id2)).toBe(false);
+  });
+});
+
+describe("Báo cáo tuần: chỉ công bố khi bấm Gửi", () => {
+  it("tự điền, lưu chưa công bố; Gửi thì công bố", async () => {
+    const bcm = await import("@/lib/services/bao-cao");
+    const { danhSachTuanNhap } = await import("@/lib/services/cham-diem");
+    const t = (await danhSachTuanNhap(ptA)).at(-1)!;
+    await bcm.tuDienNhanXet(ptA, t.id);
+    expect((await bcm.baoCaoTuan(ptA, t.id)).daGui).toBeNull();
+    await bcm.luuNhanXetChung(ptA, t.id, { noiDung: "x", uuDiem: "", hanChe: "" });
+    expect((await bcm.baoCaoTuan(ptA, t.id)).daGui).toBeNull();
+    await bcm.guiBaoCao(ptA, t.id, true);
+    expect((await bcm.baoCaoTuan(ptA, t.id)).daGui).not.toBeNull();
   });
 });

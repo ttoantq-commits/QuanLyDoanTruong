@@ -8,11 +8,11 @@ import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { NutIn } from "@/components/nut-in";
 import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
 import { thongTinKyBaoCao } from "@/lib/services/thong-tin-truong";
-import { diemVN, ngayVN } from "@/lib/dinh-dang";
+import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { hdLuuNhanXetKy, hdTuDienNhanXetKy } from "@/app/actions/bao-cao";
+import { hdGuiBaoCaoKy, hdLuuNhanXetKy, hdTuDienNhanXetKy } from "@/app/actions/bao-cao";
 import type { DongLopKy } from "@/lib/services/bao-cao-ky";
 
 const hai = (n: number) => String(n).padStart(2, "0");
@@ -106,7 +106,13 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           </div>
         )}
         {bc?.laQuanTri && (
-          <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">✓ GVCN mặc định xem, tải Excel và in được báo cáo này (danh sách học sinh chỉ thấy lớp mình).</p>
+          <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${bc.daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
+            <span className="mr-auto">{bc.daGui ? <>✓ Đã gửi cho GVCN lúc <b>{gioVN(bc.daGui)}</b>. GVCN xem, tải Excel và in được (DS học sinh chỉ lớp mình).</> : "Chưa gửi: GVCN chưa xem được báo cáo này."}</span>
+            <FormHanhDong action={hdGuiBaoCaoKy} className="inline">
+              <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} /><input type="hidden" name="gui" value={bc.daGui ? "0" : "1"} />
+              <NutGui className={bc.daGui ? "nut-phu" : "nut-chinh"}>{bc.daGui ? "Thu hồi" : "Gửi cho GVCN"}</NutGui>
+            </FormHanhDong>
+          </div>
         )}
       </div>
 

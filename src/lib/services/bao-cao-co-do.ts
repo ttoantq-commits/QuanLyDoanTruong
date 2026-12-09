@@ -1,6 +1,5 @@
 // Báo cáo tuần của cờ đỏ: mỗi lớp bị chấm một báo cáo (điểm tuần, ưu/hạn chế, các ghi nhận theo ngày, học sinh).
-// Cờ đỏ ghi nhận/chấm xong là GVCN lớp bị chấm xem/in được ngay (mặc định). Cờ đỏ bấm "Hoàn thành" để báo đã xong tuần.
-// Quản trị, BGH xem tất cả.
+// Cờ đỏ bấm "Gửi" → Đoàn trường (quản trị, BGH) và GVCN lớp bị chấm mới đọc được. Trước khi gửi chỉ cờ đỏ lớp chấm thấy.
 import { giaoDich } from "@/lib/db";
 import { KhongCoQuyen, LoiNghiepVu } from "@/lib/loi";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
@@ -52,9 +51,9 @@ export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan
       `SELECT g.lop_id, g.ngay::text, coalesce(g.ten_hs_chup, 'Cả lớp') AS ho_ten, g.ten_chup, g.diem_chup::float AS diem, g.ghi_chu
          FROM ghi_nhan g WHERE g.tuan_id = $1 AND g.huy_luc IS NULL AND g.lop_id = ANY($2::bigint[]) ORDER BY g.ngay, g.id`, [tuanId, ids])).rows;
     const cd = (await c.query(`SELECT lop_id, ho_ten FROM co_do WHERE nam_hoc_id = $1 AND dang_dung ORDER BY ho_ten`, [nh.id])).rows;
-    // GVCN (không phải quản trị/cờ đỏ của lớp) chỉ thấy khi cờ đỏ đã có ghi nhận hoặc điểm.
-    const coDuLieu = (lop: string) => dt.some((r) => String(r.lop_id) === lop) || gn.some((r) => String(r.lop_id) === lop);
-    const hien = thay.filter((x) => { const lop = String(x.lop_bi_cham_id); return xemHet || lopCuaCoDo.has(lop) || coDuLieu(lop); });
+    // Chỉ cờ đỏ lớp chấm thấy bản chưa gửi; Đoàn trường, BGH, GVCN chỉ đọc được sau khi cờ đỏ bấm Gửi.
+    const daGuiLop = (lop: string) => gui.some((g) => String(g.lop_id) === lop && g.gui_luc);
+    const hien = thay.filter((x) => { const lop = String(x.lop_bi_cham_id); return lopCuaCoDo.has(lop) || daGuiLop(lop); });
     return {
       tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay },
       ds: hien.map((x) => {

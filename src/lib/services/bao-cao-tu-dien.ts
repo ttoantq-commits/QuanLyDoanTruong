@@ -71,8 +71,7 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
   if (chuaCham.length) nx.push(`Chưa có điểm: ${chuaCham.join(", ")}.`);
 
-  // ---- Ưu điểm / Hạn chế: nhận xét theo từng lớp (số liệu cờ đỏ + nhận xét cờ đỏ ghi cho lớp)
-  const motDong = (x: string | null) => (x ?? "").trim().replace(/\s*\n\s*/g, "; ").replace(/[.;]\s*$/, "");
+  // ---- Ưu điểm / Hạn chế: chỉ ưu điểm, hạn chế của từng lớp (từ ghi nhận), không chép nhận xét của cờ đỏ
   const uu: string[] = [];
   if (coDiem.length) {
     const top = [1, 2, 3].map((h) => [h, theoHang(h)] as const).filter(([, ds]) => ds.length);
@@ -83,8 +82,8 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
     const muc = (k: keyof DongTK) => d.thongKe[k].map((x) => ({ ...x, lop: d.tenLop }));
     const tot = gomTheoNoiDung([...muc("hocTapTot"), ...muc("viecTot")]);
     const xau = gomTheoNoiDung([...muc("viPham"), ...muc("hocTapKem")]);
-    const uuL = [tot.length ? cum(tot) : "", motDong(d.uuDiem)].filter(Boolean);
-    const hanL = [xau.length ? cum(xau) : "", motDong(d.hanChe)].filter(Boolean);
+    const uuL = tot.length ? [cum(tot)] : [];
+    const hanL = xau.length ? [cum(xau)] : [];
     if (!uuL.length && d.tinhTrang === "CO_DIEM" && !xau.length) uuL.push("không có vi phạm");
     if (uuL.length) uu.push(`- Lớp ${d.tenLop}: ${uuL.join("; ")}.`);
     if (hanL.length) han.push(`- Lớp ${d.tenLop}: ${hanL.join("; ")}.`);

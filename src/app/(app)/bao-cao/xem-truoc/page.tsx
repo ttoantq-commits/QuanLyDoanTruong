@@ -40,10 +40,10 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
         {bc.laQuanTri && !bc.daGui && (
           <FormHanhDong action={hdGuiBaoCao} className="inline">
             <input type="hidden" name="tuanId" value={bc.tuan.id} /><input type="hidden" name="gui" value="1" />
-            <NutGui className="nut-chinh">Cho GVCN xem</NutGui>
+            <NutGui className="nut-chinh">Gửi báo cáo cho GVCN</NutGui>
           </FormHanhDong>
         )}
-        {bc.laQuanTri && bc.daGui && <span className="huy-hieu bg-green-100 text-green-800">✓ GVCN xem được</span>}
+        {bc.laQuanTri && bc.daGui && <span className="huy-hieu bg-green-100 text-green-800">✓ Đã gửi GVCN</span>}
       </div>
 
       <article className="ban-in mx-auto max-w-[210mm] space-y-4 bg-white p-[12mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[18mm] font-van-ban print:max-w-none print:p-0 print:shadow-none print:ring-0">

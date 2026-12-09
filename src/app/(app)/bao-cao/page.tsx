@@ -17,13 +17,11 @@ export const metadata: Metadata = { title: "Báo cáo tuần" };
 function KhoiGui({ tuanId, daGui, nguoiGui }: { tuanId: string; daGui: string | null; nguoiGui: string | null }) {
   return (
     <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
-      <span className="mr-auto">{daGui ? <>✓ GVCN đã xem được từ <b>{gioVN(daGui)}</b>{nguoiGui ? ` (${nguoiGui})` : ""}. Nội dung sửa sau đó GVCN thấy ngay.</> : "Lưu nhận xét (hoặc Tự điền) là GVCN xem được báo cáo tuần này."}</span>
-      {!daGui && (
-        <FormHanhDong action={hdGuiBaoCao} className="inline">
-          <input type="hidden" name="tuanId" value={tuanId} /><input type="hidden" name="gui" value="1" />
-          <NutGui className="nut-phu">Cho GVCN xem ngay</NutGui>
-        </FormHanhDong>
-      )}
+      <span className="mr-auto">{daGui ? <>✓ Đã gửi cho GVCN lúc <b>{gioVN(daGui)}</b>{nguoiGui ? ` (${nguoiGui})` : ""}. Nội dung sửa sau đó GVCN thấy ngay.</> : "Chưa gửi: GVCN chưa xem được báo cáo tuần này. Lưu nhận xét xong thì bấm Gửi."}</span>
+      <FormHanhDong action={hdGuiBaoCao} className="inline">
+        <input type="hidden" name="tuanId" value={tuanId} /><input type="hidden" name="gui" value={daGui ? "0" : "1"} />
+        <NutGui className={daGui ? "nut-phu" : "nut-chinh"}>{daGui ? "Thu hồi" : "Gửi báo cáo cho GVCN"}</NutGui>
+      </FormHanhDong>
     </div>
   );
 }
@@ -128,12 +126,6 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
             <h3 className="text-base font-bold">Lớp {d.tenLop}</h3>
             <span className="text-sm">{d.tinhTrang === "CO_DIEM" ? <>Điểm <b>{diemVN(d.diem)}</b> · Hạng <b>{d.hang}</b></> : d.tinhTrang === "KHONG_CHAM" ? `Không chấm: ${d.lyDoKhongCham}` : "Chưa nhập điểm"}</span>
           </div>
-          {(d.uuDiem || d.hanChe) && (
-            <div className="grid gap-2 text-sm sm:grid-cols-2">
-              {d.uuDiem && <div><b className="text-green-700">Ưu điểm:</b> <span className="whitespace-pre-line">{d.uuDiem}</span></div>}
-              {d.hanChe && <div><b className="text-red-700">Hạn chế:</b> <span className="whitespace-pre-line">{d.hanChe}</span></div>}
-            </div>
-          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <KhoiThongKe tieuDe="Việc tốt" ds={d.thongKe.viecTot} mau="text-green-700" />
             <KhoiThongKe tieuDe="Vi phạm nền nếp" ds={d.thongKe.viPham} mau="text-red-700" />

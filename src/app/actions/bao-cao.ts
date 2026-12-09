@@ -29,7 +29,7 @@ export const hdLuuNhanXetChung = async (_: KetQua, f: FormData) =>
 export const hdTuDienNhanXet = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await bc.tuDienNhanXet(p, s(f, "tuanId"), ip);
-    return "Đã tự điền từ số liệu tuần. Dòng bạn tự nhập được giữ lại ở cuối mỗi mục; xem lại, sửa rồi bấm Lưu.";
+    return "Đã tự điền từ số liệu tuần. Xem lại, sửa, bấm Lưu rồi Gửi để GVCN xem.";
   });
 export const hdGuiBaoCao = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
