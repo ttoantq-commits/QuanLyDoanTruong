@@ -10,6 +10,32 @@ import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
 import { thongTinKyBaoCao } from "@/lib/services/thong-tin-truong";
 import { diemVN, ngayVN } from "@/lib/dinh-dang";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
+import { FormHanhDong } from "@/components/form-hanh-dong";
+import { NutGui } from "@/components/nut-gui";
+import { hdLuuNhanXetKy, hdTuDienNhanXetKy } from "@/app/actions/bao-cao";
+import type { DongLopKy } from "@/lib/services/bao-cao-ky";
+
+const hai = (n: number) => String(n).padStart(2, "0");
+const lietKe = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${hai(n)} ${t.toLowerCase()}`).join("; ");
+
+function BangChiDoan({ dong }: { dong: DongLopKy[] }) {
+  const co = dong.filter((d) => d.viecTot + d.viPham + d.hocTapTot + d.hocTapKem > 0);
+  if (!co.length) return <p className="italic">Chưa có ghi nhận nào của cờ đỏ trong kỳ này.</p>;
+  return (
+    <table className="bang-in">
+      <thead><tr><th className="w-16">Chi đoàn</th><th>Việc tốt, học tập tốt</th><th>Vi phạm nền nếp, học tập</th></tr></thead>
+      <tbody>
+        {co.map((d) => (
+          <tr key={d.lopId}>
+            <td className="text-center font-bold">{d.tenLop}</td>
+            <td>{[lietKe(d.muc.viecTot), lietKe(d.muc.hocTapTot)].filter(Boolean).join("; ")}</td>
+            <td>{[lietKe(d.muc.viPham), lietKe(d.muc.hocTapKem)].filter(Boolean).join("; ")}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 export const metadata: Metadata = { title: "Xuất báo cáo" };
 
@@ -86,6 +112,28 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
 
       {bc?.chuaGui && <p className="the text-sm">Đoàn trường chưa gửi báo cáo {bc.tieuDe.toLowerCase()}. Khi được gửi, bạn sẽ xem, tải Excel và in được tại đây.</p>}
 
+      {bc && !bc.chuaGui && bc.laQuanTri && loai !== "TUAN" && xem === "tong-hop" && (
+        <section className="the space-y-3 print:hidden">
+          <h2 className="font-bold">Nhận xét {bc.tieuDe.toLowerCase()}</h2>
+          <FormHanhDong action={hdTuDienNhanXetKy}
+            xacNhan="Viết lại nhận xét chung, ưu điểm, hạn chế theo số liệu các chi đoàn trong kỳ. Dòng bạn tự nhập thêm được giữ lại. Tiếp tục?">
+            <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} />
+            <NutGui className="nut-phu">✨ Tự điền từ số liệu {TEN_LOAI_KY[loai].toLowerCase()}</NutGui>
+          </FormHanhDong>
+          <FormHanhDong action={hdLuuNhanXetKy} className="space-y-3">
+            <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} />
+            <textarea name="noiDung" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXet.noiDung} placeholder="Nhận xét chung…" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className="nhan text-green-700">Ưu điểm</label><textarea name="uuDiem" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXet.uuDiem} /></div>
+              <div><label className="nhan text-red-700">Hạn chế</label><textarea name="hanChe" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXet.hanChe} /></div>
+            </div>
+            <div><label className="nhan">Chú thích cuối báo cáo</label>
+              <textarea name="chuThich" rows={3} className="o-nhap text-sm" maxLength={20000} defaultValue={bc.nhanXet.chuThich} /></div>
+            <NutGui className="nut-phu">Lưu nhận xét</NutGui>
+          </FormHanhDong>
+        </section>
+      )}
+
       {bc && !bc.chuaGui && (
         <article className="font-van-ban mx-auto max-w-[210mm] space-y-4 bg-white p-[10mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[16mm] print:max-w-none print:p-0 print:shadow-none print:ring-0">
           <div className="flex justify-between gap-4 text-center text-[13pt]">
@@ -101,6 +149,15 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             <div className="italic">({loai !== "NAM" && `Năm học ${p.namHoc.ten} · `}{bc.soTuan} tuần{!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH") && xem !== "tong-hop" ? " · lớp chủ nhiệm" : ""})</div>
           </div>
 
+          {xem === "tong-hop" && loai !== "TUAN" && (
+            <section>
+              <h3 className="font-bold">I. NHẬN XÉT CHUNG</h3>
+              <p className="whitespace-pre-line text-justify">{bc.nhanXet.noiDung || "…"}</p>
+              {bc.nhanXet.uuDiem && <><p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.uuDiem}</p></>}
+              {bc.nhanXet.hanChe && <><p className="font-bold">{bc.nhanXet.uuDiem ? "2" : "1"}. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.hanChe}</p></>}
+            </section>
+          )}
+          {xem === "tong-hop" && loai !== "TUAN" && <h3 className="font-bold">II. KẾT QUẢ XẾP HẠNG</h3>}
           {xem === "tong-hop" && (
             <div className="overflow-x-auto">
               <table className="bang-in">
@@ -123,10 +180,22 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
               {loai !== "TUAN" && <p className="mt-1 text-[13pt] italic">Điểm TB = trung bình các tuần lớp có điểm, làm tròn 2 chữ số; bằng điểm thì cùng hạng.</p>}
             </div>
           )}
+          {xem === "tong-hop" && loai !== "TUAN" && (
+            <section>
+              <h3 className="font-bold">III. THỐNG KÊ THEO CHI ĐOÀN</h3>
+              <BangChiDoan dong={bc.dong} />
+            </section>
+          )}
           {xem === "vi-pham" && <BangHocSinh ds={bc.viPham} am />}
           {xem === "tot" && <BangHocSinh ds={bc.tot} am={false} />}
 
           <ChuKyBaoCao nguoiLap={bc.nguoiGui ?? (bc.laQuanTri ? p.nguoiDung.hoTen : "")} biThu={ky.biThu} />
+          {xem === "tong-hop" && loai !== "TUAN" && bc.nhanXet.chuThich && (
+            <section className="mt-6 border-t border-black pt-1 text-[11pt]">
+              <p className="italic">Chú thích:</p>
+              <p className="whitespace-pre-line text-justify">{bc.nhanXet.chuThich}</p>
+            </section>
+          )}
         </article>
       )}
     </div>

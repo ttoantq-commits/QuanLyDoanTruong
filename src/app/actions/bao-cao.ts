@@ -66,6 +66,22 @@ export const hdGuiBaoCaoKy = async (_: KetQua, f: FormData) =>
     await guiBaoCaoKy(p, s(f, "loai") as "TUAN", s(f, "id") || null, gui, ip);
     return gui ? "Đã gửi. GVCN đã xem và in được báo cáo này." : "Đã thu hồi.";
   });
+const LOAI_KY = ["DOT", "HK1", "HK2", "NAM"] as const;
+export const hdLuuNhanXetKy = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { luuNhanXetKy } = await import("@/lib/services/bao-cao-ky");
+    const loai = LOAI_KY.find((x) => x === s(f, "loai")) ?? "NAM";
+    await luuNhanXetKy(p, loai, s(f, "id") || null,
+      { noiDung: s(f, "noiDung"), uuDiem: s(f, "uuDiem"), hanChe: s(f, "hanChe"), chuThich: s(f, "chuThich") }, ip);
+    return "Đã lưu nhận xét.";
+  });
+export const hdTuDienNhanXetKy = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { tuDienNhanXetKy } = await import("@/lib/services/bao-cao-ky");
+    const loai = LOAI_KY.find((x) => x === s(f, "loai")) ?? "NAM";
+    await tuDienNhanXetKy(p, loai, s(f, "id") || null, ip);
+    return "Đã tự điền theo số liệu các chi đoàn. Dòng bạn tự nhập được giữ lại; xem lại, sửa rồi bấm Lưu.";
+  });
 export const hdGuiBaoCaoCoDo = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     const { guiBaoCaoCoDo } = await import("@/lib/services/bao-cao-co-do");

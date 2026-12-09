@@ -49,3 +49,26 @@ describe("Đồng bộ chú thích", () => {
     expect(dongBoChuThich({ ...v, chuThich: "¹ A\n³ C" })).toEqual({ noiDung: "Có 03 điểm 10¹.", uuDiem: "- 02 việc tốt", hanChe: "- 01 đi muộn²", chuThich: "¹ A\n² C" });
   });
 });
+
+describe("Tự điền báo cáo tổng hợp kỳ", () => {
+  it("thống kê theo chi đoàn, chỉ nêu tên học sinh nổi bật ở chú thích", async () => {
+    const { tuDienBaoCaoKy } = await import("@/lib/services/bao-cao-tu-dien");
+    const d = (tenLop: string, diem: string | null, hang: number | null, muc: Partial<Record<"viecTot" | "viPham" | "hocTapTot" | "hocTapKem", Record<string, number>>>) => {
+      const m = { viecTot: {}, viPham: {}, hocTapTot: {}, hocTapKem: {}, ...muc };
+      const tong = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
+      return { lopId: tenLop, tenLop, soTuan: 10, diem, hang, viecTot: tong(m.viecTot), viPham: tong(m.viPham), hocTapTot: tong(m.hocTapTot), hocTapKem: tong(m.hocTapKem), diemCong: 0, diemTru: 0, muc: m };
+    };
+    const k = tuDienBaoCaoKy({
+      loai: "HK1", id: null, tieuDe: "Học kỳ 1", soTuan: 10, daGui: null, nguoiGui: null, chuaGui: false, laQuanTri: true, lopGvcn: [],
+      dong: [d("10A1", "95", 1, { hocTapTot: { "Điểm 10": 5 } }), d("10A2", "90", 2, { viPham: { "Đi học muộn": 4 } })],
+      viPham: [], tot: [],
+      hsNoiBat: [{ hoTen: "Nguyễn Văn An", lopId: "10A1", tenLop: "10A1", soLan: 3, tongDiem: 6, chiTiet: "Điểm 10 ×3" }],
+      nhanXet: { noiDung: "", uuDiem: "", hanChe: "", chuThich: "" },
+    });
+    expect(k.uuDiem).toMatch(/05 điểm 10 \(nhiều nhất: 10A1 – 05\)/);
+    expect(k.hanChe).toMatch(/04 đi học muộn \(nhiều nhất: 10A2 – 04\)/);
+    expect(k.uuDiem).toMatch(/01 học sinh có thành tích nổi bật¹/);
+    expect(k.uuDiem).not.toMatch(/Nguyễn Văn An/);
+    expect(k.chuThich).toMatch(/Nguyễn Văn An – 10A1/);
+  });
+});

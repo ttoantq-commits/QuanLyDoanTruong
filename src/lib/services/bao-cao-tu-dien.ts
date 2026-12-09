@@ -1,6 +1,7 @@
 // Tự viết nhận xét chung / ưu điểm / hạn chế của báo cáo tuần từ số liệu chấm (ghi nhận của cờ đỏ, điểm, xếp hạng),
 // kèm chú thích cuối báo cáo (họ tên – lớp). Dòng Đoàn tự nhập (không do máy viết lần trước) được giữ lại.
 import type { BaoCaoTuan, MucThongKe } from "@/lib/services/bao-cao";
+import type { BaoCaoKy } from "@/lib/services/bao-cao-ky";
 import { ngayVN } from "@/lib/dinh-dang";
 
 export type BanTuDien = { nhanXetChung: string; uuDiem: string; hanChe: string; chuThich: string };
@@ -124,4 +125,75 @@ export function dongBoChuThich(v: { noiDung: string; uuDiem: string; hanChe: str
   });
   const sua = (s: string) => s.replace(MU_RE, (x) => (doi.has(tuMu(x)) ? soMu(doi.get(tuMu(x))!) : ""));
   return { noiDung: sua(v.noiDung), uuDiem: sua(v.uuDiem), hanChe: sua(v.hanChe), chuThich: ctMoi.join("\n") };
+}
+
+// ================= Báo cáo tổng hợp đợt / học kỳ / năm học (thống kê theo lớp/chi đoàn) =================
+
+export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null): BanTuDien {
+  const chuThich: string[] = [];
+  const ghiChu = (dong: string) => { chuThich.push(`${soMu(chuThich.length + 1)} ${dong}`); return soMu(chuThich.length); };
+  const coDiem = bc.dong.filter((d) => d.diem !== null).sort((a, b) => (a.hang ?? 99) - (b.hang ?? 99));
+  const hangMax = Math.max(0, ...coDiem.map((d) => d.hang ?? 0));
+  const theoHang = (h: number) => coDiem.filter((d) => d.hang === h);
+  const tenHang = (ds: typeof coDiem) => ds.map((d) => `${d.tenLop} (${diemVN(d.diem!)} điểm)`).join(", ");
+  const tb = coDiem.length ? coDiem.reduce((s, d) => s + Number(d.diem), 0) / coDiem.length : null;
+  const tong = (k: "viecTot" | "viPham" | "hocTapTot" | "hocTapKem") => bc.dong.reduce((s, d) => s + d[k], 0);
+  const tot = tong("viecTot") + tong("hocTapTot"), xau = tong("viPham") + tong("hocTapKem");
+
+  // Gộp theo nội dung barem toàn trường, kèm các lớp có nhiều lượt nhất
+  const theoNoiDung = (k: keyof BaoCaoKy["dong"][number]["muc"]) => {
+    const m = new Map<string, { n: number; lop: { lop: string; n: number }[] }>();
+    for (const d of bc.dong) for (const [nd, n] of Object.entries(d.muc[k])) {
+      const g = m.get(nd) ?? { n: 0, lop: [] };
+      g.n += n; g.lop.push({ lop: d.tenLop, n }); m.set(nd, g);
+    }
+    return [...m].map(([nd, g]) => ({ nd, n: g.n, lop: g.lop.sort((a, b) => b.n - a.n) })).sort((a, b) => b.n - a.n);
+  };
+  const cum = (ds: ReturnType<typeof theoNoiDung>, toiDa = 6) => ds.slice(0, toiDa)
+    .map((x) => `${hai(x.n)} ${thuong(x.nd)} (nhiều nhất: ${x.lop.slice(0, 3).map((l) => `${l.lop} – ${hai(l.n)}`).join(", ")})`).join("; ")
+    + (ds.length > toiDa ? "; …" : "");
+
+  const nx = [`Trong ${bc.tieuDe.toLowerCase()} (${bc.soTuan} tuần), toàn trường có ${coDiem.length}/${bc.dong.length} lớp được chấm điểm thi đua${tb !== null ? `; điểm trung bình toàn trường đạt ${diemVN(tb)} điểm` : ""}.`];
+  const tt = [tot ? `${hai(tot)} lượt việc tốt, thành tích học tập` : "", xau ? `${hai(xau)} lượt vi phạm nền nếp, học tập` : ""].filter(Boolean);
+  if (tt.length) nx.push(`Các chi đoàn có ${tt.join(" và ")}.`);
+  if (coDiem.length) nx.push(`Dẫn đầu là lớp ${tenHang(theoHang(1))}${hangMax > 1 ? `; xếp cuối là lớp ${tenHang(theoHang(hangMax))}` : ""}.`);
+
+  const uu: string[] = [];
+  if (coDiem.length) {
+    const top = [1, 2, 3].map((h) => [h, theoHang(h)] as const).filter(([, ds]) => ds.length);
+    uu.push(`- Các chi đoàn tiêu biểu: ${top.map(([h, ds]) => `hạng ${h}: ${tenHang(ds)}`).join("; ")}.`);
+  }
+  const nhieuTot = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viecTot + d.hocTapTot })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  if (nhieuTot.length) uu.push(`- Chi đoàn có nhiều việc tốt, thành tích học tập: ${nhieuTot.slice(0, 5).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
+  const hocTot = theoNoiDung("hocTapTot");
+  if (hocTot.length) uu.push(`- Học tập: ${cum(hocTot)}.`);
+  const viecTot = theoNoiDung("viecTot");
+  if (viecTot.length) uu.push(`- Nền nếp, việc tốt: ${cum(viecTot)}.`);
+  const sach = bc.dong.filter((d) => d.diem !== null && !d.viPham && !d.hocTapKem).map((d) => d.tenLop);
+  if (sach.length) uu.push(`- Chi đoàn không có vi phạm: ${sach.join(", ")}.`);
+  if (bc.hsNoiBat.length) {
+    const m = ghiChu(`Học sinh có thành tích nổi bật: ${bc.hsNoiBat.map((h) => `${h.hoTen} – ${h.tenLop} (${h.chiTiet})`).join("; ")}.`);
+    uu.push(`- Có ${hai(bc.hsNoiBat.length)} học sinh có thành tích nổi bật${m}.`);
+  }
+
+  const han: string[] = [];
+  const viPham = theoNoiDung("viPham");
+  if (viPham.length) han.push(`- Nền nếp: ${cum(viPham)}.`);
+  const hocKem = theoNoiDung("hocTapKem");
+  if (hocKem.length) han.push(`- Học tập: ${cum(hocKem)}.`);
+  const nhieuVp = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viPham + d.hocTapKem })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  if (nhieuVp.length) han.push(`- Chi đoàn có nhiều vi phạm: ${nhieuVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
+  if (hangMax > 3) han.push(`- Chi đoàn cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
+  // So với số tuần đã chấm nhiều nhất (tuần tương lai chưa tính)
+  const daCham = Math.max(0, ...bc.dong.map((d) => d.soTuan));
+  const thieu = bc.dong.filter((d) => d.soTuan < daCham).map((d) => `${d.tenLop} (${d.soTuan}/${daCham} tuần)`);
+  if (thieu.length) han.push(`- Chi đoàn còn tuần chưa có điểm: ${thieu.join(", ")}.`);
+
+  const ghep = (may: string[], hienTai: string, truocDo?: string) => [...may, ...dongTuNhap(hienTai, truocDo)].join("\n");
+  return {
+    nhanXetChung: ghep([nx.join(" ")], bc.nhanXet.noiDung, truoc?.nhanXetChung),
+    uuDiem: ghep(uu, bc.nhanXet.uuDiem, truoc?.uuDiem),
+    hanChe: ghep(han, bc.nhanXet.hanChe, truoc?.hanChe),
+    chuThich: chuThich.join("\n"),
+  };
 }
