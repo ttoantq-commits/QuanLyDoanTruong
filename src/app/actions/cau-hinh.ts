@@ -103,7 +103,7 @@ export const hdLuuNguong = async (_: KetQua, f: FormData) =>
   });
 export const hdLuuTieuChi = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await nh.luuTieuChi(p, { id: s(f, "id") || null, stt: s(f, "stt"), ten: s(f, "ten"), noiDung: s(f, "noiDung"), diem: s(f, "diem"), ghiChu: s(f, "ghiChu") }, ip);
+    await nh.luuTieuChi(p, { id: s(f, "id") || null, phan: s(f, "phan") || "NEN_NEP", stt: s(f, "stt"), ten: s(f, "ten"), noiDung: s(f, "noiDung"), diem: s(f, "diem"), ghiChu: s(f, "ghiChu") }, ip);
     return "Đã lưu tiêu chí.";
   });
 export const hdDungTieuChi = async (_: KetQua, f: FormData) =>
@@ -113,4 +113,4 @@ export const hdDungTieuChi = async (_: KetQua, f: FormData) =>
     return dung ? "Đã dùng lại tiêu chí." : "Đã ngừng dùng tiêu chí.";
   });
 export const hdNhapNhieuTieuChi = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => `Đã thêm ${await nh.nhapNhieuTieuChi(p, s(f, "vanBan"), ip)} tiêu chí.`);
+  chay(async (p, ip) => `Đã thêm ${await nh.nhapNhieuTieuChi(p, s(f, "vanBan"), ip, s(f, "phan") || "NEN_NEP")} tiêu chí.`);

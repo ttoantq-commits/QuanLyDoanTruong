@@ -50,7 +50,7 @@ export default async function TrangToChucDoan() {
     <div className="space-y-4">
       <h1 className="text-lg font-bold">Tổ chức Đoàn</h1>
       {sua && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-3 font-bold">Gán chức vụ</h2>
           <KhungChucVu chucVu={chucVu} giaoVien={gv} lop={lop} hocSinh={hs} daCo={daCo} />
         </section>

@@ -22,3 +22,10 @@ body { @apply bg-slate-50 text-slate-900; }
   .bang th { @apply border-b border-slate-200 px-2 py-2 font-semibold text-slate-600; }
   .bang td { @apply border-b border-slate-100 px-2 py-2 align-top; }
 }
+
+/* Đang mở một mục "Sửa" thì ẩn các khối tạo/thêm mới để màn hình gọn */
+main:has(details[open] > summary.sua) .khoi-tao { display: none; }
+/* … và chỉ hiện mục đang sửa, ẩn các dòng khác trong cùng danh sách */
+main ul:has(> li details[open] > summary.sua) > li:not(:has(details[open] > summary.sua)),
+main tbody:has(> tr details[open] > summary.sua) > tr:not(:has(details[open] > summary.sua)) { display: none; }
+main section:has(details[open] > summary.sua) ~ section:not(:has(summary.sua)) { display: none; }

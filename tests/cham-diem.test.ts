@@ -204,3 +204,11 @@ describe("Chấm theo tiêu chí: ghi lỗi / việc tốt cho từng học sinh
     expect((await hs.danhSachHocSinh(cd1, lopA[0].id)).length).toBe(1);
   });
 });
+
+describe("Cờ đỏ chỉ thấy việc của mình", () => {
+  it("danh sách phân công của cờ đỏ chỉ gồm lớp mình", async () => {
+    const ds = await cd.danhSachPhanCong(cd1, tuanA2);
+    expect(ds.length).toBe(1);
+    expect(ds[0].tenLopCham).toBe("10A1");
+  });
+});

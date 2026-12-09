@@ -16,7 +16,7 @@ export default async function TrangLop() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-2 font-bold">Thêm lớp</h2>
           <FormHanhDong action={hdTaoLop} xoaSauKhiXong className="space-y-3">
             <label className="nhan">Mỗi dòng một lớp; có thể ghi kèm sĩ số sau dấu chấm phẩy</label>

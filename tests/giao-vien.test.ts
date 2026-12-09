@@ -115,3 +115,15 @@ describe("Học kỳ", () => {
     expect((await cd.sinhPhanCongTheoPhamVi(ptA, "HK1", t[0].id)).soTuan).toBe(16);
   });
 });
+
+describe("Barem chia phần", () => {
+  it("Nền nếp và Học tập có STT riêng; tiêu chí mặc định là Nền nếp", async () => {
+    await nh.luuTieuChi(dtA, { stt: "1", ten: "Đi học muộn", noiDung: "", diem: "-2", ghiChu: "" });
+    await nh.luuTieuChi(dtA, { phan: "HOC_TAP", stt: "1", ten: "Điểm 9-10", noiDung: "", diem: "1", ghiChu: "" });
+    await nh.nhapNhieuTieuChi(dtA, "2\tĐiểm dưới 5\t\t-1", null, "HOC_TAP");
+    const ds = await nh.danhSachTieuChi(ptA);
+    expect(ds.map((t) => [t.phan, t.stt, t.ten])).toEqual([
+      ["NEN_NEP", 1, "Đi học muộn"], ["HOC_TAP", 1, "Điểm 9-10"], ["HOC_TAP", 2, "Điểm dưới 5"],
+    ]);
+  });
+});

@@ -48,8 +48,8 @@ export default async function TrangTuan() {
               {d.trangThai === "DA_CHOT" && <span className="huy-hieu bg-slate-200">Đã chốt</span>}
             </div>
             {sua && d.trangThai === "MO" && (
-              <details className="mt-2">
-                <summary className="cursor-pointer text-sm text-doan">Sửa đợt</summary>
+              <details name="sua" className="mt-2">
+                <summary className="sua cursor-pointer text-sm text-doan">Sửa đợt</summary>
                 <FormHanhDong action={hdLuuDot} className="mt-2 space-y-3">
                   <input type="hidden" name="id" value={d.id} />
                   <input name="ten" defaultValue={d.ten} className="o-nhap" required maxLength={100} />
@@ -65,7 +65,7 @@ export default async function TrangTuan() {
           </div>
         ))}
         {sua && tuan.length > 0 && (
-          <details className="rounded-lg bg-slate-50 p-3">
+          <details className="khoi-tao rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer text-sm font-medium text-doan">+ Tạo đợt mới</summary>
             <FormHanhDong action={hdLuuDot} xoaSauKhiXong className="mt-2 space-y-3">
               <input name="ten" className="o-nhap" placeholder={`Đợt ${dot.length + 1}`} required maxLength={100} />
@@ -97,8 +97,8 @@ export default async function TrangTuan() {
                   {sua && (
                     <td>
                       {t.trangThai === "MO" && (
-                        <details>
-                          <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
+                        <details name="sua">
+                          <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
                           <FormHanhDong action={hdSuaTuan} className="mt-1 flex flex-wrap gap-1">
                             <input type="hidden" name="id" value={t.id} />
                             <ONgay name="tuNgay" defaultValue={t.tuNgay} className="o-nhap w-36 py-1" required />
@@ -120,7 +120,7 @@ export default async function TrangTuan() {
           </table>
         </div>
         {sua && (
-          <details className="rounded-lg bg-slate-50 p-3">
+          <details className="khoi-tao rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer text-sm text-doan">+ Thêm tuần thủ công</summary>
             <FormHanhDong action={hdThemTuan} className="mt-2 flex flex-wrap items-end gap-3">
               <div><label className="nhan">Số tuần</label><input name="soTuan" className="o-nhap w-24" inputMode="numeric" required /></div>

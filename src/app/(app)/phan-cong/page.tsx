@@ -52,8 +52,8 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               <div className="grid grid-cols-2 gap-3"><b>{x.tenLopCham}</b><span>› <b>{x.tenLopBiCham}</b></span></div>
               {x.loai === "SUA_TAY" && <span className="huy-hieu ml-2 bg-amber-100 text-amber-800" title={x.lyDo ?? ""}>Sửa tay: {x.lyDo}</span>}
               {sua && (
-                <details>
-                  <summary className="cursor-pointer text-xs text-doan">Đổi lớp chấm {x.tenLopBiCham}</summary>
+                <details name="sua">
+                  <summary className="sua cursor-pointer text-xs text-doan">Đổi lớp chấm {x.tenLopBiCham}</summary>
                   <FormHanhDong action={hdDoiPhanCong} className="mt-1 grid gap-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
                     <input type="hidden" name="tuanId" value={chon.id} /><input type="hidden" name="lopBiChamId" value={x.lopBiChamId} />
                     <select name="lopChamId" className="o-nhap" defaultValue={x.lopChamId}>

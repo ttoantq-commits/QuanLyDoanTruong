@@ -76,7 +76,10 @@ export async function danhSachPhanCong(p: PhienTruong, tuanId: string): Promise<
         ORDER BY lc.khoi DESC NULLS LAST, length(lc.ten) DESC, lc.ten DESC`,
       [tuanId],
     );
-    return r.rows.map((x) => ({
+    // Tài khoản chỉ có vai trò Cờ đỏ: chỉ thấy phân công của lớp mình
+    const chiCoDo = !coVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH");
+    const lopMinh = chiCoDo ? await lopCuaCoDo(c, p, nh.id) : null;
+    return r.rows.filter((x) => !lopMinh || lopMinh.includes(String(x.lop_cham_id))).map((x) => ({
       id: String(x.id), lopChamId: String(x.lop_cham_id), tenLopCham: x.ten_cham,
       lopBiChamId: String(x.lop_bi_cham_id), tenLopBiCham: x.ten_bi_cham, loai: x.loai, lyDo: x.ly_do,
     }));
@@ -206,7 +209,7 @@ export type DongDiem = {
 export type BangNhapDiem = {
   tuan: TuanRow; cheDoCham: "NHAP_TONG" | "THEO_TIEU_CHI"; diemGoc: string;
   nguong: { toiThieu: string | null; toiDa: string | null };
-  tieuChi: { id: string; stt: number; ten: string; noiDung: string | null; diem: string }[];
+  tieuChi: { id: string; phan: "NEN_NEP" | "HOC_TAP"; stt: number; ten: string; noiDung: string | null; diem: string }[];
   dong: DongDiem[]; nhapMoiLop: boolean;
   ghiNhan: GhiNhan[]; hocSinh: Record<string, { id: string; stt: number | null; hoTen: string }[]>;
 };
@@ -226,8 +229,8 @@ export async function bangNhapDiem(p: PhienTruong, tuanId: string): Promise<Bang
     const cheDoCham = nhr.che_do_cham;
     const ng = (await c.query(`SELECT toi_thieu::text, toi_da::text FROM nguong_diem WHERE nam_hoc_id = $1 AND che_do_cham = $2`, [nh.id, cheDoCham])).rows[0];
     const tieuChi = cheDoCham === "THEO_TIEU_CHI"
-      ? (await c.query(`SELECT id, stt, ten, noi_dung, diem::text FROM tieu_chi WHERE nam_hoc_id = $1 AND dang_dung ORDER BY stt`, [nh.id])).rows
-          .map((x) => ({ id: String(x.id), stt: x.stt, ten: x.ten, noiDung: x.noi_dung, diem: x.diem }))
+      ? (await c.query(`SELECT id, phan, stt, ten, noi_dung, diem::text FROM tieu_chi WHERE nam_hoc_id = $1 AND dang_dung ORDER BY phan DESC, stt`, [nh.id])).rows
+          .map((x) => ({ id: String(x.id), phan: x.phan, stt: x.stt, ten: x.ten, noiDung: x.noi_dung, diem: x.diem }))
       : [];
     const lopMinh = laCoDo ? await lopCuaCoDo(c, p, nh.id) : [];
     const lop = (await c.query(
@@ -445,7 +448,7 @@ export type GhiNhan = { id: string; lopId: string; hocSinhId: string | null; ten
 
 export async function ghiNhan(
   p: PhienTruong,
-  v: { tuanId: string; lopId: string; hocSinhId: string; tieuChiId: string; ngay?: string; ghiChu?: string },
+  v: { tuanId: string; lopId: string; hocSinhId: string; tenHocSinh?: string; tieuChiId: string; ngay?: string; ghiChu?: string },
   ip?: string | null,
 ): Promise<string> {
   batBuocVaiTro(p, ...NHAP_MOI_LOP, "CO_DO");
@@ -465,7 +468,8 @@ export async function ghiNhan(
     if (!lop) throw new LoiNghiepVu("Không tìm thấy lớp.");
     const tc = (await c.query(`SELECT ten, diem::text FROM tieu_chi WHERE id = $1 AND nam_hoc_id = $2 AND dang_dung`, [v.tieuChiId, nh.id])).rows[0];
     if (!tc) throw new LoiNghiepVu("Tiêu chí không còn dùng. Hãy tải lại trang.");
-    let tenHs: string | null = null;
+    // Lớp chưa có danh sách: cho gõ tên học sinh (không gắn mã học sinh)
+    let tenHs: string | null = kiemTra(z.string().trim().max(100, "Họ tên quá dài."), v.tenHocSinh ?? "") || null;
     if (hsId) {
       const hs = (await c.query(`SELECT ho_ten, lop_id FROM hoc_sinh WHERE id = $1 AND dang_dung`, [hsId])).rows[0];
       if (!hs || String(hs.lop_id) !== v.lopId) throw new LoiNghiepVu("Học sinh không thuộc lớp này.");

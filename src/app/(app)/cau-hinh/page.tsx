@@ -31,7 +31,7 @@ export default async function TrangNamHoc() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-3 font-bold">Tạo năm học</h2>
           <FormHanhDong action={hdTaoNamHoc} className="grid gap-3 sm:grid-cols-2">
             <div><label className="nhan">Tên năm học</label><input name="ten" className="o-nhap" required defaultValue={`${namGoiY}-${namGoiY + 1}`} pattern="\d{4}-\d{4}" /></div>
@@ -68,8 +68,8 @@ export default async function TrangNamHoc() {
               )}
             </div>
             {sua && (
-              <details className="mt-2">
-                <summary className="cursor-pointer text-sm text-doan">Sửa</summary>
+              <details name="sua" className="mt-2">
+                <summary className="sua cursor-pointer text-sm text-doan">Sửa</summary>
                 <FormHanhDong action={hdSuaNamHoc} className="mt-2 grid gap-3 sm:grid-cols-4 sm:items-end">
                   <input type="hidden" name="id" value={n.id} />
                   <div><label className="nhan">Từ ngày</label><ONgay name="tuNgay" defaultValue={n.tuNgay} required /></div>

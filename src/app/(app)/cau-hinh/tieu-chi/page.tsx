@@ -8,14 +8,26 @@ import { hdDungTieuChi, hdLuuNguong, hdLuuTieuChi, hdNhapNhieuTieuChi } from "@/
 import { diemVN } from "@/lib/dinh-dang";
 import { layDiemGoc } from "@/lib/services/cham-diem";
 import { hdLuuDiemGoc } from "@/app/actions/cham-diem";
-import type { TieuChi } from "@/lib/services/nam-hoc";
+import { TEN_PHAN, type TieuChi } from "@/lib/services/nam-hoc";
 
 export const metadata: Metadata = { title: "Barem chấm" };
+
+function ChonPhan({ macDinh }: { macDinh?: string }) {
+  return (
+    <div><label className="nhan">Phần</label>
+      <select name="phan" className="o-nhap" defaultValue={macDinh ?? "NEN_NEP"}>
+        <option value="NEN_NEP">Nền nếp (lỗi vi phạm, việc tốt)</option>
+        <option value="HOC_TAP">Học tập (điểm cao, điểm kém, …)</option>
+      </select>
+    </div>
+  );
+}
 
 function OTieuChi({ t, sttGoiY }: { t?: TieuChi; sttGoiY?: number }) {
   return (
     <>
       {t && <input type="hidden" name="id" value={t.id} />}
+      <ChonPhan macDinh={t?.phan} />
       <div className="grid gap-3 sm:grid-cols-[5rem_1fr_7rem]">
         <div><label className="nhan">STT</label><input name="stt" className="o-nhap" inputMode="numeric" required defaultValue={t?.stt ?? sttGoiY} /></div>
         <div><label className="nhan">Tên tiêu chí</label><input name="ten" className="o-nhap" required maxLength={300} defaultValue={t?.ten} /></div>
@@ -33,7 +45,7 @@ export default async function TrangTieuChi() {
   const suaTc = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
   const suaNguong = coVaiTro(p, "PHU_TRACH");
   const [ds, nguong, diemGoc] = await Promise.all([danhSachTieuChi(p), layNguong(p), layDiemGoc(p)]);
-  const sttMoi = Math.max(0, ...ds.filter((x) => x.dangDung).map((x) => x.stt)) + 1;
+  const sttMoi = Math.max(0, ...ds.filter((x) => x.dangDung && x.phan === "NEN_NEP").map((x) => x.stt)) + 1;
   return (
     <div className="space-y-4">
       <section className="the">
@@ -51,11 +63,14 @@ export default async function TrangTieuChi() {
         <p className="mb-2 text-xs text-slate-500">
           Điểm âm là trừ, điểm dương là cộng. Năm học này {p.namHoc.cheDoCham === "THEO_TIEU_CHI" ? "chấm theo tiêu chí" : "đang nhập tổng điểm (tiêu chí chỉ để tham khảo)"}.
         </p>
+        {(["NEN_NEP", "HOC_TAP"] as const).map((ph) => (
+          <div key={ph} className="mt-3">
+            <h3 className="mb-1 text-sm font-bold text-doan">{TEN_PHAN[ph]}</h3>
         <div className="overflow-x-auto">
           <table className="bang">
             <thead><tr><th>STT</th><th>Tên tiêu chí</th><th>Nội dung</th><th className="text-right">Điểm</th><th>Ghi chú</th>{suaTc && <th></th>}</tr></thead>
             <tbody>
-              {ds.map((t) => (
+              {ds.filter((t) => t.phan === ph).map((t) => (
                 <tr key={t.id} className={t.dangDung ? "" : "text-slate-400"}>
                   <td>{t.stt}</td>
                   <td className="font-medium">{t.ten}{!t.dangDung && <span className="huy-hieu ml-1 bg-slate-200">Ngừng</span>}</td>
@@ -64,8 +79,8 @@ export default async function TrangTieuChi() {
                   <td className="text-xs">{t.ghiChu}</td>
                   {suaTc && (
                     <td>
-                      <details>
-                        <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
+                      <details name="sua">
+                        <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
                         <div className="mt-2 w-[min(80vw,32rem)] space-y-3 rounded-lg bg-slate-50 p-3">
                           <FormHanhDong action={hdLuuTieuChi} className="space-y-3"><OTieuChi t={t} /><NutGui className="nut-phu nut-nho">Lưu</NutGui></FormHanhDong>
                           <FormHanhDong action={hdDungTieuChi}>
@@ -78,20 +93,23 @@ export default async function TrangTieuChi() {
                   )}
                 </tr>
               ))}
-              {ds.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-400">Chưa có tiêu chí.</td></tr>}
+              {ds.filter((t) => t.phan === ph).length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-400">Chưa có tiêu chí.</td></tr>}
             </tbody>
           </table>
         </div>
+          </div>
+        ))}
         {suaTc && (
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            <details className="rounded-lg bg-slate-50 p-3" open={ds.length === 0}>
+            <details className="khoi-tao rounded-lg bg-slate-50 p-3" open={ds.length === 0}>
               <summary className="cursor-pointer text-sm font-medium text-doan">+ Thêm một tiêu chí</summary>
               <FormHanhDong action={hdLuuTieuChi} xoaSauKhiXong className="mt-2 space-y-3"><OTieuChi sttGoiY={sttMoi} /><NutGui>Thêm tiêu chí</NutGui></FormHanhDong>
             </details>
-            <details className="rounded-lg bg-slate-50 p-3">
+            <details className="khoi-tao rounded-lg bg-slate-50 p-3">
               <summary className="cursor-pointer text-sm font-medium text-doan">+ Dán nhiều tiêu chí từ Excel</summary>
               <FormHanhDong action={hdNhapNhieuTieuChi} xoaSauKhiXong className="mt-2 space-y-3">
                 <p className="text-xs text-slate-600">Trong Excel, chọn 5 cột theo thứ tự <b>STT | Tên tiêu chí | Nội dung | Điểm | Ghi chú</b> (không lấy dòng tiêu đề), sao chép rồi dán vào ô dưới. Có lỗi ở bất kỳ dòng nào thì không dòng nào được ghi.</p>
+                <ChonPhan />
                 <textarea name="vanBan" rows={6} className="o-nhap font-mono text-xs" required />
                 <NutGui>Nhập</NutGui>
               </FormHanhDong>

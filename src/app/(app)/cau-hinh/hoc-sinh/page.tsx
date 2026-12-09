@@ -24,7 +24,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-4">
       {quanLy && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-1 font-bold">Nhập học sinh cả trường từ file Excel</h2>
           <p className="mb-2 text-xs text-slate-500">
             Cột: <b>STT, Họ và tên, Lớp, Ngày sinh, Giới tính, CCCD, Địa chỉ, Đoàn viên, Chỗ ở, Ghi chú</b>. Ngày sinh dạng dd/mm/yyyy; Đoàn viên ghi “x” hoặc “Có”.
@@ -44,7 +44,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
         <p className="text-sm text-slate-500">Lớp {chon.ten}: {ds.filter((x) => x.dangDung).length} học sinh</p>
       </section>
       {sua && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-1 font-bold">Thêm học sinh lớp {chon.ten}</h2>
           <p className="mb-2 text-xs text-slate-500">Dán danh sách từ Excel: mỗi dòng một em, có thể kèm cột STT ở đầu. Ví dụ: <code>1⇥Nguyễn Văn An</code></p>
           <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-3">
@@ -67,8 +67,8 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
                 </div>
               </div>
               {sua && (
-                <details>
-                  <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
+                <details name="sua">
+                  <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
                   <FormHanhDong action={hdSuaHocSinh} className="mt-1 grid grid-cols-[4rem_1fr] gap-3 sm:grid-cols-[4rem_1fr_auto_auto] sm:items-center">
                     <input type="hidden" name="id" value={h.id} />
                     <input name="stt" className="o-nhap" inputMode="numeric" defaultValue={h.stt ?? ""} />

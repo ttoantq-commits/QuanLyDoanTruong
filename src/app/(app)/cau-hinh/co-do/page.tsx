@@ -29,7 +29,7 @@ export default async function TrangCoDo() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-2 font-bold">Thêm thành viên đội cờ đỏ</h2>
           <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="space-y-3">
             <ChonHocSinhLop lop={lop} hocSinh={hs} taiKhoan={{ ds: tk, tienTo, matKhauMacDinh: `${tienTo}@${new Date().getFullYear()}` }} />
@@ -48,8 +48,8 @@ export default async function TrangCoDo() {
                 {!c.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
               </div>
               {sua && (
-                <details>
-                  <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
+                <details name="sua">
+                  <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
                   <FormHanhDong action={hdSuaCoDo} className="mt-1 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center">
                     <input type="hidden" name="id" value={c.id} />
                     <ChonHocSinhLop lop={lop} hocSinh={hs} lopCoDinh={c.lopId} tenMacDinh={c.hoTen} />

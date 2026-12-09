@@ -23,7 +23,7 @@ export default async function TrangGiaoVien() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="the">
+        <section className="khoi-tao the">
           <h2 className="mb-3 font-bold">Thêm giáo viên</h2>
           <FormHanhDong action={hdThemGiaoVien} xoaSauKhiXong className="space-y-3">
             <label className="nhan">Mỗi dòng một giáo viên: Họ tên; Môn dạy; Số điện thoại (môn và số điện thoại có thể bỏ trống)</label>
@@ -59,8 +59,8 @@ export default async function TrangGiaoVien() {
                 </ul>
               )}
               {sua && (
-                <details>
-                  <summary className="cursor-pointer text-xs text-doan">Phân công giáo viên</summary>
+                <details name="sua">
+                  <summary className="sua cursor-pointer text-xs text-doan">Phân công giáo viên</summary>
                   <div className="mt-2 space-y-3 rounded-lg bg-slate-50 p-3">
                     <FormHanhDong action={hdDatChuNhiem} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                       <input type="hidden" name="lopId" value={l.lopId} />
@@ -93,8 +93,8 @@ export default async function TrangGiaoVien() {
                 {!g.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
               </div>
               {sua && (
-                <details>
-                  <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
+                <details name="sua">
+                  <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
                   <FormHanhDong action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-[1fr_10rem_10rem_auto_auto] sm:items-center">
                     <input type="hidden" name="id" value={g.id} />
                     <input name="hoTen" defaultValue={g.hoTen} className="o-nhap" required maxLength={100} />

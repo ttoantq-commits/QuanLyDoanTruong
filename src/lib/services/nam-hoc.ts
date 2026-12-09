@@ -513,22 +513,26 @@ export async function luuNguong(p: PhienTruong, v: { cheDoCham: string; toiThieu
 }
 
 // ================= Tiêu chí (Q15) =================
-export type TieuChi = { id: string; stt: number; ten: string; noiDung: string | null; diem: string; ghiChu: string | null; dangDung: boolean };
+export type PhanBarem = "NEN_NEP" | "HOC_TAP";
+export const TEN_PHAN: Record<PhanBarem, string> = { NEN_NEP: "Nền nếp", HOC_TAP: "Học tập" };
+export type TieuChi = { id: string; phan: PhanBarem; stt: number; ten: string; noiDung: string | null; diem: string; ghiChu: string | null; dangDung: boolean };
 
 export async function danhSachTieuChi(p: PhienTruong, chiDangDung = false): Promise<TieuChi[]> {
   batBuocVaiTro(p, ...XEM, "CO_DO", "GVCN");
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
-      `SELECT id, stt, ten, noi_dung, diem::text, ghi_chu, dang_dung FROM tieu_chi WHERE nam_hoc_id = $1 ${chiDangDung ? "AND dang_dung" : ""}
-        ORDER BY dang_dung DESC, stt, id`,
+      `SELECT id, phan, stt, ten, noi_dung, diem::text, ghi_chu, dang_dung FROM tieu_chi WHERE nam_hoc_id = $1 ${chiDangDung ? "AND dang_dung" : ""}
+        ORDER BY dang_dung DESC, phan DESC, stt, id`,
       [nh.id],
     );
-    return r.rows.map((x) => ({ id: String(x.id), stt: x.stt, ten: x.ten, noiDung: x.noi_dung, diem: x.diem, ghiChu: x.ghi_chu, dangDung: x.dang_dung }));
+    return r.rows.map((x) => ({ id: String(x.id), phan: x.phan, stt: x.stt, ten: x.ten, noiDung: x.noi_dung, diem: x.diem, ghiChu: x.ghi_chu, dangDung: x.dang_dung }));
   });
 }
 
+const PHAN = z.enum(["NEN_NEP", "HOC_TAP"], { error: "Phần barem không hợp lệ." });
 const TIEU_CHI = z.object({
+  phan: PHAN.default("NEN_NEP"),
   stt: z.coerce.number({ error: "STT phải là số." }).int("STT phải là số nguyên.").min(1, "STT từ 1 trở lên.").max(9999, "STT quá lớn."),
   ten: z.string().trim().min(1, "Vui lòng nhập tên tiêu chí.").max(300, "Tên tiêu chí quá dài."),
   noiDung: z.string().trim().max(3000, "Nội dung quá dài."),
@@ -538,7 +542,7 @@ const TIEU_CHI = z.object({
 
 export async function luuTieuChi(
   p: PhienTruong,
-  v: { id?: string | null; stt: string; ten: string; noiDung: string; diem: string; ghiChu: string },
+  v: { id?: string | null; phan?: string; stt: string; ten: string; noiDung: string; diem: string; ghiChu: string },
   ip?: string | null,
 ) {
   const vt = batBuocVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
@@ -548,16 +552,16 @@ export async function luuTieuChi(
     try {
       if (v.id) {
         const id = kiemTra(ID, v.id);
-        const cu = (await c.query(`SELECT stt, ten, noi_dung, diem::text, ghi_chu FROM tieu_chi WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+        const cu = (await c.query(`SELECT phan, stt, ten, noi_dung, diem::text, ghi_chu FROM tieu_chi WHERE id = $1 FOR UPDATE`, [id])).rows[0];
         if (!cu) throw new LoiNghiepVu("Không tìm thấy tiêu chí.");
-        await c.query(`UPDATE tieu_chi SET stt = $2, ten = $3, noi_dung = $4, diem = $5, ghi_chu = $6, sua_luc = now() WHERE id = $1`,
-          [id, d.stt, d.ten, d.noiDung || null, d.diem, d.ghiChu || null]);
+        await c.query(`UPDATE tieu_chi SET phan = $7, stt = $2, ten = $3, noi_dung = $4, diem = $5, ghi_chu = $6, sua_luc = now() WHERE id = $1`,
+          [id, d.stt, d.ten, d.noiDung || null, d.diem, d.ghiChu || null, d.phan]);
         await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "tieu_chi", banGhiId: id, hanhDong: "SUA", cu, moi: d });
         return id;
       }
       const r = await c.query(
-        `INSERT INTO tieu_chi (truong_id, nam_hoc_id, stt, ten, noi_dung, diem, ghi_chu) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-        [p.truong.id, nh.id, d.stt, d.ten, d.noiDung || null, d.diem, d.ghiChu || null],
+        `INSERT INTO tieu_chi (truong_id, nam_hoc_id, stt, ten, noi_dung, diem, ghi_chu, phan) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [p.truong.id, nh.id, d.stt, d.ten, d.noiDung || null, d.diem, d.ghiChu || null, d.phan],
       );
       await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "tieu_chi", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: d });
       return String(r.rows[0].id);
@@ -586,14 +590,14 @@ export async function datDungTieuChi(p: PhienTruong, id: string, dangDung: boole
 }
 
 /** Nhập nhiều tiêu chí một lần (dán từ Excel): mỗi dòng "STT | Tên | Nội dung | Điểm | Ghi chú", cách nhau bằng Tab. */
-export async function nhapNhieuTieuChi(p: PhienTruong, vanBan: string, ip?: string | null) {
+export async function nhapNhieuTieuChi(p: PhienTruong, vanBan: string, ip?: string | null, phan = "NEN_NEP") {
   batBuocVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
   const dong = vanBan.split(/\r?\n/).filter((s) => s.trim());
   if (!dong.length) throw new LoiNghiepVu("Chưa có dòng nào.");
   const ds = dong.map((d, i) => {
     const o = d.split("\t");
     if (o.length < 4) throw new LoiNghiepVu(`Dòng ${i + 1}: cần ít nhất 4 cột (STT, Tên, Nội dung, Điểm), cách nhau bằng Tab.`);
-    const r = TIEU_CHI.safeParse({ stt: o[0], ten: o[1] ?? "", noiDung: o[2] ?? "", diem: o[3] ?? "", ghiChu: o[4] ?? "" });
+    const r = TIEU_CHI.safeParse({ phan, stt: o[0], ten: o[1] ?? "", noiDung: o[2] ?? "", diem: o[3] ?? "", ghiChu: o[4] ?? "" });
     if (!r.success) throw new LoiNghiepVu(`Dòng ${i + 1}: ${r.error.issues[0]?.message}`);
     return r.data;
   });
@@ -605,8 +609,8 @@ export async function nhapNhieuTieuChi(p: PhienTruong, vanBan: string, ip?: stri
       try {
         await c.query(`SAVEPOINT tc`);
         const r = await c.query(
-          `INSERT INTO tieu_chi (truong_id, nam_hoc_id, stt, ten, noi_dung, diem, ghi_chu) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-          [p.truong.id, nh.id, d.stt, d.ten, d.noiDung || null, d.diem, d.ghiChu || null],
+          `INSERT INTO tieu_chi (truong_id, nam_hoc_id, stt, ten, noi_dung, diem, ghi_chu, phan) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+          [p.truong.id, nh.id, d.stt, d.ten, d.noiDung || null, d.diem, d.ghiChu || null, d.phan],
         );
         await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "tieu_chi", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: d });
       } catch (e) {
