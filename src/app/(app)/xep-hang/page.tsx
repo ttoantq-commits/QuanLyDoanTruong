@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { xepHangTheo, type LoaiXepHang } from "@/lib/services/xep-hang";
 import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
-import { diemVN } from "@/lib/dinh-dang";
+import { diemVN, ngayVN } from "@/lib/dinh-dang";
+import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 
 export const metadata: Metadata = { title: "Xếp hạng" };
 
@@ -24,21 +24,18 @@ export default async function TrangXepHang({ searchParams }: { searchParams: Pro
     : loai === "DOT" ? (dot.find((d) => d.id === sp.id) ?? dot[0])?.id : null;
   const kq = (loai === "TUAN" || loai === "DOT") && !id ? null : await xepHangTheo(p, loai, id);
   const ds = kq ? [...kq.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999)) : [];
-  const chon = (href: string, ten: string, dang: boolean) => (
-    <Link key={href} href={href} className={`rounded-lg border px-3 py-1.5 text-sm ${dang ? "border-doan bg-blue-50 font-medium text-doan" : "border-slate-300 text-slate-600"}`}>{ten}</Link>
-  );
   return (
     <div className="space-y-4">
       <div className="the space-y-3">
         <h1 className="text-lg font-bold">Xếp hạng thi đua</h1>
-        <div className="flex flex-wrap gap-2">{LOAI.map((l) => chon(`/xep-hang?loai=${l.ma}`, l.ten, l.ma === loai))}</div>
-        {loai === "TUAN" && (
-          <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-            {tuan.map((t) => chon(`/xep-hang?loai=TUAN&id=${t.id}`, `T${t.soTuan}`, t.id === id))}
-          </div>
-        )}
-        {loai === "DOT" && (dot.length ? <div className="flex flex-wrap gap-2">{dot.map((d) => chon(`/xep-hang?loai=DOT&id=${d.id}`, d.ten, d.id === id))}</div>
-          : <p className="text-sm text-slate-500">Chưa có đợt thi đua (tạo ở Cấu hình › Tuần &amp; đợt).</p>)}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <ChonDieuHuong nhan="Xếp hạng theo" chon={`/xep-hang?loai=${loai}`} ds={LOAI.map((l) => ({ href: `/xep-hang?loai=${l.ma}`, ten: l.ten }))} />
+          {loai === "TUAN" && id && (
+            <ChonDieuHuong nhan="Tuần" chon={`/xep-hang?loai=TUAN&id=${id}`} ds={tuan.map((t) => ({ href: `/xep-hang?loai=TUAN&id=${t.id}`, ten: `${t.ten} (${ngayVN(t.tuNgay)} – ${ngayVN(t.denNgay)})` }))} />
+          )}
+          {loai === "DOT" && id && <ChonDieuHuong nhan="Đợt thi đua" chon={`/xep-hang?loai=DOT&id=${id}`} ds={dot.map((d) => ({ href: `/xep-hang?loai=DOT&id=${d.id}`, ten: d.ten }))} />}
+        </div>
+        {loai === "DOT" && !dot.length && <p className="text-sm text-slate-500">Chưa có đợt thi đua (tạo ở Cấu hình › Tuần &amp; đợt).</p>}
       </div>
       {kq && (
         <section className="the p-0">

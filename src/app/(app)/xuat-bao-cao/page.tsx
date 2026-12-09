@@ -9,7 +9,8 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { NutIn } from "@/components/nut-in";
 import { hdGuiBaoCaoKy } from "@/app/actions/bao-cao";
-import { diemVN, gioVN } from "@/lib/dinh-dang";
+import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
+import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 
 export const metadata: Metadata = { title: "Xuất báo cáo" };
 
@@ -54,9 +55,6 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
     if (i) q.set("id", i);
     return `/xuat-bao-cao?${q}`;
   };
-  const chon = (href: string, ten: string, dang: boolean) => (
-    <Link key={href} href={href} className={`rounded-lg border px-3 py-1.5 text-sm ${dang ? "border-doan bg-blue-50 font-medium text-doan" : "border-slate-300 text-slate-600"}`}>{ten}</Link>
-  );
   const xepHang = bc ? [...bc.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999)) : [];
   const nay = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
   const tieuDeVb = xem === "tong-hop" ? "BÁO CÁO KẾT QUẢ THI ĐUA" : xem === "vi-pham" ? "DANH SÁCH HỌC SINH VI PHẠM" : "DANH SÁCH HỌC SINH THỰC HIỆN TỐT";
@@ -65,13 +63,15 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
     <div className="space-y-4">
       <div className="the space-y-3 print:hidden">
         <h1 className="text-lg font-bold">Xuất báo cáo</h1>
-        <div className="flex flex-wrap gap-2">{LOAI.map((l) => chon(url({ loai: l, id: null }), TEN_LOAI_KY[l], l === loai))}</div>
-        {loai === "TUAN" && (
-          <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">{tuan.map((t) => chon(url({ id: t.id }), `T${t.soTuan}`, t.id === id))}</div>
-        )}
-        {loai === "DOT" && (dot.length ? <div className="flex flex-wrap gap-2">{dot.map((d) => chon(url({ id: d.id }), d.ten, d.id === id))}</div>
-          : <p className="text-sm text-slate-500">Chưa có đợt thi đua.</p>)}
-        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">{XEM.map((x) => chon(url({ xem: x.ma }), x.ten, x.ma === xem))}</div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <ChonDieuHuong nhan="Kỳ báo cáo" chon={url({ id: null })} ds={LOAI.map((l) => ({ href: url({ loai: l, id: null }), ten: TEN_LOAI_KY[l] }))} />
+          {loai === "TUAN" && id && (
+            <ChonDieuHuong nhan="Tuần" chon={url({})} ds={tuan.map((t) => ({ href: url({ id: t.id }), ten: `${t.ten} (${ngayVN(t.tuNgay)} – ${ngayVN(t.denNgay)})` }))} />
+          )}
+          {loai === "DOT" && id && <ChonDieuHuong nhan="Đợt thi đua" chon={url({})} ds={dot.map((d) => ({ href: url({ id: d.id }), ten: d.ten }))} />}
+          <ChonDieuHuong nhan="Loại báo cáo" chon={url({})} ds={XEM.map((x) => ({ href: url({ xem: x.ma }), ten: x.ten }))} />
+        </div>
+        {loai === "DOT" && !dot.length && <p className="text-sm text-slate-500">Chưa có đợt thi đua.</p>}
         {bc && !bc.chuaGui && (
           <div className="flex flex-wrap gap-2">
             <NutIn />
