@@ -130,7 +130,11 @@ export async function luuNhanXetChung(
 ) {
   const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
   kiemTra(ID, tuanId);
-  const v = typeof noiDung === "string" ? { noiDung } : noiDung;
+  let v = typeof noiDung === "string" ? { noiDung } : noiDung;
+  if (v.chuThich !== undefined) {
+    const { dongBoChuThich } = await import("@/lib/services/bao-cao-tu-dien");
+    v = { ...v, ...dongBoChuThich({ noiDung: v.noiDung, uuDiem: v.uuDiem ?? "", hanChe: v.hanChe ?? "", chuThich: v.chuThich }) };
+  }
   const DAI = z.string().trim().max(5000, "Nhận xét quá dài.");
   const nd = kiemTra(DAI, v.noiDung);
   const uu = kiemTra(DAI, v.uuDiem ?? "") || null;

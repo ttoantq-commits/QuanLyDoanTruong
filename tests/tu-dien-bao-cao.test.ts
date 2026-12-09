@@ -40,3 +40,12 @@ describe("Tự điền báo cáo tuần", () => {
     expect(lan2.nhanXetChung).toBe(lan1.nhanXetChung);
   });
 });
+
+describe("Đồng bộ chú thích", () => {
+  it("xóa hết chú thích thì bỏ hết dấu; xóa một dòng thì bỏ dấu đó và đánh số lại", async () => {
+    const { dongBoChuThich } = await import("@/lib/services/bao-cao-tu-dien");
+    const v = { noiDung: "Có 03 điểm 10¹.", uuDiem: "- 02 việc tốt²", hanChe: "- 01 đi muộn³", chuThich: "¹ A\n² B\n³ C" };
+    expect(dongBoChuThich({ ...v, chuThich: "" })).toEqual({ noiDung: "Có 03 điểm 10.", uuDiem: "- 02 việc tốt", hanChe: "- 01 đi muộn", chuThich: "" });
+    expect(dongBoChuThich({ ...v, chuThich: "¹ A\n³ C" })).toEqual({ noiDung: "Có 03 điểm 10¹.", uuDiem: "- 02 việc tốt", hanChe: "- 01 đi muộn²", chuThich: "¹ A\n² C" });
+  });
+});

@@ -104,3 +104,24 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
     chuThich: chuThich.join("\n"),
   };
 }
+
+const MU_RE = /[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g;
+const tuMu = (s: string) => Number(s.split("").map((c) => MU.indexOf(c)).join(""));
+
+/**
+ * Đồng bộ dấu chú thích với ô Chú thích: dòng chú thích nào bị xóa thì bỏ dấu ¹²… tương ứng trong nội dung,
+ * rồi đánh số lại liên tục (1, 2, 3…) theo thứ tự xuất hiện trong ô Chú thích.
+ */
+export function dongBoChuThich(v: { noiDung: string; uuDiem: string; hanChe: string; chuThich: string }) {
+  const dong = v.chuThich.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const doi = new Map<number, number>();
+  const ctMoi = dong.map((d) => {
+    const m = d.match(/^([⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s*/);
+    if (!m) return d;
+    const cu = tuMu(m[1]);
+    if (!doi.has(cu)) doi.set(cu, doi.size + 1);
+    return `${soMu(doi.get(cu)!)} ${d.slice(m[0].length)}`;
+  });
+  const sua = (s: string) => s.replace(MU_RE, (x) => (doi.has(tuMu(x)) ? soMu(doi.get(tuMu(x))!) : ""));
+  return { noiDung: sua(v.noiDung), uuDiem: sua(v.uuDiem), hanChe: sua(v.hanChe), chuThich: ctMoi.join("\n") };
+}
