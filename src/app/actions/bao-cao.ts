@@ -19,7 +19,14 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 }
 
 export const hdLuuNhanXetChung = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => { await bc.luuNhanXetChung(p, s(f, "tuanId"), s(f, "noiDung"), ip); return "Đã lưu nhận xét chung."; });
+  chay(async (p, ip) => {
+    await bc.luuNhanXetChung(p, s(f, "tuanId"), { noiDung: s(f, "noiDung"), uuDiem: s(f, "uuDiem"), hanChe: s(f, "hanChe") }, ip);
+    return "Đã lưu nhận xét.";
+  });
+export const hdLuuKeHoach = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => { await bc.luuKeHoach(p, s(f, "tuanId"), s(f, "noiDung"), ip); return "Đã lưu kế hoạch tuần."; });
+export const hdGopYKeHoach = async (_: KetQua, f: FormData) =>
+  chay(async (p) => { await bc.gopYKeHoach(p, s(f, "tuanId"), s(f, "noiDung")); return "Đã gửi góp ý."; });
 export const hdGuiPhanHoi = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => { await bc.guiPhanHoi(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), noiDung: s(f, "noiDung") }, ip); return "Đã gửi phản hồi tới Đoàn trường."; });
 export const hdTraLoiPhanHoi = async (_: KetQua, f: FormData) =>

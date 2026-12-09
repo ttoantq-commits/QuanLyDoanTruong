@@ -48,6 +48,8 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         <div className="flex flex-wrap gap-2">
           <a className="nut-phu" href={`/api/bao-cao-tuan?tuan=${chon.id}`}>Tải Excel</a>
           <NutIn />
+          <Link className="nut-phu" href={`/ke-hoach?tuan=${chon.id}`}>Kế hoạch tuần</Link>
+          <Link className="nut-phu" href="/xep-hang">Xếp hạng đợt, kỳ, năm</Link>
         </div>
       </div>
 
@@ -58,12 +60,20 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         {bc.laQuanTri ? (
           <FormHanhDong action={hdLuuNhanXetChung} className="space-y-3 print:hidden">
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
-            <textarea name="noiDung" rows={4} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXetChung}
+            <textarea name="noiDung" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXetChung}
               placeholder="Tình hình chung của tuần: nền nếp, học tập, các lớp tiêu biểu, lớp cần nhắc nhở…" />
-            <NutGui className="nut-phu">Lưu nhận xét chung</NutGui>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className="nhan text-green-700">Ưu điểm</label><textarea name="uuDiem" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.uuDiem} /></div>
+              <div><label className="nhan text-red-700">Hạn chế</label><textarea name="hanChe" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.hanChe} /></div>
+            </div>
+            <NutGui className="nut-phu">Lưu nhận xét</NutGui>
           </FormHanhDong>
         ) : null}
-        <p className={`whitespace-pre-line text-sm ${bc.laQuanTri ? "hidden print:block" : ""}`}>{bc.nhanXetChung || "Chưa có nhận xét chung."}</p>
+        <div className={`space-y-2 text-sm ${bc.laQuanTri ? "hidden print:block" : ""}`}>
+          <p className="whitespace-pre-line">{bc.nhanXetChung || "Chưa có nhận xét chung."}</p>
+          {bc.uuDiem && <p className="whitespace-pre-line"><b className="text-green-700">Ưu điểm:</b> {bc.uuDiem}</p>}
+          {bc.hanChe && <p className="whitespace-pre-line"><b className="text-red-700">Hạn chế:</b> {bc.hanChe}</p>}
+        </div>
       </section>
 
       <section className="the p-0">
@@ -135,7 +145,6 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         </section>
       ))}
       {!bc.laQuanTri && !bc.lopGvcn.length && <p className="text-sm text-slate-500">Chi tiết từng lớp chỉ hiện cho quản trị và GVCN của lớp.</p>}
-      <p className="text-xs text-slate-400 print:hidden"><Link href="/tin-nhan" className="text-doan">Tin nhắn cờ đỏ</Link></p>
     </div>
   );
 }

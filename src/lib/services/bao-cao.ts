@@ -27,7 +27,7 @@ export type PhanHoi = {
 };
 export type BaoCaoTuan = {
   tuan: { id: string; ten: string; tuNgay: string; denNgay: string; trangThai: string };
-  nhanXetChung: string; dong: DongBaoCao[]; laQuanTri: boolean; lopGvcn: string[];
+  nhanXetChung: string; uuDiem: string; hanChe: string; dong: DongBaoCao[]; laQuanTri: boolean; lopGvcn: string[];
 };
 
 function namHoc(p: PhienTruong) {
@@ -51,7 +51,7 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
   return giaoDich(nguCanh(p), async (c) => {
     const t = (await c.query(`SELECT id, ten, tu_ngay, den_ngay, trang_thai FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`, [tuanId, nh.id])).rows[0];
     if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
-    const nx = (await c.query(`SELECT noi_dung FROM nhan_xet_tuan WHERE tuan_id = $1`, [tuanId])).rows[0];
+    const nx = (await c.query(`SELECT noi_dung, uu_diem, han_che FROM nhan_xet_tuan WHERE tuan_id = $1`, [tuanId])).rows[0];
     const lop = (await c.query(
       `SELECT l.id, l.ten, d.tinh_trang, d.diem::text, d.uu_diem, d.han_che, d.ly_do_khong_cham
          FROM lop l LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.tuan_id = $2 AND d.huy_luc IS NULL
@@ -95,24 +95,63 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
     });
     return {
       tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay, trangThai: t.trang_thai },
-      nhanXetChung: nx?.noi_dung ?? "", dong, laQuanTri: coVaiTro(p, ...QUAN_TRI_BAO_CAO), lopGvcn,
+      nhanXetChung: nx?.noi_dung ?? "", uuDiem: nx?.uu_diem ?? "", hanChe: nx?.han_che ?? "", dong, laQuanTri: coVaiTro(p, ...QUAN_TRI_BAO_CAO), lopGvcn,
     };
   });
 }
 
-export async function luuNhanXetChung(p: PhienTruong, tuanId: string, noiDung: string, ip?: string | null) {
+export async function luuNhanXetChung(
+  p: PhienTruong, tuanId: string, noiDung: string | { noiDung: string; uuDiem?: string; hanChe?: string }, ip?: string | null,
+) {
   const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
   kiemTra(ID, tuanId);
-  const nd = kiemTra(z.string().trim().max(5000, "Nhận xét quá dài."), noiDung);
+  const v = typeof noiDung === "string" ? { noiDung } : noiDung;
+  const DAI = z.string().trim().max(5000, "Nhận xét quá dài.");
+  const nd = kiemTra(DAI, v.noiDung);
+  const uu = kiemTra(DAI, v.uuDiem ?? "") || null;
+  const han = kiemTra(DAI, v.hanChe ?? "") || null;
   const nh = namHoc(p);
   await giaoDich(nguCanh(p), async (c) => {
     const t = (await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rows[0];
     if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
     await c.query(
-      `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id) VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, uu_diem, han_che, nguoi_sua_id) VALUES ($1,$2,$3,$4,$5,$6,$7)
+       ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, uu_diem = EXCLUDED.uu_diem, han_che = EXCLUDED.han_che,
+         nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now()`,
+      [p.truong.id, nh.id, tuanId, nd, uu, han, p.nguoiDung.id]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nhan_xet_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd, uuDiem: uu, hanChe: han } });
+  });
+}
+
+// ---------- Kế hoạch tuần ----------
+/** Bí thư Đoàn trường (tài khoản Đoàn trường), Phụ trách, Quản trị trường nhập kế hoạch tuần. */
+export const SUA_KE_HOACH: VaiTro[] = ["DOAN_TRUONG", "PHU_TRACH", "QUAN_TRI_TRUONG"];
+
+export async function luuKeHoach(p: PhienTruong, tuanId: string, noiDung: string, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...SUA_KE_HOACH);
+  kiemTra(ID, tuanId);
+  const nd = kiemTra(z.string().trim().max(10000, "Kế hoạch quá dài."), noiDung);
+  const nh = namHoc(p);
+  await giaoDich(nguCanh(p), async (c) => {
+    if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    await c.query(
+      `INSERT INTO ke_hoach_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id) VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now()`,
       [p.truong.id, nh.id, tuanId, nd, p.nguoiDung.id]);
-    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nhan_xet_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd } });
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "ke_hoach_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd } });
+  });
+}
+
+/** Mọi tài khoản trong trường (GVCN, BGH, UV BCH, cờ đỏ…) góp ý kế hoạch tuần. */
+export async function gopYKeHoach(p: PhienTruong, tuanId: string, noiDung: string) {
+  if (p.nguoiDung.phaiDoiMk) throw new KhongCoQuyen("Bạn cần đổi mật khẩu trước khi sử dụng.");
+  kiemTra(ID, tuanId);
+  const nd = kiemTra(z.string().trim().min(1, "Vui lòng nhập nội dung.").max(2000, "Góp ý quá dài."), noiDung);
+  const nh = namHoc(p);
+  await giaoDich(nguCanh(p), async (c) => {
+    if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    await c.query(`INSERT INTO gop_y_ke_hoach (truong_id, nam_hoc_id, tuan_id, nguoi_gui_id, noi_dung) VALUES ($1,$2,$3,$4,$5)`,
+      [p.truong.id, nh.id, tuanId, p.nguoiDung.id, nd]);
   });
 }
 
@@ -188,4 +227,25 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
   ws2.columns = [10, 28, 14, 40, 8, 8].map((w) => ({ width: w }));
   const buf = Buffer.from(await wb.xlsx.writeBuffer());
   return { ten: `bao-cao-${bc.tuan.ten.toLowerCase().replace(/\s+/g, "-")}.xlsx`, buf };
+}
+
+/** Kế hoạch tuần + góp ý: mọi tài khoản trong trường đều xem được. */
+export async function docKeHoach(p: PhienTruong, tuanId: string) {
+  kiemTra(ID, tuanId);
+  const nh = namHoc(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const t = (await c.query(`SELECT id, ten, tu_ngay, den_ngay FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`, [tuanId, nh.id])).rows[0];
+    if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    const kh = (await c.query(
+      `SELECT k.noi_dung, n.ho_ten, k.sua_luc FROM ke_hoach_tuan k JOIN nguoi_dung n ON n.id = k.nguoi_sua_id WHERE k.tuan_id = $1`, [tuanId])).rows[0];
+    const gy = (await c.query(
+      `SELECT g.id, n.ho_ten, g.noi_dung, g.gui_luc FROM gop_y_ke_hoach g JOIN nguoi_dung n ON n.id = g.nguoi_gui_id WHERE g.tuan_id = $1 ORDER BY g.id`, [tuanId])).rows;
+    return {
+      tuan: { id: String(t.id), ten: t.ten as string, tuNgay: t.tu_ngay as string, denNgay: t.den_ngay as string },
+      noiDung: (kh?.noi_dung ?? "") as string, nguoiSua: (kh?.ho_ten ?? null) as string | null,
+      suaLuc: kh ? new Date(kh.sua_luc).toISOString() : null,
+      gopY: gy.map((x) => ({ id: String(x.id), nguoiGui: x.ho_ten as string, noiDung: x.noi_dung as string, guiLuc: new Date(x.gui_luc).toISOString() })),
+      suaDuoc: coVaiTro(p, ...SUA_KE_HOACH),
+    };
+  });
 }

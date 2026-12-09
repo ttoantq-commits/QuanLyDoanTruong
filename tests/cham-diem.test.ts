@@ -263,3 +263,33 @@ describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
     expect((await tn.docNhom(ptB)).length).toBe(0);
   });
 });
+
+describe("Kế hoạch tuần, xếp hạng đợt/kỳ/năm", () => {
+  it("Đoàn trường nhập kế hoạch; mọi người góp ý; cờ đỏ không sửa được", async () => {
+    const bc = await import("@/lib/services/bao-cao");
+    await bc.luuKeHoach(ptA, tuanA2, "Thứ 2: chào cờ");
+    await expect(bc.luuKeHoach(cd1, tuanA2, "x")).rejects.toThrow(/quyền/);
+    await bc.gopYKeHoach(cd1, tuanA2, "Thêm hoạt động lao động");
+    const kh = await bc.docKeHoach(bghA, tuanA2);
+    expect(kh.noiDung).toBe("Thứ 2: chào cờ");
+    expect(kh.gopY.map((g) => g.noiDung)).toEqual(["Thêm hoạt động lao động"]);
+    await bc.luuNhanXetChung(ptA, tuanA, { noiDung: "Chung", uuDiem: "Tốt", hanChe: "Muộn" });
+    expect((await bc.baoCaoTuan(ptA, tuanA))).toMatchObject({ uuDiem: "Tốt", hanChe: "Muộn" });
+  });
+  it("xếp hạng năm = trung bình các tuần có điểm, dense rank", async () => {
+    const xh = await import("@/lib/services/xep-hang");
+    const a = await admin();
+    const t = (await nh.danhSachTuan(ptA))[1].id;
+    await a.query(`UPDATE tuan SET trang_thai = 'MO' WHERE id = $1`, [tuanA]);
+    await a.end();
+    await cd.luuDiem(ptA, { tuanId: t, lopId: lopA[2].id, tinhTrang: "CO_DIEM", diem: "10" });
+    const tuan = await xh.xepHangTheo(ptA, "TUAN", t);
+    expect(tuan.dong.find((d) => d.lopId === lopA[2].id)?.hang).toBe(1);
+    const nam = await xh.xepHangTheo(ptA, "NAM");
+    const l2 = nam.dong.find((d) => d.lopId === lopA[2].id)!;
+    expect(l2.soTuan).toBe(2);
+    expect(l2.diem).toBe("9.00");
+    const hk2 = await xh.xepHangTheo(ptA, "HK2");
+    expect(hk2.dong.every((d) => d.hang === null)).toBe(true);
+  });
+});
