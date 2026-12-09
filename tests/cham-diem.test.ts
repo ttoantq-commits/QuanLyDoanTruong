@@ -359,17 +359,17 @@ describe("Chuông thông báo", () => {
 });
 
 describe("Báo cáo cờ đỏ", () => {
-  it("cờ đỏ gửi báo cáo lớp mình chấm; GVCN lớp đó chỉ xem được sau khi gửi; cờ đỏ khác không gửi được", async () => {
+  it("cờ đỏ chấm xong là GVCN lớp đó xem được ngay; Hoàn thành chỉ cờ đỏ lớp chấm bấm được", async () => {
     const b = await import("@/lib/services/bao-cao-co-do");
     const ds = await b.baoCaoCoDo(cd1, tuanA2);
     expect(ds.ds).toHaveLength(1);
     const lop = ds.ds[0].lopId;
-    await cd.luuDiem(cd1, { tuanId: tuanA2, lopId: lop, tinhTrang: "CO_DIEM", diem: "9", uuDiem: "Sạch đẹp" });
     const { matKhauTam } = await taoTaiKhoan(A.phien, { tenDangNhap: "gvcnA", hoTen: "GVCN A", vaiTro: ["GVCN"], lopId: lop });
     const p1 = await dangNhapLai(A.ma, "gvcnA", matKhauTam);
     await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
     const gv = (await dangNhapLai(A.ma, "gvcnA", "MatKhau12345")).phien;
-    expect((await b.baoCaoCoDo(gv, tuanA2)).ds).toHaveLength(0);
+    await cd.luuDiem(cd1, { tuanId: tuanA2, lopId: lop, tinhTrang: "CO_DIEM", diem: "9", uuDiem: "Sạch đẹp" });
+    expect((await b.baoCaoCoDo(gv, tuanA2)).ds).toHaveLength(1); // có điểm → GVCN xem được, chưa cần bấm
     await expect(b.guiBaoCaoCoDo(cd2, { tuanId: tuanA2, lopId: lop, gui: true })).rejects.toThrow();
     await b.guiBaoCaoCoDo(cd1, { tuanId: tuanA2, lopId: lop, gui: true });
     const x = (await b.baoCaoCoDo(gv, tuanA2)).ds;

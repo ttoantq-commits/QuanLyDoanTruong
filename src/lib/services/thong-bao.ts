@@ -82,7 +82,7 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
            JOIN nguoi_dung n ON n.id = b.nguoi_gui_id JOIN lop l ON l.id = b.lop_id JOIN tuan t ON t.id = b.tuan_id
           WHERE b.gui_luc > ${tu} AND b.nguoi_gui_id <> $1 ${qt || coVaiTro(p, "BGH") ? "" : "AND b.lop_id = ANY($2::bigint[])"}
           ORDER BY b.gui_luc DESC LIMIT ${TOI_DA}`, qt || coVaiTro(p, "BGH") ? [toi] : [toi, lopGvcn])).rows,
-      (r) => ({ loai: "Báo cáo cờ đỏ", noiDung: `${r.ho_ten} đã gửi báo cáo lớp ${r.lop} (${r.tuan})`, href: `/bao-cao-co-do?tuan=${r.tuan_id}&lop=${r.lop_id}` }));
+      (r) => ({ loai: "Báo cáo cờ đỏ", noiDung: `${r.ho_ten} đã hoàn thành báo cáo lớp ${r.lop} (${r.tuan})`, href: `/bao-cao-co-do?tuan=${r.tuan_id}&lop=${r.lop_id}` }));
     }
     // Báo cáo được gửi cho giáo viên
     if (gv) {
