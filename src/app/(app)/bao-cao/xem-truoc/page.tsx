@@ -57,7 +57,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
       </div>
 
       <article className="ban-in mx-auto max-w-[210mm] space-y-4 bg-white p-[12mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[18mm] font-van-ban print:max-w-none print:p-0 print:shadow-none print:ring-0">
-        <div className="flex justify-between gap-4 text-center text-[11pt]">
+        <div className="flex justify-between gap-4 text-center text-[13pt]">
           <div>
             <div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div>
             <div>***</div>
@@ -68,7 +68,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
           </div>
         </div>
         <div className="text-center">
-          <h1 className="text-[15pt] font-bold uppercase">Báo cáo kết quả thi đua {bc.tuan.ten}</h1>
+          <h1 className="text-[13pt] font-bold uppercase">Báo cáo kết quả thi đua {bc.tuan.ten}</h1>
           <div className="italic">(Từ ngày {ngayVN(bc.tuan.tuNgay)} đến ngày {ngayVN(bc.tuan.denNgay)} · Năm học {p.namHoc.ten})</div>
         </div>
 
@@ -81,7 +81,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
 
         <section>
           <h2 className="font-bold">II. KẾT QUẢ XẾP HẠNG</h2>
-          <table className="mt-1 w-full border-collapse text-[12pt] [&_td]:border [&_td]:border-black [&_td]:px-2 [&_td]:py-0.5 [&_th]:border [&_th]:border-black [&_th]:px-2 [&_th]:py-0.5">
+          <table className="mt-1 w-full border-collapse text-[13pt] [&_td]:border [&_td]:border-black [&_td]:px-2 [&_td]:py-0.5 [&_th]:border [&_th]:border-black [&_th]:px-2 [&_th]:py-0.5">
             <thead><tr><th className="w-16">Hạng</th><th>Lớp</th><th className="w-24">Điểm</th><th>Ghi chú</th></tr></thead>
             <tbody>
               {xepHang.map((d) => <tr key={d.lopId}><td className="text-center font-bold">{d.hang}</td><td className="text-center">{d.tenLop}</td><td className="text-center">{diemVN(d.diem)}</td><td></td></tr>)}

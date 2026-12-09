@@ -48,7 +48,7 @@ main:has(details.xem-gop-y[open]) .an-khi-gop-y { display: none; }
 }
 @media print { .khung-app { padding-left: 0 !important; } }
 /* Bảng trong văn bản in */
-.bang-in { width: 100%; border-collapse: collapse; font-size: 12pt; }
+.bang-in { width: 100%; border-collapse: collapse; font-size: 13pt; }
 .bang-in th, .bang-in td { border: 1px solid #000; padding: 2px 6px; vertical-align: top; }
 .bang-in th { font-weight: 700; text-align: center; }
 /* Menu trái đang mở trên màn hình rộng: tên trường / năm học đã ở đầu menu, ẩn ở thanh trên */

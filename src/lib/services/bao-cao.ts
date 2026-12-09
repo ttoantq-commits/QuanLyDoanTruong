@@ -272,7 +272,7 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
   }
   ws2.columns = [10, 28, 14, 40, 8, 8].map((w) => ({ width: w }));
   // Font Times New Roman cho toàn bộ file, giữ đậm / cỡ chữ đã đặt
-  for (const sh of [ws, ws2]) sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (o) => { o.font = { ...(o.font ?? {}), name: "Times New Roman", size: o.font?.size ?? 12 }; }));
+  for (const sh of [ws, ws2]) sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (o) => { o.font = { ...(o.font ?? {}), name: "Times New Roman", size: 13 }; }));
   const buf = Buffer.from(await wb.xlsx.writeBuffer());
   return { ten: `bao-cao-${bc.tuan.ten.toLowerCase().replace(/\s+/g, "-")}.xlsx`, buf };
 }

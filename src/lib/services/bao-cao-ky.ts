@@ -142,7 +142,7 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
     ds.forEach((x, i) => { w.addRow([i + 1, x.hoTen, x.tenLop, x.soLan, x.tongDiem, x.chiTiet]).alignment = { wrapText: true, vertical: "top" }; });
     w.columns = [6, 28, 9, 8, 10, 60].map((x) => ({ width: x }));
   }
-  wb.eachSheet((sh) => sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (o) => { o.font = { ...(o.font ?? {}), name: "Times New Roman", size: o.font?.size ?? 12 }; })));
+  wb.eachSheet((sh) => sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (o) => { o.font = { ...(o.font ?? {}), name: "Times New Roman", size: 13 }; })));
   const buf = Buffer.from(await wb.xlsx.writeBuffer());
   const slug = bc.tieuDe.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-");
   return { ten: `bao-cao-${slug}.xlsx`, buf };

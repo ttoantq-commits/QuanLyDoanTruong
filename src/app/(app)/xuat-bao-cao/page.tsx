@@ -97,7 +97,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
 
       {bc && !bc.chuaGui && (
         <article className="font-van-ban mx-auto max-w-[210mm] space-y-4 bg-white p-[10mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[16mm] print:max-w-none print:p-0 print:shadow-none print:ring-0">
-          <div className="flex justify-between gap-4 text-center text-[11pt]">
+          <div className="flex justify-between gap-4 text-center text-[13pt]">
             <div><div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div><div>***</div></div>
             <div>
               <div className="font-bold underline underline-offset-4">ĐOÀN TNCS HỒ CHÍ MINH</div>
@@ -105,7 +105,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             </div>
           </div>
           <div className="text-center">
-            <h2 className="text-[15pt] font-bold uppercase">{tieuDeVb}</h2>
+            <h2 className="text-[13pt] font-bold uppercase">{tieuDeVb}</h2>
             <div className="font-bold uppercase">{bc.tieuDe}</div>
             <div className="italic">({loai !== "NAM" && `Năm học ${p.namHoc.ten} · `}{bc.soTuan} tuần{!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH") && xem !== "tong-hop" ? " · lớp chủ nhiệm" : ""})</div>
           </div>
@@ -129,7 +129,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
                   ))}
                 </tbody>
               </table>
-              {loai !== "TUAN" && <p className="mt-1 text-[11pt] italic">Điểm TB = trung bình các tuần lớp có điểm, làm tròn 2 chữ số; bằng điểm thì cùng hạng.</p>}
+              {loai !== "TUAN" && <p className="mt-1 text-[13pt] italic">Điểm TB = trung bình các tuần lớp có điểm, làm tròn 2 chữ số; bằng điểm thì cùng hạng.</p>}
             </div>
           )}
           {xem === "vi-pham" && <BangHocSinh ds={bc.viPham} am />}
