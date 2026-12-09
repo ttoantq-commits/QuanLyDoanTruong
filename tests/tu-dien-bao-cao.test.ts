@@ -25,9 +25,11 @@ describe("Tự điền báo cáo tuần", () => {
     const k = tuDienBaoCao(bc());
     expect(k.nhanXetChung).toMatch(/2\/3 lớp/);
     expect(k.nhanXetChung).toMatch(/Dẫn đầu là lớp 10A1 \(98,5 điểm\)/);
-    expect(k.uuDiem).toMatch(/03 điểm 10¹/);
-    expect(k.hanChe).toMatch(/01 đi học muộn²/);
-    expect(k.uuDiem).toMatch(/- Lớp 10A1: 03 điểm 10¹\./);
+    expect(k.nhanXetChung).toMatch(/Nổi bật: 03 điểm 10¹\./);
+    expect(k.nhanXetChung).toMatch(/Vi phạm chủ yếu: 01 đi học muộn²\./);
+    expect(k.uuDiem).toMatch(/- Lớp 10A1 \(98,5 điểm, hạng 1\):\n  \+ Học tập: 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
+    expect(k.hanChe).toMatch(/- Lớp 10A2 \(90 điểm, hạng 2\):\n  \+ Nền nếp: 01 đi học muộn \(Trần Cường\)\./);
+    expect(k.uuDiem).not.toMatch(/Lớp sạch đẹp/);
     expect(k.chuThich).toBe("¹ Điểm 10: Nguyễn Văn An – 10A1 (02 lần); Lê Thị Bình – 10A1.\n² Đi học muộn: Trần Cường – 10A2.");
     expect(k.hanChe).toMatch(/chưa có điểm: 11A1/);
   });

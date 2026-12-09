@@ -66,29 +66,42 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
     tong(viPham) + tong(hocKem) ? `${hai(tong(viPham) + tong(hocKem))} lượt vi phạm nền nếp, học tập` : "",
   ].filter(Boolean);
   if (tt.length) nx.push(`Toàn trường có ${tt.join(" và ")}.`);
+  if (hocTot.length + viecTot.length) nx.push(`Nổi bật: ${cum([...hocTot, ...viecTot].sort((a, b) => b.soLan - a.soLan), 5)}.`);
+  if (viPham.length + hocKem.length) nx.push(`Vi phạm chủ yếu: ${cum([...viPham, ...hocKem].sort((a, b) => b.soLan - a.soLan), 5)}.`);
+
   if (coDiem.length) {
     nx.push(`Dẫn đầu là lớp ${tenHang(theoHang(1))}${hangMax > 1 ? `; xếp cuối là lớp ${tenHang(theoHang(hangMax))}` : ""}.`);
   }
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
   if (chuaCham.length) nx.push(`Chưa có điểm: ${chuaCham.join(", ")}.`);
 
-  // ---- Ưu điểm / Hạn chế: chỉ ưu điểm, hạn chế của từng lớp (từ ghi nhận), không chép nhận xét của cờ đỏ
+  // ---- Ưu điểm / Hạn chế: chi tiết từng lớp, tách Nền nếp / Học tập, ghi rõ nội dung, số lượt, học sinh (từ ghi nhận của cờ đỏ)
+  const tenHs = (x: MucThongKe) => (x.hoTen === "(Cả lớp)" ? "tập thể lớp" : x.hoTen);
+  const chiTiet = (ds: MucThongKe[]) => {
+    const m = new Map<string, { n: number; hs: Map<string, number> }>();
+    for (const x of ds) {
+      const g = m.get(x.noiDung.trim()) ?? { n: 0, hs: new Map() };
+      g.n += x.soLan; g.hs.set(tenHs(x), (g.hs.get(tenHs(x)) ?? 0) + x.soLan); m.set(x.noiDung.trim(), g);
+    }
+    return [...m].sort((a, b) => b[1].n - a[1].n)
+      .map(([nd, g]) => `${hai(g.n)} ${thuong(nd)} (${[...g.hs].map(([t, n]) => (n > 1 ? `${t} – ${hai(n)} lần` : t)).join(", ")})`).join("; ");
+  };
+  const tieuDeLop = (d: BaoCaoTuan["dong"][number]) => `- Lớp ${d.tenLop}${d.tinhTrang === "CO_DIEM" && d.diem !== null ? ` (${diemVN(d.diem)} điểm, hạng ${d.hang})` : ""}:`;
   const uu: string[] = [];
   if (coDiem.length) {
     const top = [1, 2, 3].map((h) => [h, theoHang(h)] as const).filter(([, ds]) => ds.length);
     uu.push(`- Lớp tiêu biểu: ${top.map(([h, ds]) => `hạng ${h}: ${tenHang(ds)}`).join("; ")}.`);
   }
   const han: string[] = [];
+  const khongViPham: string[] = [];
   for (const d of bc.dong) {
-    const muc = (k: keyof DongTK) => d.thongKe[k].map((x) => ({ ...x, lop: d.tenLop }));
-    const tot = gomTheoNoiDung([...muc("hocTapTot"), ...muc("viecTot")]);
-    const xau = gomTheoNoiDung([...muc("viPham"), ...muc("hocTapKem")]);
-    const uuL = tot.length ? [cum(tot)] : [];
-    const hanL = xau.length ? [cum(xau)] : [];
-    if (!uuL.length && d.tinhTrang === "CO_DIEM" && !xau.length) uuL.push("không có vi phạm");
-    if (uuL.length) uu.push(`- Lớp ${d.tenLop}: ${uuL.join("; ")}.`);
-    if (hanL.length) han.push(`- Lớp ${d.tenLop}: ${hanL.join("; ")}.`);
+    const nnTot = chiTiet(d.thongKe.viecTot), htTot = chiTiet(d.thongKe.hocTapTot);
+    const nnXau = chiTiet(d.thongKe.viPham), htXau = chiTiet(d.thongKe.hocTapKem);
+    if (nnTot || htTot) uu.push([tieuDeLop(d), nnTot && `  + Nền nếp, việc tốt: ${nnTot}.`, htTot && `  + Học tập: ${htTot}.`].filter(Boolean).join("\n"));
+    else if (d.tinhTrang === "CO_DIEM" && !nnXau && !htXau) khongViPham.push(d.tenLop);
+    if (nnXau || htXau) han.push([tieuDeLop(d), nnXau && `  + Nền nếp: ${nnXau}.`, htXau && `  + Học tập: ${htXau}.`].filter(Boolean).join("\n"));
   }
+  if (khongViPham.length) uu.push(`- Lớp thực hiện tốt nền nếp, không có vi phạm: ${khongViPham.join(", ")}.`);
   if (hangMax > 3) han.push(`- Lớp cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
   if (chuaCham.length) han.push(`- Còn ${hai(chuaCham.length)} lớp chưa có điểm: ${chuaCham.join(", ")}.`);
 
