@@ -4,6 +4,8 @@ import type { BieuTuong } from "@/lib/menu";
 const DUONG: Record<BieuTuong | "them" | "thoat", string> = {
   lich: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   lop: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  "bao-cao": "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8M9 9h3",
+  chat: "M4 4h16v12H8l-4 4z",
   "giao-vien": "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6M16 4l3 3",
   doan: "M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3 1.2-6.5L2.5 8.9 9.1 8z",
   "hoc-sinh": "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6",

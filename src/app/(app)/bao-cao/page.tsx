@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
+import { coVaiTro } from "@/lib/services/phan-quyen";
+import { baoCaoTuan, type MucThongKe } from "@/lib/services/bao-cao";
+import { danhSachTuan } from "@/lib/services/nam-hoc";
+import { tuanMacDinh } from "@/lib/services/cham-diem";
+import { ChonTuan } from "@/components/chon-tuan";
+import { FormHanhDong } from "@/components/form-hanh-dong";
+import { NutGui } from "@/components/nut-gui";
+import { NutIn } from "@/components/nut-in";
+import { hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi } from "@/app/actions/bao-cao";
+import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
+
+export const metadata: Metadata = { title: "Báo cáo tuần" };
+
+const TRANG_THAI: Record<string, string> = { MOI: "Chờ trả lời", DANG_XU_LY: "Đang xử lý", DA_XU_LY: "Đã trả lời", KHONG_CHAP_NHAN: "Không chấp nhận" };
+
+function KhoiThongKe({ tieuDe, ds, mau }: { tieuDe: string; ds: MucThongKe[]; mau: string }) {
+  if (!ds.length) return null;
+  return (
+    <div>
+      <div className={`text-xs font-semibold ${mau}`}>{tieuDe} ({ds.reduce((a, x) => a + x.soLan, 0)})</div>
+      <ul className="ml-4 list-disc text-sm">
+        {ds.map((x, i) => <li key={i}><b>{x.hoTen}</b>: {x.noiDung}{x.soLan > 1 ? ` ×${x.soLan}` : ""} <span className="text-slate-400">({x.diem > 0 ? "+" : ""}{diemVN(String(x.diem))})</span></li>)}
+      </ul>
+    </div>
+  );
+}
+
+export default async function TrangBaoCao({ searchParams }: { searchParams: Promise<{ tuan?: string }> }) {
+  const p = await batBuocDangNhap();
+  if (!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN")) return <p className="the text-sm">Bạn không có quyền xem báo cáo.</p>;
+  if (!p.namHoc) return <p className="the text-sm">Chưa có năm học hiện tại.</p>;
+  const ds = await danhSachTuan(p);
+  if (!ds.length) return <p className="the text-sm">Chưa có tuần nào.</p>;
+  const { tuan } = await searchParams;
+  const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
+  const bc = await baoCaoTuan(p, chon.id);
+  const coDiem = bc.dong.filter((d) => d.tinhTrang === "CO_DIEM").length;
+  const xepHang = [...bc.dong].filter((d) => d.hang !== null).sort((a, b) => a.hang! - b.hang!);
+  const chiTiet = bc.dong.filter((d) => d.xemChiTiet);
+  return (
+    <div className="space-y-4">
+      <div className="the space-y-3 print:hidden">
+        <h1 className="text-lg font-bold">Báo cáo tuần</h1>
+        <ChonTuan ds={ds} chon={chon.id} />
+        <div className="flex flex-wrap gap-2">
+          <a className="nut-phu" href={`/api/bao-cao-tuan?tuan=${chon.id}`}>Tải Excel</a>
+          <NutIn />
+        </div>
+      </div>
+
+      <section className="the space-y-2">
+        <h2 className="text-lg font-bold">Báo cáo thi đua {bc.tuan.ten} ({ngayVN(bc.tuan.tuNgay)} – {ngayVN(bc.tuan.denNgay)})</h2>
+        <p className="text-sm text-slate-500">{p.truong.ten} · Đã chấm {coDiem}/{bc.dong.length} lớp{bc.tuan.trangThai === "DA_CHOT" ? " · Đã chốt" : ""}</p>
+        <h3 className="pt-2 font-semibold">Nhận xét chung</h3>
+        {bc.laQuanTri ? (
+          <FormHanhDong action={hdLuuNhanXetChung} className="space-y-3 print:hidden">
+            <input type="hidden" name="tuanId" value={bc.tuan.id} />
+            <textarea name="noiDung" rows={4} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXetChung}
+              placeholder="Tình hình chung của tuần: nền nếp, học tập, các lớp tiêu biểu, lớp cần nhắc nhở…" />
+            <NutGui className="nut-phu">Lưu nhận xét chung</NutGui>
+          </FormHanhDong>
+        ) : null}
+        <p className={`whitespace-pre-line text-sm ${bc.laQuanTri ? "hidden print:block" : ""}`}>{bc.nhanXetChung || "Chưa có nhận xét chung."}</p>
+      </section>
+
+      <section className="the p-0">
+        <div className="px-4 pt-3 font-bold">Xếp hạng</div>
+        <div className="overflow-x-auto">
+          <table className="bang">
+            <thead><tr><th>Hạng</th><th>Lớp</th><th className="text-right">Điểm</th></tr></thead>
+            <tbody>
+              {xepHang.map((d) => <tr key={d.lopId}><td className="font-bold">{d.hang}</td><td>{d.tenLop}</td><td className="text-right font-semibold">{diemVN(d.diem)}</td></tr>)}
+              {bc.dong.filter((d) => d.hang === null).map((d) => (
+                <tr key={d.lopId} className="text-slate-400"><td>—</td><td>{d.tenLop}</td><td className="text-right">{d.tinhTrang === "KHONG_CHAM" ? "Không chấm" : "Chưa nhập"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {chiTiet.map((d) => (
+        <section key={d.lopId} className="the space-y-3 break-inside-avoid">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-base font-bold">Lớp {d.tenLop}</h3>
+            <span className="text-sm">{d.tinhTrang === "CO_DIEM" ? <>Điểm <b>{diemVN(d.diem)}</b> · Hạng <b>{d.hang}</b></> : d.tinhTrang === "KHONG_CHAM" ? `Không chấm: ${d.lyDoKhongCham}` : "Chưa nhập điểm"}</span>
+          </div>
+          {(d.uuDiem || d.hanChe) && (
+            <div className="grid gap-2 text-sm sm:grid-cols-2">
+              {d.uuDiem && <div><b className="text-green-700">Ưu điểm:</b> <span className="whitespace-pre-line">{d.uuDiem}</span></div>}
+              {d.hanChe && <div><b className="text-red-700">Hạn chế:</b> <span className="whitespace-pre-line">{d.hanChe}</span></div>}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <KhoiThongKe tieuDe="Việc tốt" ds={d.thongKe.viecTot} mau="text-green-700" />
+            <KhoiThongKe tieuDe="Vi phạm nền nếp" ds={d.thongKe.viPham} mau="text-red-700" />
+            <KhoiThongKe tieuDe="Học tập: điểm cao, thành tích" ds={d.thongKe.hocTapTot} mau="text-green-700" />
+            <KhoiThongKe tieuDe="Học tập: điểm kém" ds={d.thongKe.hocTapKem} mau="text-red-700" />
+          </div>
+          {!d.thongKe.viecTot.length && !d.thongKe.viPham.length && !d.thongKe.hocTapTot.length && !d.thongKe.hocTapKem.length && (
+            <p className="text-sm text-slate-400">Không có ghi nhận nào trong tuần.</p>
+          )}
+
+          <div className="space-y-2 border-t border-slate-100 pt-2 print:hidden">
+            <div className="text-sm font-semibold">Phản hồi ({d.phanHoi.length})</div>
+            {d.phanHoi.map((ph) => (
+              <div key={ph.id} className="rounded-lg bg-slate-50 p-2 text-sm">
+                <div><b>{ph.nguoiGui}</b> <span className="text-xs text-slate-500">{gioVN(ph.guiLuc)} · {TRANG_THAI[ph.trangThai]}</span></div>
+                <p className="whitespace-pre-line">{ph.noiDung}</p>
+                {ph.traLoi && <p className="mt-1 whitespace-pre-line border-l-2 border-doan pl-2"><b>{ph.nguoiTraLoi}:</b> {ph.traLoi}</p>}
+                {bc.laQuanTri && !ph.traLoi && (
+                  <FormHanhDong action={hdTraLoiPhanHoi} className="mt-2 space-y-2">
+                    <input type="hidden" name="id" value={ph.id} />
+                    <textarea name="traLoi" rows={2} className="o-nhap" required maxLength={2000} placeholder="Trả lời GVCN" />
+                    <div className="flex flex-wrap gap-2">
+                      <select name="trangThai" className="o-nhap w-auto" defaultValue="DA_XU_LY">
+                        <option value="DA_XU_LY">Đã xử lý</option><option value="KHONG_CHAP_NHAN">Không chấp nhận</option>
+                      </select>
+                      <NutGui className="nut-phu">Gửi trả lời</NutGui>
+                    </div>
+                  </FormHanhDong>
+                )}
+              </div>
+            ))}
+            {bc.lopGvcn.includes(d.lopId) && (
+              <FormHanhDong action={hdGuiPhanHoi} xoaSauKhiXong className="space-y-2">
+                <input type="hidden" name="tuanId" value={bc.tuan.id} /><input type="hidden" name="lopId" value={d.lopId} />
+                <textarea name="noiDung" rows={2} className="o-nhap" required maxLength={2000} placeholder="Ý kiến của GVCN về kết quả tuần của lớp (gửi Đoàn trường)" />
+                <NutGui className="nut-phu">Gửi phản hồi</NutGui>
+              </FormHanhDong>
+            )}
+          </div>
+        </section>
+      ))}
+      {!bc.laQuanTri && !bc.lopGvcn.length && <p className="text-sm text-slate-500">Chi tiết từng lớp chỉ hiện cho quản trị và GVCN của lớp.</p>}
+      <p className="text-xs text-slate-400 print:hidden"><Link href="/tin-nhan" className="text-doan">Tin nhắn cờ đỏ</Link></p>
+    </div>
+  );
+}

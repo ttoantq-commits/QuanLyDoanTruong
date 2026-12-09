@@ -1,0 +1,33 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { thongDiepLoi } from "@/lib/loi";
+import type { KetQua } from "@/lib/ket-qua";
+import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
+import * as bc from "@/lib/services/bao-cao";
+import * as tn from "@/lib/services/tin-nhan";
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? "");
+async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: string | null) => Promise<string>): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  try {
+    const thongBao = await fn(p, await layIp());
+    revalidatePath("/", "layout");
+    return { thongBao, lan: Date.now() };
+  } catch (e) {
+    return { loi: thongDiepLoi(e), lan: Date.now() };
+  }
+}
+
+export const hdLuuNhanXetChung = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => { await bc.luuNhanXetChung(p, s(f, "tuanId"), s(f, "noiDung"), ip); return "Đã lưu nhận xét chung."; });
+export const hdGuiPhanHoi = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => { await bc.guiPhanHoi(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), noiDung: s(f, "noiDung") }, ip); return "Đã gửi phản hồi tới Đoàn trường."; });
+export const hdTraLoiPhanHoi = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => { await bc.traLoiPhanHoi(p, s(f, "id"), { traLoi: s(f, "traLoi"), trangThai: s(f, "trangThai") }, ip); return "Đã trả lời."; });
+export const hdGuiTinNhan = async (_: KetQua, f: FormData) =>
+  chay(async (p) => {
+    const coDoId = s(f, "coDoId");
+    if (coDoId) await tn.guiRieng(p, coDoId, s(f, "noiDung"));
+    else await tn.guiNhom(p, s(f, "noiDung"));
+    return "Đã gửi.";
+  });

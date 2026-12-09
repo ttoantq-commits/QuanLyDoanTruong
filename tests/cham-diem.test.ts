@@ -222,3 +222,44 @@ describe("Ghi nhận nhiều học sinh", () => {
     expect(Number(sau)).toBeCloseTo(Number(truoc) + 2 * Number(tc.diem));
   });
 });
+
+describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
+  it("xếp hạng dense rank", async () => {
+    const { xepHang } = await import("@/lib/services/bao-cao");
+    expect(xepHang([9, 10, null, 9, 8])).toEqual([2, 1, null, 2, 3]);
+  });
+  it("báo cáo thống kê theo học sinh; GVCN chỉ thấy chi tiết lớp mình và gửi phản hồi; ĐT trả lời", async () => {
+    const bc = await import("@/lib/services/bao-cao");
+    const { matKhauTam } = await taoTaiKhoan(B.phien, { tenDangNhap: "gvcnB", hoTen: "GVCN B", vaiTro: ["GVCN"], lopId: lopB[0].id });
+    const p1 = await dangNhapLai(B.ma, "gvcnB", matKhauTam);
+    await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
+    const gv = (await dangNhapLai(B.ma, "gvcnB", "MatKhau12345")).phien;
+    await bc.luuNhanXetChung(dtB, tuanB, "Tuần này nền nếp tốt.");
+    const r = await bc.baoCaoTuan(gv, tuanB);
+    expect(r.nhanXetChung).toBe("Tuần này nền nếp tốt.");
+    const l0 = r.dong.find((d) => d.lopId === lopB[0].id)!;
+    expect(l0.xemChiTiet).toBe(true);
+    expect(l0.thongKe.viPham.length).toBeGreaterThan(0);
+    expect(r.dong.find((d) => d.lopId === lopB[1].id)!.xemChiTiet).toBe(false);
+    await expect(bc.guiPhanHoi(gv, { tuanId: tuanB, lopId: lopB[1].id, noiDung: "x" })).rejects.toThrow(/GVCN/);
+    const id = await bc.guiPhanHoi(gv, { tuanId: tuanB, lopId: lopB[0].id, noiDung: "Em An đã có giấy phép." });
+    await bc.traLoiPhanHoi(dtB, id, { traLoi: "Đã xem, sẽ điều chỉnh.", trangThai: "DA_XU_LY" });
+    const r2 = await bc.baoCaoTuan(gv, tuanB);
+    expect(r2.dong.find((d) => d.lopId === lopB[0].id)!.phanHoi[0]).toMatchObject({ trangThai: "DA_XU_LY", traLoi: "Đã xem, sẽ điều chỉnh." });
+    const x = await bc.xuatExcelBaoCao(dtB, tuanB);
+    expect(x.buf.length).toBeGreaterThan(1000);
+  });
+  it("tin nhắn: nhóm chung; cờ đỏ chỉ đọc hội thoại riêng của mình", async () => {
+    const tn = await import("@/lib/services/tin-nhan");
+    await tn.guiNhom(cd1, "Chào cả nhóm");
+    await tn.guiNhom(ptA, "Chào các em");
+    expect((await tn.docNhom(cd2)).map((m) => m.noiDung)).toEqual(["Chào cả nhóm", "Chào các em"]);
+    await tn.guiRieng(cd1, cd1.nguoiDung.id, "Thầy ơi em hỏi");
+    await tn.guiRieng(ptA, cd1.nguoiDung.id, "Thầy nghe");
+    expect((await tn.docRieng(cd1, cd1.nguoiDung.id)).length).toBe(2);
+    await expect(tn.docRieng(cd2, cd1.nguoiDung.id)).rejects.toThrow(/riêng của mình/);
+    expect((await tn.dsHoiThoai(ptA))[0].cuoi).toBe("Thầy nghe");
+    await expect(tn.docNhom(bghA)).rejects.toThrow(/cờ đỏ/);
+    expect((await tn.docNhom(ptB)).length).toBe(0);
+  });
+});

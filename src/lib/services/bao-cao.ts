@@ -1,0 +1,191 @@
+// Báo cáo tuần: nhận xét chung, bảng điểm + xếp hạng (dense rank), nhận xét từng lớp, thống kê học sinh từ ghi nhận;
+// phản hồi của GVCN và trả lời của Đoàn trường.
+import ExcelJS from "exceljs";
+import { z } from "zod";
+import { giaoDich } from "@/lib/db";
+import { KhongCoQuyen, LoiNghiepVu } from "@/lib/loi";
+import { ghiLichSu } from "@/lib/services/nhat-ky";
+import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
+import { ID, kiemTra } from "@/lib/services/kiem-tra";
+import type { PhienTruong } from "@/lib/services/xac-thuc";
+import type { VaiTro } from "@/lib/vai-tro";
+import { ngayVN, soSanhHoTen } from "@/lib/dinh-dang";
+
+export const QUAN_TRI_BAO_CAO: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
+const XEM_BAO_CAO: VaiTro[] = [...QUAN_TRI_BAO_CAO, "BGH", "GVCN"];
+
+export type MucThongKe = { hoTen: string; noiDung: string; soLan: number; diem: number };
+export type DongBaoCao = {
+  lopId: string; tenLop: string; tinhTrang: "CO_DIEM" | "KHONG_CHAM" | null; diem: string | null; hang: number | null;
+  uuDiem: string | null; hanChe: string | null; lyDoKhongCham: string | null;
+  xemChiTiet: boolean;
+  thongKe: { viecTot: MucThongKe[]; viPham: MucThongKe[]; hocTapTot: MucThongKe[]; hocTapKem: MucThongKe[] };
+  phanHoi: PhanHoi[];
+};
+export type PhanHoi = {
+  id: string; lopId: string; noiDung: string; nguoiGui: string; guiLuc: string; trangThai: string; traLoi: string | null; nguoiTraLoi: string | null;
+};
+export type BaoCaoTuan = {
+  tuan: { id: string; ten: string; tuNgay: string; denNgay: string; trangThai: string };
+  nhanXetChung: string; dong: DongBaoCao[]; laQuanTri: boolean; lopGvcn: string[];
+};
+
+function namHoc(p: PhienTruong) {
+  if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
+  return p.namHoc;
+}
+const lopGvcnCua = (p: PhienTruong) => p.vaiTro.filter((v) => v.vaiTro === "GVCN" && v.lopId).map((v) => v.lopId!);
+
+/** Xếp hạng dense rank theo điểm (cao nhất hạng 1, bằng điểm cùng hạng). */
+export function xepHang(diem: (number | null)[]): (number | null)[] {
+  const ds = [...new Set(diem.filter((d): d is number => d !== null))].sort((a, b) => b - a);
+  return diem.map((d) => (d === null ? null : ds.indexOf(d) + 1));
+}
+
+export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCaoTuan> {
+  batBuocVaiTro(p, ...XEM_BAO_CAO);
+  kiemTra(ID, tuanId);
+  const nh = namHoc(p);
+  const laQuanTri = coVaiTro(p, ...QUAN_TRI_BAO_CAO, "BGH");
+  const lopGvcn = lopGvcnCua(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const t = (await c.query(`SELECT id, ten, tu_ngay, den_ngay, trang_thai FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`, [tuanId, nh.id])).rows[0];
+    if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    const nx = (await c.query(`SELECT noi_dung FROM nhan_xet_tuan WHERE tuan_id = $1`, [tuanId])).rows[0];
+    const lop = (await c.query(
+      `SELECT l.id, l.ten, d.tinh_trang, d.diem::text, d.uu_diem, d.han_che, d.ly_do_khong_cham
+         FROM lop l LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.tuan_id = $2 AND d.huy_luc IS NULL
+        WHERE l.nam_hoc_id = $1 AND l.dang_dung ORDER BY l.khoi NULLS LAST, length(l.ten), l.ten`, [nh.id, tuanId])).rows;
+    const gn = (await c.query(
+      `SELECT g.lop_id, coalesce(g.ten_hs_chup, '(Cả lớp)') AS ho_ten, g.ten_chup, g.diem_chup::float AS diem, tc.phan
+         FROM ghi_nhan g JOIN tieu_chi tc ON tc.id = g.tieu_chi_id
+        WHERE g.tuan_id = $1 AND g.huy_luc IS NULL`, [tuanId])).rows;
+    const ph = (await c.query(
+      `SELECT ph.id, ph.lop_id, ph.noi_dung, ng.ho_ten AS nguoi_gui, ph.gui_luc, ph.trang_thai, ph.tra_loi, nx.ho_ten AS nguoi_tra_loi
+         FROM phan_hoi ph JOIN nguoi_dung ng ON ng.id = ph.nguoi_gui_id LEFT JOIN nguoi_dung nx ON nx.id = ph.nguoi_xu_ly_id
+        WHERE ph.tuan_id = $1 ORDER BY ph.gui_luc`, [tuanId])).rows;
+    const hang = xepHang(lop.map((l) => (l.tinh_trang === "CO_DIEM" ? Number(l.diem) : null)));
+    const dong: DongBaoCao[] = lop.map((l, i) => {
+      const lopId = String(l.id);
+      const xem = laQuanTri || lopGvcn.includes(lopId);
+      const gom = (loc: (x: (typeof gn)[number]) => boolean): MucThongKe[] => {
+        const m = new Map<string, MucThongKe>();
+        for (const x of gn.filter((g) => String(g.lop_id) === lopId && loc(g))) {
+          const k = `${x.ho_ten}|${x.ten_chup}`;
+          const cu = m.get(k) ?? { hoTen: x.ho_ten, noiDung: x.ten_chup, soLan: 0, diem: 0 };
+          cu.soLan++; cu.diem = Math.round((cu.diem + x.diem) * 100) / 100;
+          m.set(k, cu);
+        }
+        return [...m.values()].sort((a, b) => soSanhHoTen(a.hoTen, b.hoTen) || a.noiDung.localeCompare(b.noiDung, "vi"));
+      };
+      return {
+        lopId, tenLop: l.ten, tinhTrang: l.tinh_trang, diem: l.diem, hang: hang[i],
+        uuDiem: l.uu_diem, hanChe: l.han_che, lyDoKhongCham: l.ly_do_khong_cham, xemChiTiet: xem,
+        thongKe: xem ? {
+          viecTot: gom((g) => g.phan === "NEN_NEP" && g.diem > 0),
+          viPham: gom((g) => g.phan === "NEN_NEP" && g.diem < 0),
+          hocTapTot: gom((g) => g.phan === "HOC_TAP" && g.diem > 0),
+          hocTapKem: gom((g) => g.phan === "HOC_TAP" && g.diem < 0),
+        } : { viecTot: [], viPham: [], hocTapTot: [], hocTapKem: [] },
+        phanHoi: xem ? ph.filter((x) => String(x.lop_id) === lopId).map((x) => ({
+          id: String(x.id), lopId, noiDung: x.noi_dung, nguoiGui: x.nguoi_gui, guiLuc: new Date(x.gui_luc).toISOString(),
+          trangThai: x.trang_thai, traLoi: x.tra_loi, nguoiTraLoi: x.nguoi_tra_loi,
+        })) : [],
+      };
+    });
+    return {
+      tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay, trangThai: t.trang_thai },
+      nhanXetChung: nx?.noi_dung ?? "", dong, laQuanTri: coVaiTro(p, ...QUAN_TRI_BAO_CAO), lopGvcn,
+    };
+  });
+}
+
+export async function luuNhanXetChung(p: PhienTruong, tuanId: string, noiDung: string, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
+  kiemTra(ID, tuanId);
+  const nd = kiemTra(z.string().trim().max(5000, "Nhận xét quá dài."), noiDung);
+  const nh = namHoc(p);
+  await giaoDich(nguCanh(p), async (c) => {
+    const t = (await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rows[0];
+    if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    await c.query(
+      `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now()`,
+      [p.truong.id, nh.id, tuanId, nd, p.nguoiDung.id]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nhan_xet_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd } });
+  });
+}
+
+const NOI_DUNG = z.string().trim().min(1, "Vui lòng nhập nội dung.").max(2000, "Nội dung quá dài.");
+
+/** GVCN gửi phản hồi về kết quả tuần của lớp mình. */
+export async function guiPhanHoi(p: PhienTruong, v: { tuanId: string; lopId: string; noiDung: string }, ip?: string | null) {
+  kiemTra(ID, v.tuanId); kiemTra(ID, v.lopId);
+  const noiDung = kiemTra(NOI_DUNG, v.noiDung);
+  const vt: VaiTro = lopGvcnCua(p).includes(v.lopId) ? batBuocVaiTro(p, "GVCN") : coVaiTro(p, "BGH") ? batBuocVaiTro(p, "BGH") : (() => { throw new KhongCoQuyen("Chỉ GVCN của lớp (hoặc Ban giám hiệu) được gửi phản hồi."); })();
+  const nh = namHoc(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = await c.query(
+      `INSERT INTO phan_hoi (truong_id, nam_hoc_id, tuan_id, lop_id, noi_dung, nguoi_gui_id, vai_tro_gui) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [p.truong.id, nh.id, v.tuanId, v.lopId, noiDung, p.nguoiDung.id, vt]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "phan_hoi", banGhiId: String(r.rows[0].id), hanhDong: "PHAN_HOI", moi: { lopId: v.lopId, noiDung } });
+    return String(r.rows[0].id);
+  });
+}
+
+/** Đoàn trường / Phụ trách trả lời phản hồi. */
+export async function traLoiPhanHoi(p: PhienTruong, id: string, v: { traLoi: string; trangThai: string }, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
+  kiemTra(ID, id);
+  const traLoi = kiemTra(NOI_DUNG, v.traLoi);
+  const trangThai = kiemTra(z.enum(["DA_XU_LY", "KHONG_CHAP_NHAN"]), v.trangThai);
+  await giaoDich(nguCanh(p), async (c) => {
+    const r = await c.query(
+      `UPDATE phan_hoi SET tra_loi = $2, trang_thai = $3, nguoi_xu_ly_id = $4, xu_ly_luc = now() WHERE id = $1 RETURNING id`,
+      [id, traLoi, trangThai, p.nguoiDung.id]);
+    if (!r.rowCount) throw new LoiNghiepVu("Không tìm thấy phản hồi.");
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "phan_hoi", banGhiId: id, hanhDong: "XU_LY_PHAN_HOI", moi: { traLoi, trangThai } });
+  });
+}
+
+/** Số phản hồi chưa trả lời (để hiện chấm đỏ cho quản trị). */
+export async function demPhanHoiMoi(p: PhienTruong): Promise<number> {
+  if (!coVaiTro(p, ...QUAN_TRI_BAO_CAO) || !p.namHoc) return 0;
+  return giaoDich(nguCanh(p), async (c) =>
+    (await c.query(`SELECT count(*)::int AS n FROM phan_hoi WHERE nam_hoc_id = $1 AND trang_thai IN ('MOI','DANG_XU_LY')`, [p.namHoc!.id])).rows[0].n);
+}
+
+/** Xuất báo cáo tuần ra Excel: trang tổng hợp + chi tiết học sinh. */
+export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{ ten: string; buf: Buffer }> {
+  const bc = await baoCaoTuan(p, tuanId);
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Tổng hợp");
+  ws.addRow([`BÁO CÁO THI ĐUA ${bc.tuan.ten.toUpperCase()} (${ngayVN(bc.tuan.tuNgay)} – ${ngayVN(bc.tuan.denNgay)})`]).font = { bold: true, size: 14 };
+  ws.addRow([p.truong.ten]);
+  ws.addRow([]);
+  ws.addRow(["Nhận xét chung:"]).font = { bold: true };
+  for (const d of (bc.nhanXetChung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
+  ws.addRow([]);
+  const tieuDe = ws.addRow(["Lớp", "Điểm", "Hạng", "Ưu điểm", "Hạn chế", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém"]);
+  tieuDe.font = { bold: true };
+  const tom = (ds: MucThongKe[]) => ds.map((x) => `${x.hoTen}: ${x.noiDung}${x.soLan > 1 ? ` ×${x.soLan}` : ""}`).join("\n");
+  for (const d of bc.dong) {
+    const r = ws.addRow([
+      d.tenLop, d.tinhTrang === "CO_DIEM" ? Number(d.diem) : d.tinhTrang === "KHONG_CHAM" ? `Không chấm: ${d.lyDoKhongCham ?? ""}` : "Chưa nhập",
+      d.hang ?? "", d.uuDiem ?? "", d.hanChe ?? "",
+      tom(d.thongKe.viecTot), tom(d.thongKe.viPham), tom(d.thongKe.hocTapTot), tom(d.thongKe.hocTapKem),
+    ]);
+    r.alignment = { wrapText: true, vertical: "top" };
+  }
+  ws.columns = [10, 9, 7, 30, 30, 35, 35, 30, 30].map((w) => ({ width: w }));
+  const ws2 = wb.addWorksheet("Chi tiết học sinh");
+  ws2.addRow(["Lớp", "Học sinh", "Loại", "Nội dung", "Số lần", "Điểm"]).font = { bold: true };
+  for (const d of bc.dong) {
+    for (const [loai, ds] of [["Việc tốt", d.thongKe.viecTot], ["Vi phạm", d.thongKe.viPham], ["Học tập tốt", d.thongKe.hocTapTot], ["Học tập kém", d.thongKe.hocTapKem]] as const) {
+      for (const x of ds) ws2.addRow([d.tenLop, x.hoTen, loai, x.noiDung, x.soLan, x.diem]);
+    }
+  }
+  ws2.columns = [10, 28, 14, 40, 8, 8].map((w) => ({ width: w }));
+  const buf = Buffer.from(await wb.xlsx.writeBuffer());
+  return { ten: `bao-cao-${bc.tuan.ten.toLowerCase().replace(/\s+/g, "-")}.xlsx`, buf };
+}
