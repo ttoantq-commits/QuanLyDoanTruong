@@ -1,0 +1,57 @@
+// Thông tin trường và tổ chức Đoàn của năm học hiện tại (Quản trị trường sửa; mọi người trong trường xem).
+import { z } from "zod";
+import { giaoDich } from "@/lib/db";
+import { LoiNghiepVu } from "@/lib/loi";
+import { ghiLichSu } from "@/lib/services/nhat-ky";
+import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
+import { kiemTra } from "@/lib/services/kiem-tra";
+import type { PhienTruong } from "@/lib/services/xac-thuc";
+
+export type ThongTinTruong = {
+  ma: string; tenTruong: string; email: string | null;
+  tenDonVi: string; capTren: string; diaDanh: string; biThu: string; hieuTruong: string;
+};
+
+const NGAN = z.string().trim().max(200, "Nội dung quá dài.");
+const THONG_TIN = z.object({
+  tenTruong: z.string().trim().min(1, "Vui lòng nhập tên trường.").max(200, "Tên trường quá dài."),
+  tenDonVi: z.string().trim().min(1, "Vui lòng nhập tên đơn vị Đoàn.").max(200, "Tên đơn vị quá dài."),
+  capTren: NGAN, diaDanh: z.string().trim().max(100, "Địa danh quá dài."), biThu: NGAN, hieuTruong: NGAN,
+});
+
+export async function layThongTinTruong(p: PhienTruong): Promise<ThongTinTruong> {
+  batBuocVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH");
+  return giaoDich(nguCanh(p), async (c) => {
+    const t = (await c.query(`SELECT ma, ten FROM truong WHERE id = $1`, [p.truong.id])).rows[0];
+    const e = (await c.query(`SELECT email FROM tai_khoan_chu WHERE truong_id = $1 ORDER BY id LIMIT 1`, [p.truong.id])).rows[0];
+    const tc = p.namHoc
+      ? (await c.query(`SELECT ten_don_vi, cap_tren, dia_danh, lanh_dao FROM to_chuc WHERE nam_hoc_id = $1`, [p.namHoc.id])).rows[0]
+      : undefined;
+    return {
+      ma: t.ma, tenTruong: t.ten, email: e?.email ?? null,
+      tenDonVi: tc?.ten_don_vi ?? "", capTren: tc?.cap_tren ?? "", diaDanh: tc?.dia_danh ?? "",
+      biThu: tc?.lanh_dao?.biThu ?? "", hieuTruong: tc?.lanh_dao?.hieuTruong ?? "",
+    };
+  });
+}
+
+export async function luuThongTinTruong(p: PhienTruong, v: z.input<typeof THONG_TIN>, ip?: string | null) {
+  const vt = batBuocVaiTro(p, "QUAN_TRI_TRUONG");
+  const d = kiemTra(THONG_TIN, v);
+  if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại. Phụ trách thi đua cần tạo năm học trước.");
+  const namHocId = p.namHoc.id;
+  await giaoDich(nguCanh(p), async (c) => {
+    const cuT = (await c.query(`SELECT ten FROM truong WHERE id = $1 FOR UPDATE`, [p.truong.id])).rows[0];
+    await c.query(`UPDATE truong SET ten = $2, sua_luc = now() WHERE id = $1`, [p.truong.id, d.tenTruong]);
+    const lanhDao = JSON.stringify({ biThu: d.biThu || null, hieuTruong: d.hieuTruong || null });
+    const cu = (await c.query(`SELECT ten_don_vi, cap_tren, dia_danh, lanh_dao FROM to_chuc WHERE nam_hoc_id = $1 FOR UPDATE`, [namHocId])).rows[0];
+    if (cu) {
+      await c.query(`UPDATE to_chuc SET ten_don_vi = $2, cap_tren = $3, dia_danh = $4, lanh_dao = $5 WHERE nam_hoc_id = $1`,
+        [namHocId, d.tenDonVi, d.capTren || null, d.diaDanh || null, lanhDao]);
+    } else {
+      await c.query(`INSERT INTO to_chuc (truong_id, nam_hoc_id, ten_don_vi, cap_tren, dia_danh, lanh_dao) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [p.truong.id, namHocId, d.tenDonVi, d.capTren || null, d.diaDanh || null, lanhDao]);
+    }
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "to_chuc", banGhiId: namHocId, hanhDong: cu ? "SUA" : "THEM", cu: { tenTruong: cuT.ten, ...cu }, moi: d });
+  });
+}

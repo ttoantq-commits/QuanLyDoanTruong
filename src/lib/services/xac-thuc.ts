@@ -25,7 +25,7 @@ export type PhienQtht = {
   qtht: { id: string; tenDangNhap: string; hoTen: string; phaiDoiMk: boolean };
 };
 
-type ThongTinMay = { ip?: string | null; thietBi?: string | null };
+export type ThongTinMay = { ip?: string | null; thietBi?: string | null };
 
 function bamToken(token: string): Buffer {
   return createHash("sha256").update(token).digest();
@@ -100,17 +100,25 @@ export async function dangNhapTruong(
     throw new LoiNghiepVu(LOI_DANG_NHAP);
   }
 
+  const token = await taoPhienTruong(String(truong.id), nd, v);
+  return { token, phaiDoiMk: nd.phai_doi_mk };
+}
+
+/** Tạo phiên đăng nhập cho một tài khoản trường đã xác thực (mật khẩu, Google hoặc vừa đăng ký). */
+export async function taoPhienTruong(
+  truongId: string, nd: { id: string; ho_ten: string; phien_ban: number }, may: ThongTinMay & { lyDo?: string },
+): Promise<string> {
   const token = taoToken();
-  await giaoDich({ ...nc, nguoiDungId: String(nd.id) }, async (c) => {
+  await giaoDich({ cheDo: "TRUONG", truongId, nguoiDungId: String(nd.id) }, async (c) => {
     await c.query(
       `INSERT INTO phien_dang_nhap (ma_bam_token, truong_id, nguoi_dung_id, phien_ban_tk, het_han_luc, ip, thiet_bi)
        VALUES ($1,$2,$3,$4, now() + make_interval(days => $5), $6, $7)`,
-      [bamToken(token), truong.id, nd.id, nd.phien_ban, CAU_HINH.phien.toiDaNgay, v.ip || null, v.thietBi?.slice(0, 300) ?? null],
+      [bamToken(token), truongId, nd.id, nd.phien_ban, CAU_HINH.phien.toiDaNgay, may.ip || null, may.thietBi?.slice(0, 300) ?? null],
     );
-    await ghiLichSu(c, { truongId: String(truong.id), nguoiDungId: String(nd.id), hoTen: nd.ho_ten, ip: v.ip },
-      { bang: "nguoi_dung", banGhiId: nd.id, hanhDong: "DANG_NHAP" });
+    await ghiLichSu(c, { truongId, nguoiDungId: String(nd.id), hoTen: nd.ho_ten, ip: may.ip },
+      { bang: "nguoi_dung", banGhiId: nd.id, hanhDong: "DANG_NHAP", lyDo: may.lyDo ?? null });
   });
-  return { token, phaiDoiMk: nd.phai_doi_mk };
+  return token;
 }
 
 /** Đăng nhập quản trị hệ thống (trang riêng, không có mã trường). */

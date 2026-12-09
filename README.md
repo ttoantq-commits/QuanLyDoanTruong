@@ -79,3 +79,11 @@ npm run typecheck && npm run lint
 - [ ] Module 3 – Phân công cờ đỏ và nhập điểm tuần
 - [ ] Module 4 – Chốt / mở chốt, xếp hạng tuần và đợt
 - [ ] Module 5 – Phản hồi GVCN/BGH, báo cáo, xuất Excel/PDF
+
+
+## Tự đăng ký trường (email hoặc Google)
+- Trang `/dang-ky`: người đăng ký nhập họ tên, email, mật khẩu, tên + mã trường, tổ chức Đoàn. Hệ thống tạo trường, tài khoản `quantri` (Quản trị trường + Phụ trách thi đua), năm học hiện tại và thông tin tổ chức.
+- Người đăng ký đăng nhập lại bằng email + mật khẩu (hoặc Google), hoặc bằng mã trường + `quantri`.
+- Đăng nhập Google chỉ bật khi có biến môi trường `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`
+  (Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web application;
+  Authorized redirect URI: `https://<tên-miền>/api/google/ve`).
