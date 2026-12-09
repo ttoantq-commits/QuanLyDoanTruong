@@ -41,8 +41,13 @@ export const hdTraLoiPhanHoi = async (_: KetQua, f: FormData) =>
 export const hdGuiTinNhan = async (_: KetQua, f: FormData) =>
   chay(async (p) => {
     const coDoId = s(f, "coDoId");
-    if (coDoId) await tn.guiRieng(p, coDoId, s(f, "noiDung"));
-    else await tn.guiNhom(p, s(f, "noiDung"));
+    const tep: tn.TepMoi[] = [];
+    for (const x of f.getAll("tep")) {
+      if (typeof x === "string" || !x.size) continue;
+      tep.push({ ten: x.name || "tep", loai: x.type || "application/octet-stream", duLieu: Buffer.from(await x.arrayBuffer()) });
+    }
+    if (coDoId) await tn.guiRieng(p, coDoId, s(f, "noiDung"), tep);
+    else await tn.guiNhom(p, s(f, "noiDung"), tep);
     return "Đã gửi.";
   });
 export const hdNhacCoDo = async (_: KetQua, f: FormData) =>

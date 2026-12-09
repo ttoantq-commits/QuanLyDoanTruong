@@ -8,7 +8,30 @@ import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 
 export const QUAN_TRI_CHAT: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
-export type TinNhan = { id: string; nguoiGuiId: string; nguoiGui: string; laQuanTri: boolean; noiDung: string; guiLuc: string };
+export type TepDinhKem = { id: string; ten: string; loai: string; kichThuoc: number };
+export type TinNhan = { id: string; nguoiGuiId: string; nguoiGui: string; laQuanTri: boolean; noiDung: string; guiLuc: string; tep: TepDinhKem[] };
+/** Tệp gửi kèm (đã đọc từ form). */
+export type TepMoi = { ten: string; loai: string; duLieu: Buffer };
+export const TEP_TOI_DA = 3 * 1024 * 1024;
+const LOAI_CHO_PHEP = /^(image\/(jpeg|png|webp|gif)|application\/pdf|application\/(msword|vnd\.openxmlformats-officedocument\..+|vnd\.ms-excel|vnd\.ms-powerpoint|zip|x-zip-compressed)|text\/plain)$/;
+
+function kiemTraTep(ds: TepMoi[]) {
+  if (ds.length > 5) throw new LoiNghiepVu("Mỗi tin nhắn gửi tối đa 5 tệp.");
+  for (const t of ds) {
+    if (!t.duLieu.length) throw new LoiNghiepVu(`Tệp "${t.ten}" rỗng.`);
+    if (t.duLieu.length > TEP_TOI_DA) throw new LoiNghiepVu(`Tệp "${t.ten}" quá lớn (tối đa 3 MB).`);
+    if (!LOAI_CHO_PHEP.test(t.loai)) throw new LoiNghiepVu(`Không gửi được loại tệp của "${t.ten}". Chỉ nhận ảnh, PDF, Word, Excel, PowerPoint, ZIP, TXT.`);
+  }
+}
+const noiDungHoacTep = (noiDung: string, tep: TepMoi[]) =>
+  !noiDung.trim() && tep.length ? `📎 ${tep.map((t) => t.ten).join(", ")}`.slice(0, 2000) : noiDung;
+
+async function luuTep(c: import("pg").PoolClient, truongId: string, tinNhanId: string, tep: TepMoi[]) {
+  for (const t of tep) {
+    await c.query(`INSERT INTO tep_tin_nhan (truong_id, tin_nhan_id, ten, loai, kich_thuoc, du_lieu) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [truongId, tinNhanId, t.ten.slice(0, 200), t.loai, t.duLieu.length, t.duLieu]);
+  }
+}
 export type HoiThoai = { coDoId: string; hoTen: string; tenDangNhap: string; cuoi: string | null; cuoiLuc: string | null };
 
 const NOI_DUNG = z.string().trim().min(1, "Chưa nhập nội dung.").max(2000, "Tin nhắn quá dài (tối đa 2000 ký tự).");
@@ -30,9 +53,13 @@ async function doc(p: PhienTruong, kenh: "NHOM_CO_DO" | "RIENG", chuDe: string |
          FROM tin_nhan t JOIN nguoi_dung n ON n.id = t.nguoi_gui_id
         WHERE t.kenh = $1 AND t.chu_de_id IS NOT DISTINCT FROM $2::bigint
         ORDER BY t.id DESC LIMIT 200`, [kenh, chuDe]);
+    const ids = r.rows.map((x) => String(x.id));
+    const tep = ids.length ? (await c.query(
+      `SELECT id, tin_nhan_id, ten, loai, kich_thuoc FROM tep_tin_nhan WHERE tin_nhan_id = ANY($1::bigint[]) ORDER BY id`, [ids])).rows : [];
     return r.rows.reverse().map((x) => ({
       id: String(x.id), nguoiGuiId: String(x.nguoi_gui_id), nguoiGui: x.ho_ten, laQuanTri: x.qt, noiDung: x.noi_dung,
       guiLuc: new Date(x.gui_luc).toISOString(),
+      tep: tep.filter((t) => String(t.tin_nhan_id) === String(x.id)).map((t) => ({ id: String(t.id), ten: t.ten, loai: t.loai, kichThuoc: t.kich_thuoc })),
     }));
   });
 }
@@ -42,11 +69,14 @@ export async function docNhom(p: PhienTruong) {
   return doc(p, "NHOM_CO_DO", null);
 }
 
-export async function guiNhom(p: PhienTruong, noiDung: string) {
+export async function guiNhom(p: PhienTruong, noiDung: string, tep: TepMoi[] = []) {
   quyen(p);
-  const nd = kiemTra(NOI_DUNG, noiDung);
-  await giaoDich(nguCanh(p), (c) =>
-    c.query(`INSERT INTO tin_nhan (truong_id, kenh, nguoi_gui_id, noi_dung) VALUES ($1,'NHOM_CO_DO',$2,$3)`, [p.truong.id, p.nguoiDung.id, nd]));
+  kiemTraTep(tep);
+  const nd = kiemTra(NOI_DUNG, noiDungHoacTep(noiDung, tep));
+  await giaoDich(nguCanh(p), async (c) => {
+    const r = await c.query(`INSERT INTO tin_nhan (truong_id, kenh, nguoi_gui_id, noi_dung) VALUES ($1,'NHOM_CO_DO',$2,$3) RETURNING id`, [p.truong.id, p.nguoiDung.id, nd]);
+    await luuTep(c, p.truong.id, String(r.rows[0].id), tep);
+  });
 }
 
 /** Cờ đỏ chỉ được vào hội thoại riêng của chính mình; quản trị vào được mọi hội thoại. */
@@ -61,15 +91,17 @@ export async function docRieng(p: PhienTruong, coDoId: string) {
   return doc(p, "RIENG", coDoId);
 }
 
-export async function guiRieng(p: PhienTruong, coDoId: string, noiDung: string) {
+export async function guiRieng(p: PhienTruong, coDoId: string, noiDung: string, tep: TepMoi[] = []) {
   chuDeDuocPhep(p, coDoId);
-  const nd = kiemTra(NOI_DUNG, noiDung);
+  kiemTraTep(tep);
+  const nd = kiemTra(NOI_DUNG, noiDungHoacTep(noiDung, tep));
   await giaoDich(nguCanh(p), async (c) => {
     const la = (await c.query(
       `SELECT 1 FROM vai_tro_nguoi_dung WHERE nguoi_dung_id = $1 AND vai_tro = 'CO_DO' AND thu_hoi_luc IS NULL`, [coDoId])).rowCount;
     if (!la) throw new LoiNghiepVu("Người này không phải cờ đỏ.");
-    await c.query(`INSERT INTO tin_nhan (truong_id, kenh, chu_de_id, nguoi_gui_id, noi_dung) VALUES ($1,'RIENG',$2,$3,$4)`,
+    const r = await c.query(`INSERT INTO tin_nhan (truong_id, kenh, chu_de_id, nguoi_gui_id, noi_dung) VALUES ($1,'RIENG',$2,$3,$4) RETURNING id`,
       [p.truong.id, coDoId, p.nguoiDung.id, nd]);
+    await luuTep(c, p.truong.id, String(r.rows[0].id), tep);
   });
 }
 
@@ -88,5 +120,18 @@ export async function dsHoiThoai(p: PhienTruong): Promise<HoiThoai[]> {
       coDoId: String(x.id), hoTen: x.ho_ten, tenDangNhap: x.ten_dang_nhap, cuoi: x.noi_dung,
       cuoiLuc: x.gui_luc ? new Date(x.gui_luc).toISOString() : null,
     }));
+  });
+}
+
+/** Đọc một tệp đính kèm, kiểm tra người xem có quyền vào hội thoại chứa nó. */
+export async function docTep(p: PhienTruong, id: string): Promise<{ ten: string; loai: string; duLieu: Buffer }> {
+  const { qt } = quyen(p);
+  kiemTra(ID, id);
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = (await c.query(
+      `SELECT f.ten, f.loai, f.du_lieu, t.kenh, t.chu_de_id FROM tep_tin_nhan f JOIN tin_nhan t ON t.id = f.tin_nhan_id WHERE f.id = $1`, [id])).rows[0];
+    if (!r) throw new LoiNghiepVu("Không tìm thấy tệp.");
+    if (r.kenh === "RIENG" && !qt && String(r.chu_de_id) !== p.nguoiDung.id) throw new KhongCoQuyen("Bạn không xem được tệp này.");
+    return { ten: r.ten, loai: r.loai, duLieu: r.du_lieu };
   });
 }

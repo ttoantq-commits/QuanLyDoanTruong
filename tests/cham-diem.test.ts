@@ -390,3 +390,22 @@ describe("Cá nhân", () => {
     await expect(suaHoTenCuaToi(cd1, " ")).rejects.toThrow();
   });
 });
+
+describe("Tệp đính kèm tin nhắn", () => {
+  it("gửi ảnh vào nhóm, đọc lại được; cờ đỏ khác không đọc được tệp chat riêng; chặn tệp lạ / quá lớn", async () => {
+    const tn = await import("@/lib/services/tin-nhan");
+    const png = Buffer.from("89504e470d0a1a0a", "hex");
+    await tn.guiNhom(cd1, "", [{ ten: "anh.png", loai: "image/png", duLieu: png }]);
+    const m = (await tn.docNhom(ptA)).at(-1)!;
+    expect(m.noiDung).toBe("📎 anh.png");
+    expect(m.tep[0]).toMatchObject({ ten: "anh.png", kichThuoc: png.length });
+    expect((await tn.docTep(cd2, m.tep[0].id)).duLieu.equals(png)).toBe(true);
+    await tn.guiRieng(cd1, cd1.nguoiDung.id, "Biên bản", [{ ten: "bb.pdf", loai: "application/pdf", duLieu: Buffer.from("%PDF-1.4") }]);
+    const r = (await tn.docRieng(cd1, cd1.nguoiDung.id)).at(-1)!;
+    await expect(tn.docTep(cd2, r.tep[0].id)).rejects.toThrow(/không xem được/);
+    expect((await tn.docTep(ptA, r.tep[0].id)).ten).toBe("bb.pdf");
+    await expect(tn.guiNhom(cd1, "x", [{ ten: "a.exe", loai: "application/x-msdownload", duLieu: Buffer.from("MZ") }])).rejects.toThrow(/loại tệp/);
+    await expect(tn.guiNhom(cd1, "x", [{ ten: "to.pdf", loai: "application/pdf", duLieu: Buffer.alloc(3 * 1024 * 1024 + 1) }])).rejects.toThrow(/quá lớn/);
+    await expect(tn.guiNhom(cd1, "  ")).rejects.toThrow(/nội dung/);
+  });
+});
