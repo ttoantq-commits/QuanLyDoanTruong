@@ -26,6 +26,7 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
   const bc = await baoCaoCoDo(p, tuan.id);
   const chon = bc.ds.find((x) => x.lopId === sp.lop) ?? bc.ds[0];
   const ky = await thongTinKyBaoCao(p);
+  const nay = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
   const laCoDoThuan = coVaiTro(p, "CO_DO") && !coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH");
   const url = (t: string, l?: string) => `/bao-cao-co-do?tuan=${t}${l ? `&lop=${l}` : ""}`;
   const tot = chon?.ghiNhan.filter((g) => g.diem > 0) ?? [];
@@ -98,13 +99,16 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
             </div>
           ))}
           {!chon.ghiNhan.length && <p className="italic">Không có ghi nhận nào trong tuần.</p>}
-          <div className="grid grid-cols-2 gap-6 pt-4 text-center break-inside-avoid">
-            <div />
-            <div>
-              <div className="italic">{ky.diaDanh ? `${ky.diaDanh}, ` : ""}ngày {ngayVN(bc.tuan.denNgay)}</div>
-              <div className="font-bold">CỜ ĐỎ LỚP {chon.tenLopCham}</div>
-              <div className="h-20" />
-              <div className="font-bold">{chon.nguoiGui ?? chon.nguoiCham[0] ?? ""}</div>
+          <div className="pt-4 break-inside-avoid">
+            <p className="text-right italic">{ky.diaDanh ? `${ky.diaDanh}, ngày` : "Ngày"} {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</p>
+            <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-8 text-center">
+              {(chon.nguoiCham.length ? chon.nguoiCham : [chon.nguoiGui ?? ""]).map((ten, i) => (
+                <div key={i}>
+                  <div className="font-bold">CỜ ĐỎ {i + 1} - LỚP {chon.tenLopCham}</div>
+                  <div className="h-20" />
+                  <div className="font-bold">{ten}</div>
+                </div>
+              ))}
             </div>
           </div>
         </article>
