@@ -71,29 +71,25 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
   if (chuaCham.length) nx.push(`Chưa có điểm: ${chuaCham.join(", ")}.`);
 
-  // ---- Ưu điểm
+  // ---- Ưu điểm / Hạn chế: nhận xét theo từng lớp (số liệu cờ đỏ + nhận xét cờ đỏ ghi cho lớp)
+  const motDong = (x: string | null) => (x ?? "").trim().replace(/\s*\n\s*/g, "; ").replace(/[.;]\s*$/, "");
   const uu: string[] = [];
   if (coDiem.length) {
     const top = [1, 2, 3].map((h) => [h, theoHang(h)] as const).filter(([, ds]) => ds.length);
-    uu.push(`- Các lớp tiêu biểu: ${top.map(([h, ds]) => `hạng ${h}: ${tenHang(ds)}`).join("; ")}.`);
+    uu.push(`- Lớp tiêu biểu: ${top.map(([h, ds]) => `hạng ${h}: ${tenHang(ds)}`).join("; ")}.`);
   }
-  if (hocTot.length) uu.push(`- Học tập: ${cum(hocTot)}.`);
-  if (viecTot.length) uu.push(`- Nền nếp, việc tốt: ${cum(viecTot)}.`);
-  const khongViPham = bc.dong.filter((d) => d.tinhTrang === "CO_DIEM" && !d.thongKe.viPham.length && !d.thongKe.hocTapKem.length).map((d) => d.tenLop);
-  if (khongViPham.length && coDiem.length) uu.push(`- Các lớp không có vi phạm: ${khongViPham.join(", ")}.`);
-  const uuLop = bc.dong.filter((d) => d.uuDiem?.trim()).map((d) => `${d.tenLop}: ${d.uuDiem!.trim().replace(/\s*\n\s*/g, "; ")}`);
-  if (uuLop.length) uu.push(`- Ghi nhận của cờ đỏ: ${uuLop.join(". ")}.`.replace(/\.\.$/, "."));
-
-  // ---- Hạn chế
   const han: string[] = [];
-  if (viPham.length) han.push(`- Nền nếp: ${cum(viPham)}.`);
-  if (hocKem.length) han.push(`- Học tập: ${cum(hocKem)}.`);
-  const soVp = bc.dong.map((d) => ({ lop: d.tenLop, n: [...d.thongKe.viPham, ...d.thongKe.hocTapKem].reduce((s, x) => s + x.soLan, 0) }))
-    .filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
-  if (soVp.length) han.push(`- Lớp có nhiều vi phạm: ${soVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
+  for (const d of bc.dong) {
+    const muc = (k: keyof DongTK) => d.thongKe[k].map((x) => ({ ...x, lop: d.tenLop }));
+    const tot = gomTheoNoiDung([...muc("hocTapTot"), ...muc("viecTot")]);
+    const xau = gomTheoNoiDung([...muc("viPham"), ...muc("hocTapKem")]);
+    const uuL = [tot.length ? cum(tot) : "", motDong(d.uuDiem)].filter(Boolean);
+    const hanL = [xau.length ? cum(xau) : "", motDong(d.hanChe)].filter(Boolean);
+    if (!uuL.length && d.tinhTrang === "CO_DIEM" && !xau.length) uuL.push("không có vi phạm");
+    if (uuL.length) uu.push(`- Lớp ${d.tenLop}: ${uuL.join("; ")}.`);
+    if (hanL.length) han.push(`- Lớp ${d.tenLop}: ${hanL.join("; ")}.`);
+  }
   if (hangMax > 3) han.push(`- Lớp cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
-  const hanLop = bc.dong.filter((d) => d.hanChe?.trim()).map((d) => `${d.tenLop}: ${d.hanChe!.trim().replace(/\s*\n\s*/g, "; ")}`);
-  if (hanLop.length) han.push(`- Ghi nhận của cờ đỏ: ${hanLop.join(". ")}.`.replace(/\.\.$/, "."));
   if (chuaCham.length) han.push(`- Còn ${hai(chuaCham.length)} lớp chưa có điểm: ${chuaCham.join(", ")}.`);
 
   // ---- Ghép dòng Đoàn tự nhập (giữ nguyên, đặt sau phần máy viết)
