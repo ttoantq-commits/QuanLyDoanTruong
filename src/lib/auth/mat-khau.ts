@@ -24,7 +24,8 @@ export async function soSanhGia(matKhau: string) {
 export function kiemTraMatKhauMoi(matKhau: string, tenDangNhap: string) {
   if (matKhau.length < 8) throw new LoiNghiepVu("Mật khẩu mới phải có ít nhất 8 ký tự.");
   if (matKhau.length > 200) throw new LoiNghiepVu("Mật khẩu quá dài.");
-  if (matKhau.toLowerCase() === tenDangNhap.toLowerCase())
+  const mk = matKhau.toLowerCase(), ten = tenDangNhap.toLowerCase();
+  if (mk === ten || mk === ten.slice(ten.indexOf(".") + 1))
     throw new LoiNghiepVu("Mật khẩu không được trùng tên đăng nhập.");
 }
 

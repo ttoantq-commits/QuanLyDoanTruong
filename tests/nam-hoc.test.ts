@@ -111,7 +111,7 @@ describe("Cờ đỏ, ngưỡng", () => {
     await nh.themCoDo(ptA, { lopId: lop[0].id, hoTen: "Nguyễn Văn A", nguoiDungId: cdA.nguoiDung.id });
     await expect(nh.themCoDo(ptA, { lopId: lop[0].id, hoTen: "B", nguoiDungId: dtA.nguoiDung.id })).rejects.toThrow(/không có vai trò Cờ đỏ/);
     await nh.themCoDo(ptA, { lopId: lop[1].id, hoTen: "Trần Thị B" });
-    expect((await nh.danhSachCoDo(ptA)).map((c) => [c.tenLop, c.hoTen, c.tenDangNhap])).toEqual([["10A1", "Nguyễn Văn A", "cdA"], ["10A2", "Trần Thị B", null]]);
+    expect((await nh.danhSachCoDo(ptA)).map((c) => [c.tenLop, c.hoTen, c.tenDangNhap])).toEqual([["10A1", "Nguyễn Văn A", `${ptA.truong.ma.toLowerCase()}.cdA`], ["10A2", "Trần Thị B", null]]);
   });
   it("ngưỡng: được để trống, nhận dấu phẩy, tối thiểu ≤ tối đa, tối đa 2 chữ số thập phân", async () => {
     await nh.luuNguong(ptA, { cheDoCham: "NHAP_TONG", toiThieu: "50,5", toiDa: "" });

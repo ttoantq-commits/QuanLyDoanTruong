@@ -112,7 +112,7 @@ describe("Cách ly trong CSDL (Row-Level Security)", () => {
 describe("Cách ly ở lớp ứng dụng", () => {
   it("QTT trường A chỉ thấy tài khoản trường A, dù trường B có tài khoản cùng tên", async () => {
     const ds = await danhSachTaiKhoan(A.phien);
-    expect(ds.find((x) => x.tenDangNhap === "cungten")?.hoTen).toBe("Người A");
+    expect(ds.find((x) => x.tenDangNhap.endsWith(".cungten"))?.hoTen).toBe("Người A");
     expect(ds.some((x) => x.hoTen === "Người B")).toBe(false);
   });
 
@@ -143,7 +143,7 @@ describe("Cách ly ở lớp ứng dụng", () => {
 
   it("QTHT xem danh sách QTT theo từng trường, không lẫn trường khác", async () => {
     const ds = await danhSachQtt(qtht.phien, A.truongId);
-    expect(ds.map((x) => x.tenDangNhap)).toEqual(["qtt"]);
+    expect(ds.map((x) => x.tenDangNhap)).toEqual([`${A.ma.toLowerCase()}.qtt`]);
     expect(ds[0].id).toBe(A.phien.nguoiDung.id);
   });
 

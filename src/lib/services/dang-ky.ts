@@ -40,7 +40,7 @@ export async function dangKyTruong(v: DangKy, may: ThongTinMay = {}): Promise<{ 
   const d = kiemTra(DANG_KY, v);
   if (!v.google) {
     if (!v.matKhau) throw new LoiNghiepVu("Vui lòng đặt mật khẩu.");
-    kiemTraMatKhauMoi(v.matKhau, TEN_QUAN_TRI);
+    kiemTraMatKhauMoi(v.matKhau, `${d.maTruong.toLowerCase()}.${TEN_QUAN_TRI}`);
   }
   const bam = await bamMatKhau(v.google ? randomBytes(24).toString("base64url") : v.matKhau!);
   const nh = namHocTheoNgay(homNayVN());
@@ -60,7 +60,7 @@ export async function dangKyTruong(v: DangKy, may: ThongTinMay = {}): Promise<{ 
     await c.query(`SELECT set_config('app.che_do','TRUONG',true), set_config('app.truong_id',$1,true)`, [truongId]);
     const nd = (await c.query(
       `INSERT INTO nguoi_dung (truong_id, ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk) VALUES ($1,$2,$3,$4,false) RETURNING id, ho_ten, phien_ban`,
-      [truongId, TEN_QUAN_TRI, d.hoTen, bam],
+      [truongId, `${d.maTruong.toLowerCase()}.${TEN_QUAN_TRI}`, d.hoTen, bam],
     )).rows[0];
     const ndId = String(nd.id);
     await c.query(`SELECT set_config('app.nguoi_dung_id',$1,true)`, [ndId]);

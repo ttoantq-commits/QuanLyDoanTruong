@@ -7,6 +7,7 @@ import { bamMatKhau, taoMatKhauTam } from "@/lib/auth/mat-khau";
 import { ghiLichSu, ghiNhatKyHeThong } from "@/lib/services/nhat-ky";
 import type { PhienQtht } from "@/lib/services/xac-thuc";
 import { TEN_DANG_NHAP, kiemTra } from "@/lib/services/kiem-tra";
+import { ganTienTo } from "@/lib/services/tai-khoan";
 
 const MA_TRUONG = z.string().trim().regex(/^[A-Za-z0-9_-]{2,30}$/, "Mã trường chỉ gồm chữ không dấu, số, gạch nối; 2–30 ký tự.");
 const TEN = z.string().trim().min(1, "Vui lòng nhập tên.").max(200, "Tên quá dài.");
@@ -59,9 +60,9 @@ export async function suaTruong(
 export type TaiKhoanQtt = { id: string; tenDangNhap: string; hoTen: string; kichHoat: boolean; phaiDoiMk: boolean };
 
 async function layTruongHoatDong(c: import("pg").PoolClient, truongId: string) {
-  const t = await c.query(`SELECT id, trang_thai FROM truong WHERE id = $1`, [truongId]);
+  const t = await c.query(`SELECT id, ma, trang_thai FROM truong WHERE id = $1`, [truongId]);
   if (!t.rows[0]) throw new LoiNghiepVu("Không tìm thấy trường.");
-  return t.rows[0] as { id: string; trang_thai: string };
+  return t.rows[0] as { id: string; ma: string; trang_thai: string };
 }
 
 export async function danhSachQtt(p: PhienQtht, truongId: string): Promise<TaiKhoanQtt[]> {
@@ -79,13 +80,14 @@ export async function danhSachQtt(p: PhienQtht, truongId: string): Promise<TaiKh
 
 /** Tạo tài khoản QTT cho một trường. Trả về mật khẩu tạm (chỉ hiển thị một lần). */
 export async function taoQtt(p: PhienQtht, truongId: string, v: { tenDangNhap: string; hoTen: string }, ip?: string | null) {
-  const tenDangNhap = kiemTra(TEN_DANG_NHAP, v.tenDangNhap);
+  const tenGoc = kiemTra(TEN_DANG_NHAP, v.tenDangNhap);
   const hoTen = kiemTra(TEN, v.hoTen);
   const matKhauTam = taoMatKhauTam();
   const bam = await bamMatKhau(matKhauTam);
   await giaoDich({ cheDo: "HE_THONG", qthtId: p.qtht.id, truongId }, async (c) => {
     const t = await layTruongHoatDong(c, truongId);
     if (t.trang_thai === "NGUNG_HOAT_DONG") throw new LoiNghiepVu("Trường đã ngừng hoạt động.");
+    const tenDangNhap = ganTienTo(t.ma, tenGoc);
     const r = await c.query(
       `INSERT INTO nguoi_dung (truong_id, ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk) VALUES ($1,$2,$3,$4,true) RETURNING id`,
       [truongId, tenDangNhap, hoTen, bam],

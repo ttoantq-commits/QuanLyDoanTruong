@@ -7,8 +7,10 @@ import { danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { hdNhacCoDo } from "@/app/actions/bao-cao";
-import { diemVN, gioVN, thuVN } from "@/lib/dinh-dang";
+import { hdHuyNhiemVu, hdNhacCoDo, hdXongNhiemVu } from "@/app/actions/bao-cao";
+import { laGiaoDuoc, nguoiNhanCoThe, nhiemVuCuaToi, nhiemVuDaGiao, TEN_DOI_TUONG } from "@/lib/services/nhiem-vu";
+import { FormGiaoNhiemVu } from "@/components/form-giao-nhiem-vu";
+import { diemVN, gioVN, homNayVN, ngayVN, thuVN } from "@/lib/dinh-dang";
 
 const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
   { ma: "CHUA_CHAM", ten: "chưa chấm", mau: "bg-red-100 text-red-800",
@@ -30,6 +32,13 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const dsTuan = (quanTri || coDo) && p.namHoc ? await danhSachTuan(p).catch(() => []) : [];
   const tuan = dsTuan.length ? tuanMacDinh(dsTuan) : undefined;
   const tienDo = tuan ? await tienDoCoDo(p, tuan.id).catch(() => []) : [];
+  const giaoDuoc = laGiaoDuoc(p);
+  const [nvCuaToi, nvDaGiao, nguoiNhan] = await Promise.all([
+    nhiemVuCuaToi(p).catch(() => []),
+    giaoDuoc ? nhiemVuDaGiao(p).catch(() => []) : [],
+    giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
+  ]);
+  const homNay = homNayVN();
   const xong = tienDo.filter((x) => x.daGuiBaoCao).length;
   const chuaLam = tienDo.filter((x) => !x.daNhapDiem && x.soGhiNhan === 0);
   return (
@@ -55,6 +64,62 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
             : p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? ` lớp ${v.tenLop}` : "")).join(", ")}
         </p>
       </section>
+
+      {nvCuaToi.length > 0 && (
+        <section id="nhiem-vu" className="the space-y-2 border-amber-300 p-0">
+          <h2 className="px-4 pt-3 font-bold">📌 Nhiệm vụ được giao ({nvCuaToi.filter((x) => !x.daXong).length} chưa xong)</h2>
+          <ul className="divide-y divide-slate-100">
+            {nvCuaToi.map((n) => (
+              <li key={n.id} className={`flex items-start gap-3 px-4 py-2 text-sm ${n.daXong ? "text-slate-400" : ""}`}>
+                <FormHanhDong action={hdXongNhiemVu} className="inline">
+                  <input type="hidden" name="id" value={n.id} /><input type="hidden" name="xong" value={n.daXong ? "0" : "1"} />
+                  <NutGui className={`mt-0.5 h-6 w-6 rounded border-2 p-0 text-xs ${n.daXong ? "border-green-500 bg-green-500 text-white" : "border-slate-400 bg-white"}`}>{n.daXong ? "✓" : ""}</NutGui>
+                </FormHanhDong>
+                <div className="min-w-0 flex-1">
+                  <p className={`whitespace-pre-line ${n.daXong ? "line-through" : ""}`}>{n.noiDung}</p>
+                  <p className="text-xs text-slate-500">
+                    {n.nguoiGiao} giao lúc {gioVN(n.giaoLuc)}{n.han ? <> · hạn <b className={!n.daXong && n.han < homNay ? "text-red-700" : ""}>{ngayVN(n.han)}</b></> : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {giaoDuoc && (
+        <section className="the space-y-3">
+          <details>
+            <summary className="cursor-pointer font-bold">Giao nhiệm vụ</summary>
+            <div className="mt-3"><FormGiaoNhiemVu nguoi={nguoiNhan} /></div>
+          </details>
+          {nvDaGiao.length > 0 && (
+            <ul className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
+              {nvDaGiao.map((n) => (
+                <li key={n.id} className="space-y-1 py-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 flex-1 whitespace-pre-line">{n.noiDung}</p>
+                    <span className={`huy-hieu shrink-0 ${n.soNguoi && n.soXong === n.soNguoi ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{n.soXong}/{n.soNguoi} xong</span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {n.doiTuong === "NGUOI" ? n.nguoiNhan : TEN_DOI_TUONG[n.doiTuong]} · {gioVN(n.giaoLuc)}{n.han ? ` · hạn ${ngayVN(n.han)}` : ""}
+                  </p>
+                  {n.chuaXong.length > 0 && <p className="text-xs text-slate-500">Chưa xong: {n.chuaXong.join(", ")}</p>}
+                  <FormHanhDong action={hdHuyNhiemVu} xacNhan="Hủy nhiệm vụ này?" className="inline">
+                    <input type="hidden" name="id" value={n.id} /><NutGui className="text-xs text-red-700 underline">Hủy</NutGui>
+                  </FormHanhDong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {quanTri && tuan && tienDo.length === 0 && (
+        <p className="the border-red-300 bg-red-50 text-sm text-red-800">
+          ⚠ {tuan.ten} chưa có phân công cờ đỏ (cần ít nhất 2 lớp đang hoạt động, tuần chưa chốt). <Link className="font-semibold underline" href={`/phan-cong?tuan=${tuan.id}`}>Mở trang Phân công</Link>
+        </p>
+      )}
 
       {tuan && tienDo.length > 0 && (
         <section className="the space-y-3 p-0">

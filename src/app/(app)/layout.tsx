@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { MENU } from "@/lib/menu";
 import { MenuTrai } from "@/components/menu-trai";
@@ -20,14 +21,14 @@ export default async function BoCucUngDung({ children }: { children: React.React
               </div>
             </div>
             <ChuongThongBao />
-            <div className="hidden shrink-0 text-right text-xs text-blue-100 sm:block">
+            <Link href="/tai-khoan-cua-toi" title="Thông tin cá nhân, đổi mật khẩu" className="hidden shrink-0 rounded-lg px-2 py-1 text-right text-xs text-blue-100 hover:bg-white/10 sm:block">
               <div className="font-semibold text-white">{p.nguoiDung.hoTen}</div>
-              <div>{p.truong.ma} · {p.nguoiDung.tenDangNhap}</div>
-            </div>
+              <div>{p.nguoiDung.tenDangNhap}</div>
+            </Link>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-5 print:max-w-none print:p-0">{children}</main>
+      <main className="noi-dung mx-auto max-w-5xl px-4 py-5 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

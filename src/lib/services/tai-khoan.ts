@@ -63,6 +63,12 @@ async function ganVaiTroTrongGd(
   return String(r.rows[0].id);
 }
 
+/** Tên đăng nhập luôn có dạng <mã trường>.<tên>: "c3mq" + "nguyenvanan" → "c3mq.nguyenvanan". */
+export function ganTienTo(maTruong: string, ten: string): string {
+  const tt = `${maTruong.toLowerCase()}.`;
+  return ten.toLowerCase().startsWith(tt) ? ten : `${tt}${ten}`.slice(0, 50);
+}
+
 /** Tạo tài khoản trong trường. Trả về mật khẩu tạm (hiển thị một lần; người dùng phải đổi khi đăng nhập lần đầu). */
 export async function taoTaiKhoan(
   p: PhienTruong,
@@ -70,7 +76,7 @@ export async function taoTaiKhoan(
   ip?: string | null,
 ) {
   const vtDung = batBuocVaiTro(p, "QUAN_TRI_TRUONG");
-  const tenDangNhap = kiemTra(TEN_DANG_NHAP, v.tenDangNhap);
+  const tenDangNhap = ganTienTo(p.truong.ma, kiemTra(TEN_DANG_NHAP, v.tenDangNhap));
   const hoTen = kiemTra(HO_TEN, v.hoTen);
   const dsVaiTro = kiemTra(z.array(VAI_TRO_SCHEMA), [...new Set(v.vaiTro)]);
   const lopId = v.lopId ? kiemTra(ID, v.lopId) : null;
@@ -225,7 +231,7 @@ export async function xemNhatKy(p: PhienTruong, v: { trang?: number } = {}): Pro
 export async function taoTaiKhoanCoDoTrongGd(
   c: import("pg").PoolClient, p: PhienTruong, v: { tenDangNhap: string; hoTen: string; matKhau: string },
 ) {
-  const goc = kiemTra(TEN_DANG_NHAP, v.tenDangNhap);
+  const goc = ganTienTo(p.truong.ma, kiemTra(TEN_DANG_NHAP, v.tenDangNhap));
   const hoTen = kiemTra(HO_TEN, v.hoTen);
   if (v.matKhau.length < 6) throw new LoiNghiepVu("Mật khẩu mặc định phải có ít nhất 6 ký tự.");
   if (v.matKhau.length > 200) throw new LoiNghiepVu("Mật khẩu quá dài.");

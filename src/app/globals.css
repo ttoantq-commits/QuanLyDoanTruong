@@ -55,3 +55,11 @@ main:has(details.xem-gop-y[open]) .an-khi-gop-y { display: none; }
 @media (min-width: 1024px) { html:not(.an-menu) :is(.ten-dau, .nut-menu-dau) { visibility: hidden; } }
 /* Luôn chừa chỗ cho thanh cuộn để trang không bị giật khi chuyển giữa trang dài / ngắn */
 html { scrollbar-gutter: stable; }
+/* Chuông rung khi có thông báo mới */
+@keyframes rung { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } }
+.chuong-rung { transform-origin: 50% 2px; animation: rung 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .chuong-rung { animation: none; } }
+
+/* Màn hình rộng: nội dung chừa chỗ cho menu trái (18rem) để không bị che, và không dịch chuyển khi ẩn/hiện menu */
+@media (min-width: 1024px) and (max-width: 1599px) { main.noi-dung { margin-left: max(calc((100% - 64rem) / 2), 18rem); max-width: min(64rem, calc(100% - 18rem)); } }
+@media print { main.noi-dung { margin-left: 0 !important; max-width: none !important; } }

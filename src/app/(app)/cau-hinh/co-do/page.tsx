@@ -4,7 +4,6 @@ import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachCoDo, danhSachLop, taiKhoanCoDo } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { tienToTruong } from "@/lib/dinh-dang";
 import { ChonHocSinhLop } from "@/components/chon-hoc-sinh-lop";
 import { tenHocSinhTheoLop } from "@/lib/services/hoc-sinh";
 import { hdSuaCoDo, hdThemCoDo } from "@/app/actions/cau-hinh";
@@ -25,7 +24,7 @@ export default async function TrangCoDo() {
   if (!p.namHoc) return null;
   const sua = coVaiTro(p, "PHU_TRACH");
   const [ds, lop, tk, hs] = await Promise.all([danhSachCoDo(p), danhSachLop(p, true), taiKhoanCoDo(p), sua ? tenHocSinhTheoLop(p) : []]);
-  const tienTo = tienToTruong(p.truong.ten);
+  const tienTo = p.truong.ma.toLowerCase();
   return (
     <div className="space-y-4">
       {sua && (

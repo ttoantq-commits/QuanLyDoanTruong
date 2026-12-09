@@ -66,3 +66,13 @@ export const hdGuiBaoCaoCoDo = async (_: KetQua, f: FormData) =>
     await guiBaoCaoCoDo(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), gui }, ip);
     return gui ? "Đã gửi báo cáo. GVCN lớp đã xem được." : "Đã thu hồi báo cáo.";
   });
+export const hdGiaoNhiemVu = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const nv = await import("@/lib/services/nhiem-vu");
+    await nv.giaoNhiemVu(p, { noiDung: s(f, "noiDung"), doiTuong: s(f, "doiTuong") as "TAT_CA", nguoiNhanId: s(f, "nguoiNhanId") || undefined, han: s(f, "han") }, ip);
+    return "Đã giao nhiệm vụ. Người nhận sẽ thấy ở Tổng quan và chuông thông báo.";
+  });
+export const hdHuyNhiemVu = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => { const nv = await import("@/lib/services/nhiem-vu"); await nv.huyNhiemVu(p, s(f, "id"), ip); return "Đã hủy nhiệm vụ."; });
+export const hdXongNhiemVu = async (_: KetQua, f: FormData) =>
+  chay(async (p) => { const nv = await import("@/lib/services/nhiem-vu"); await nv.danhDauXong(p, s(f, "id"), s(f, "xong") === "1"); return s(f, "xong") === "1" ? "Đã đánh dấu xong." : "Đã bỏ đánh dấu."; });

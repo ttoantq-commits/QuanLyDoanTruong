@@ -22,6 +22,14 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
       for (const r of rows) ds.push({ ...f(r), luc: new Date(r.luc as string).toISOString() });
     };
 
+    // Nhiệm vụ được giao cho tôi
+    them((await c.query(
+      `SELECT g.ho_ten, n.noi_dung, n.giao_luc AS luc FROM nhiem_vu n JOIN nguoi_dung u ON u.id = $1 JOIN nguoi_dung g ON g.id = n.nguoi_giao_id
+        WHERE n.huy_luc IS NULL AND n.giao_luc > ${tu} AND u.id <> n.nguoi_giao_id AND (
+          (n.doi_tuong = 'NGUOI' AND u.id = n.nguoi_nhan_id) OR n.doi_tuong = 'TAT_CA' OR
+          EXISTS (SELECT 1 FROM vai_tro_nguoi_dung v WHERE v.nguoi_dung_id = u.id AND v.thu_hoi_luc IS NULL AND v.vai_tro = n.doi_tuong))
+        ORDER BY n.giao_luc DESC LIMIT 10`, [toi])).rows,
+    (r) => ({ loai: "Nhiệm vụ mới", noiDung: `${r.ho_ten}: ${rutGon(String(r.noi_dung))}`, href: "/tong-quan#nhiem-vu" }));
     // Tin nhắn nhóm cờ đỏ (quản trị và cờ đỏ)
     if (qt || coDo) {
       them((await c.query(

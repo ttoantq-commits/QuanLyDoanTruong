@@ -409,3 +409,25 @@ describe("Tệp đính kèm tin nhắn", () => {
     await expect(tn.guiNhom(cd1, "  ")).rejects.toThrow(/nội dung/);
   });
 });
+
+describe("Giao nhiệm vụ", () => {
+  it("quản trị giao cho cờ đỏ; cờ đỏ thấy, chuông báo, đánh dấu xong; người khác không đánh dấu được", async () => {
+    const nv = await import("@/lib/services/nhiem-vu");
+    const tb = await import("@/lib/services/thong-bao");
+    await expect(nv.giaoNhiemVu(cd1, { noiDung: "x", doiTuong: "CO_DO" })).rejects.toThrow(/quyền/);
+    const id = await nv.giaoNhiemVu(ptA, { noiDung: "Nộp báo cáo trước thứ 6\nKiểm tra khu B", doiTuong: "CO_DO", han: "2027-01-15" });
+    const cua = await nv.nhiemVuCuaToi(cd1);
+    expect(cua.find((x) => x.id === id)).toMatchObject({ daXong: false, han: "2027-01-15" });
+    expect((await tb.thongBao(cd1)).ds.some((x) => x.loai === "Nhiệm vụ mới")).toBe(true);
+    expect((await nv.nhiemVuCuaToi(bghA)).some((x) => x.id === id)).toBe(false);
+    await expect(nv.danhDauXong(bghA, id, true)).rejects.toThrow(/không giao/);
+    await nv.danhDauXong(cd1, id, true);
+    const g = (await nv.nhiemVuDaGiao(ptA)).find((x) => x.id === id)!;
+    expect(g.soXong).toBe(1);
+    expect(g.soNguoi).toBeGreaterThanOrEqual(2);
+    const id2 = await nv.giaoNhiemVu(ptA, { noiDung: "Riêng BGH", doiTuong: "NGUOI", nguoiNhanId: bghA.nguoiDung.id });
+    expect((await nv.nhiemVuCuaToi(bghA)).some((x) => x.id === id2)).toBe(true);
+    await nv.huyNhiemVu(ptA, id2);
+    expect((await nv.nhiemVuCuaToi(bghA)).some((x) => x.id === id2)).toBe(false);
+  });
+});

@@ -1,7 +1,7 @@
 import type { BieuTuong } from "@/lib/menu";
 
 // Biểu tượng nét (24×24), tự vẽ để không phụ thuộc thư viện ngoài.
-const DUONG: Record<BieuTuong | "them" | "thoat", string> = {
+const DUONG: Record<BieuTuong | "them" | "thoat" | "khoa", string> = {
   lich: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   lop: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   cup: "M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6",
@@ -23,10 +23,11 @@ const DUONG: Record<BieuTuong | "them" | "thoat", string> = {
   so: "M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4",
   "ca-nhan": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0",
   them: "M5 12h.01M12 12h.01M19 12h.01",
+  khoa: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
   thoat: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
 };
 
-export function BieuTuongIcon({ ten, className = "h-6 w-6" }: { ten: BieuTuong | "them" | "thoat"; className?: string }) {
+export function BieuTuongIcon({ ten, className = "h-6 w-6" }: { ten: BieuTuong | "them" | "thoat" | "khoa"; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={ten === "them" ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d={DUONG[ten]} />

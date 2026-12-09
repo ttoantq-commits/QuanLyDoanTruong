@@ -39,7 +39,7 @@ async function main() {
         for (const [ten, hoTen, vts] of taiKhoan) {
           const id = (await c.query(
             `INSERT INTO nguoi_dung (truong_id, ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk) VALUES ($1,$2,$3,$4,false) RETURNING id`,
-            [truongId, ten, hoTen, mk],
+            [truongId, `${t.ma.toLowerCase()}.${ten}`, hoTen, mk],
           )).rows[0].id;
           for (const vt of vts) await c.query(`INSERT INTO vai_tro_nguoi_dung (truong_id, nguoi_dung_id, vai_tro) VALUES ($1,$2,$3)`, [truongId, id, vt]);
         }
@@ -47,7 +47,7 @@ async function main() {
     }
     console.log("Đã tạo dữ liệu mẫu:");
     console.log("  Quản trị hệ thống: /he-thong/dang-nhap  admin / matkhau123");
-    console.log("  Trường MINHQUANG và GIALAP, mỗi trường có: qtt, phutrach, doantruong, codo1, bgh – mật khẩu matkhau123");
+    console.log("  Trường MINHQUANG và GIALAP, tài khoản <mã>.qtt, .phutrach, .doantruong, .codo1, .bgh (vd minhquang.phutrach) – mật khẩu matkhau123");
   } finally {
     await dongPool();
   }

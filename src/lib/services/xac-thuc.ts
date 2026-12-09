@@ -60,9 +60,13 @@ async function ghiSai(maTruong: string | null, ten: string, ip: string | null | 
 export async function dangNhapTruong(
   v: { maTruong: string; tenDangNhap: string; matKhau: string } & ThongTinMay,
 ): Promise<{ token: string; phaiDoiMk: boolean }> {
-  const maTruong = v.maTruong.trim();
   const ten = v.tenDangNhap.trim();
-  if (!maTruong || !ten || !v.matKhau) throw new LoiNghiepVu("Vui lòng nhập đủ mã trường, tên đăng nhập và mật khẩu.");
+  // Tên đăng nhập dạng "mãtrường.tên" (vd c3mq.nguyenvanan): mã trường lấy từ phần trước dấu chấm đầu tiên.
+  const maTruong = v.maTruong.trim() || (ten.includes(".") ? ten.slice(0, ten.indexOf(".")) : "");
+  // Tìm cả tên đầy đủ "c3mq.nguyenvanan" lẫn tên ngắn (khi mã trường nhập riêng: "nguyenvanan").
+  const tenDayDu = ten.toLowerCase().startsWith(`${maTruong.toLowerCase()}.`) ? ten : `${maTruong}.${ten}`;
+  if (!ten || !v.matKhau) throw new LoiNghiepVu("Vui lòng nhập tên đăng nhập và mật khẩu.");
+  if (!maTruong) throw new LoiNghiepVu("Tên đăng nhập có dạng mãtrường.tên, ví dụ c3mq.nguyenvanan.");
 
   if (await dangBiKhoaTam(maTruong, ten, v.ip)) throw new LoiNghiepVu(LOI_KHOA_TAM);
 
@@ -80,8 +84,9 @@ export async function dangNhapTruong(
   const nd = await giaoDich(nc, async (c) => {
     const r = await c.query(
       `SELECT id, ho_ten, mat_khau_bam, kich_hoat, phai_doi_mk, phien_ban FROM nguoi_dung
-        WHERE truong_id = $1 AND lower(ten_dang_nhap) = lower($2)`,
-      [truong.id, ten],
+        WHERE truong_id = $1 AND lower(ten_dang_nhap) IN (lower($2), lower($3))
+        ORDER BY (lower(ten_dang_nhap) = lower($2)) DESC LIMIT 1`,
+      [truong.id, ten, tenDayDu],
     );
     return r.rows[0] as
       | { id: string; ho_ten: string; mat_khau_bam: string; kich_hoat: boolean; phai_doi_mk: boolean; phien_ban: number }

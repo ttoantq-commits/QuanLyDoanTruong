@@ -28,7 +28,7 @@ describe("Tự đăng ký trường", () => {
     expect(r.maTruong).toBe(ma);
     const p = (await docPhien(r.token)) as PhienTruong;
     expect(p.truong.ma).toBe(ma);
-    expect(p.nguoiDung.tenDangNhap).toBe("quantri");
+    expect(p.nguoiDung.tenDangNhap).toBe(`${ma.toLowerCase()}.quantri`);
     expect(p.vaiTro.map((v) => v.vaiTro).sort()).toEqual(["PHU_TRACH", "QUAN_TRI_TRUONG"]);
     expect(p.namHoc?.ten).toMatch(/^\d{4}-\d{4}$/);
     const tt = await layThongTinTruong(p);

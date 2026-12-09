@@ -30,8 +30,11 @@ export default async function TrangTaiKhoan() {
             </div>
             <div>
               <label className="nhan">Tên đăng nhập</label>
-              <input name="tenDangNhap" className="o-nhap" required pattern="[A-Za-z0-9._\-]{3,50}" autoCapitalize="none"
-                title="Chữ không dấu, số, dấu chấm, gạch; 3–50 ký tự" />
+              <div className="flex items-center">
+                <span className="rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2 py-2 text-slate-500">{p.truong.ma.toLowerCase()}.</span>
+                <input name="tenDangNhap" className="o-nhap rounded-l-none" required pattern="[A-Za-z0-9._\-]{2,40}" autoCapitalize="none"
+                  placeholder="nguyenvanan" title="Chữ không dấu, số, dấu chấm, gạch" />
+              </div>
             </div>
           </div>
           <div>

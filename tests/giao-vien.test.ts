@@ -97,8 +97,9 @@ describe("Tạo tài khoản cờ đỏ khi thêm thành viên", () => {
     const a = await nh.themCoDo(ptA, { lopId: lop[0].id, hoTen: "Nguyễn Văn An", taoMoi: { tenDangNhap: "c3mq.nguyenvanan", matKhau: "c3mq@2026" } });
     await expect(nh.themCoDo(ptA, { lopId: lop[1].id, hoTen: "Người Lạ" })).rejects.toThrow(/không có trong danh sách/);
     const b = await nh.themCoDo(ptA, { lopId: lop[2].id, hoTen: "Nguyễn Văn An", taoMoi: { tenDangNhap: "c3mq.nguyenvanan", matKhau: "c3mq@2026" } });
-    expect([a.tenDangNhap, b.tenDangNhap]).toEqual(["c3mq.nguyenvanan", "c3mq.nguyenvanan2"]);
-    const dn = await dangNhapLai(A.ma, "c3mq.nguyenvanan", "c3mq@2026");
+    const tt = A.ma.toLowerCase();
+    expect([a.tenDangNhap, b.tenDangNhap]).toEqual([`${tt}.c3mq.nguyenvanan`, `${tt}.c3mq.nguyenvanan2`]);
+    const dn = await dangNhapLai("", `${tt}.c3mq.nguyenvanan`, "c3mq@2026");
     expect(dn.phien.nguoiDung.phaiDoiMk).toBe(true);
     expect(dn.phien.vaiTro.map((v) => v.vaiTro)).toEqual(["CO_DO"]);
   });
