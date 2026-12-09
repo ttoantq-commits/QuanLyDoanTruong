@@ -3,7 +3,7 @@
 import type { BaoCaoTuan, MucThongKe } from "@/lib/services/bao-cao";
 import type { BaoCaoKy } from "@/lib/services/bao-cao-ky";
 import { ngayVN } from "@/lib/dinh-dang";
-import { noiBatThuHang } from "@/lib/services/thu-hang";
+import { moTaLop, noiBatThuHang, topVaCuoi } from "@/lib/services/thu-hang";
 
 export type BanTuDien = { nhanXetChung: string; uuDiem: string; hanChe: string; chuThich: string };
 
@@ -54,9 +54,6 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   const chuaCham = bc.dong.filter((d) => !d.tinhTrang).map((d) => d.tenLop);
   const khongCham = bc.dong.filter((d) => d.tinhTrang === "KHONG_CHAM").map((d) => d.tenLop);
   const tb = coDiem.length ? coDiem.reduce((s, d) => s + Number(d.diem), 0) / coDiem.length : null;
-  const theoHang = (h: number) => coDiem.filter((d) => d.hang === h);
-  const hangMax = Math.max(0, ...coDiem.map((d) => d.hang ?? 0));
-  const tenHang = (ds: typeof coDiem) => ds.map((d) => `${d.tenLop} (${diemVN(d.diem!)} điểm)`).join(", ");
 
   // ---- Nhận xét chung
   const nx: string[] = [];
@@ -70,7 +67,8 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   if (viPham.length + hocKem.length) nx.push(`Vi phạm chủ yếu: ${cum([...viPham, ...hocKem].sort((a, b) => b.soLan - a.soLan), 5)}.`);
 
   if (coDiem.length) {
-    nx.push(`Dẫn đầu là lớp ${tenHang(theoHang(1))}${hangMax > 1 ? `; xếp cuối là lớp ${tenHang(theoHang(hangMax))}` : ""}.`);
+    const tc = topVaCuoi(bc.dong);
+    nx.push(`Ba tập thể dẫn đầu: ${moTaLop(tc.top)}${tc.cuoi.length ? `; ba tập thể xếp cuối: ${moTaLop(tc.cuoi)}` : ""}.`);
   }
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
   if (chuaCham.length && chuaCham.length < bc.dong.length) nx.push(`Chưa có điểm: ${chuaCham.join(", ")}.`);
@@ -89,8 +87,7 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   const tieuDeLop = (d: BaoCaoTuan["dong"][number]) => `- Lớp ${d.tenLop}${d.tinhTrang === "CO_DIEM" && d.diem !== null ? ` (${diemVN(d.diem)} điểm, hạng ${d.hang})` : ""}:`;
   const uu: string[] = [];
   if (coDiem.length) {
-    const top = [1, 2, 3].map((h) => [h, theoHang(h)] as const).filter(([, ds]) => ds.length);
-    uu.push(`- Lớp tiêu biểu: ${top.map(([h, ds]) => `hạng ${h}: ${tenHang(ds)}`).join("; ")}.`);
+    uu.push(`- Ba tập thể dẫn đầu (top 3): ${moTaLop(topVaCuoi(bc.dong).top)}.`);
   }
   const han: string[] = [];
   const khongViPham: string[] = [];
@@ -102,7 +99,8 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
     if (nnXau || htXau) han.push([tieuDeLop(d), nnXau && `  + Nền nếp: ${nnXau}.`, htXau && `  + Học tập: ${htXau}.`].filter(Boolean).join("\n"));
   }
   if (khongViPham.length) uu.push(`- Lớp thực hiện tốt nền nếp, không có vi phạm: ${khongViPham.join(", ")}.`);
-  if (hangMax > 3) han.push(`- Lớp cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
+  const cuoiTuan = topVaCuoi(bc.dong).cuoi;
+  if (cuoiTuan.length) han.push(`- Ba tập thể xếp cuối (3 vị trí cuối): ${moTaLop(cuoiTuan)}.`);
   const coGhiNhan = tong(viecTot) + tong(hocTot) + tong(viPham) + tong(hocKem) > 0;
   if (!coDiem.length && !coGhiNhan) {
     han.push(`- Cờ đỏ chưa chấm điểm, chưa có ghi nhận nền nếp, học tập nào của các lớp trong ${bc.tuan.ten.toLowerCase()}; cần nhập điểm, ghi nhận rồi bấm Tự điền lại để có nhận xét chi tiết từng lớp.`);
@@ -145,9 +143,6 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const chuThich: string[] = [];
   const ghiChu = (dong: string) => { chuThich.push(`${soMu(chuThich.length + 1)} ${dong}`); return soMu(chuThich.length); };
   const coDiem = bc.dong.filter((d) => d.diem !== null).sort((a, b) => (a.hang ?? 99) - (b.hang ?? 99));
-  const hangMax = Math.max(0, ...coDiem.map((d) => d.hang ?? 0));
-  const theoHang = (h: number) => coDiem.filter((d) => d.hang === h);
-  const tenHang = (ds: typeof coDiem) => ds.map((d) => `${d.tenLop} (${diemVN(d.diem!)} điểm)`).join(", ");
   const tb = coDiem.length ? coDiem.reduce((s, d) => s + Number(d.diem), 0) / coDiem.length : null;
   const tong = (k: "viecTot" | "viPham" | "hocTapTot" | "hocTapKem") => bc.dong.reduce((s, d) => s + d[k], 0);
   const tot = tong("viecTot") + tong("hocTapTot"), xau = tong("viPham") + tong("hocTapKem");
@@ -168,15 +163,15 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const nx = [`Trong ${bc.tieuDe.toLowerCase()} (${bc.soTuan} tuần), toàn trường có ${coDiem.length}/${bc.dong.length} lớp được chấm điểm thi đua${tb !== null ? `; điểm trung bình toàn trường đạt ${diemVN(tb)} điểm` : ""}.`];
   const tt = [tot ? `${hai(tot)} lượt việc tốt, thành tích học tập` : "", xau ? `${hai(xau)} lượt vi phạm nền nếp, học tập` : ""].filter(Boolean);
   if (tt.length) nx.push(`Các chi đoàn có ${tt.join(" và ")}.`);
-  if (coDiem.length) nx.push(`Dẫn đầu là lớp ${tenHang(theoHang(1))}${hangMax > 1 ? `; xếp cuối là lớp ${tenHang(theoHang(hangMax))}` : ""}.`);
+  const tcKy = topVaCuoi(bc.dong);
+  if (coDiem.length) nx.push(`Ba tập thể dẫn đầu: ${moTaLop(tcKy.top)}${tcKy.cuoi.length ? `; ba tập thể xếp cuối: ${moTaLop(tcKy.cuoi)}` : ""}.`);
   const nb = Object.fromEntries(noiBatThuHang(bc.dong).map((x) => [x.khoa, x]));
   const cau = (k: string) => (nb[k]?.soTuan ? `${nb[k].lop.join(", ")} (${hai(nb[k].soTuan)} tuần)` : "");
   if (cau("hang1")) nx.push(`Lớp xếp thứ 1 nhiều nhất là lớp ${cau("hang1")}${cau("top3") ? `; vào top 3 nhiều nhất: ${cau("top3")}` : ""}.`);
 
   const uu: string[] = [];
   if (coDiem.length) {
-    const top = [1, 2, 3].map((h) => [h, theoHang(h)] as const).filter(([, ds]) => ds.length);
-    uu.push(`- Các chi đoàn tiêu biểu: ${top.map(([h, ds]) => `hạng ${h}: ${tenHang(ds)}`).join("; ")}.`);
+    uu.push(`- Ba chi đoàn dẫn đầu (top 3): ${moTaLop(tcKy.top)}.`);
   }
   const nhieuTot = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viecTot + d.hocTapTot })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   if (nhieuTot.length) uu.push(`- Chi đoàn có nhiều việc tốt, thành tích học tập: ${nhieuTot.slice(0, 5).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
@@ -198,7 +193,7 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   if (hocKem.length) han.push(`- Học tập: ${cum(hocKem)}.`);
   const nhieuVp = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viPham + d.hocTapKem })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   if (nhieuVp.length) han.push(`- Chi đoàn có nhiều vi phạm: ${nhieuVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
-  if (hangMax > 3) han.push(`- Chi đoàn cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
+  if (tcKy.cuoi.length) han.push(`- Ba chi đoàn xếp cuối (3 vị trí cuối): ${moTaLop(tcKy.cuoi)}.`);
   const cuoi = [cau("cuoi") && `xếp cuối nhiều nhất: ${cau("cuoi")}`, cau("cuoi3") && `trong 3 vị trí cuối nhiều nhất: ${cau("cuoi3")}`].filter(Boolean);
   if (cuoi.length) han.push(`- Chi đoàn ${cuoi.join("; ")}.`);
   // So với số tuần đã chấm nhiều nhất (tuần tương lai chưa tính)

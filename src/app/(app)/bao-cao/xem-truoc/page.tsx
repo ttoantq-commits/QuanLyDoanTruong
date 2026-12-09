@@ -1,3 +1,4 @@
+import { TopCuoi } from "@/components/top-cuoi";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
@@ -82,6 +83,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
               {chuaCo.map((d) => <tr key={d.lopId}><td className="text-center">—</td><td className="text-center">{d.tenLop}</td><td></td><td>{d.tinhTrang === "KHONG_CHAM" ? `Không chấm: ${d.lyDoKhongCham ?? ""}` : "Chưa nhập điểm"}</td></tr>)}
             </tbody>
           </table>
+          <TopCuoi dong={bc.dong} className="mt-1" />
         </section>
 
         <section>

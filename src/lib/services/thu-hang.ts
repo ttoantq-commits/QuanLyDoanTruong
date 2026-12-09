@@ -41,3 +41,19 @@ export function thongKeThuHang(diem: { tuan: string; lop: string; diem: number }
   }
   return { lop, tuan };
 }
+
+type LopHang = { tenLop: string; diem: string | null; hang: number | null };
+/** 3 tập thể dẫn đầu và 3 tập thể xếp cuối (theo vị trí; bằng điểm với vị trí thứ 3 thì lấy cả). Nhóm cuối không trùng nhóm đầu. */
+export function topVaCuoi<T extends LopHang>(dong: T[]): { top: T[]; cuoi: T[] } {
+  const ds = dong.filter((d) => d.hang !== null && d.diem !== null).sort((a, b) => a.hang! - b.hang!);
+  if (!ds.length) return { top: [], cuoi: [] };
+  const hTop = ds[Math.min(2, ds.length - 1)].hang!;
+  const top = ds.filter((d) => d.hang! <= hTop);
+  const conLai = ds.filter((d) => d.hang! > hTop);
+  if (!conLai.length) return { top, cuoi: [] };
+  const hCuoi = conLai[Math.max(0, conLai.length - 3)].hang!;
+  return { top, cuoi: conLai.filter((d) => d.hang! >= hCuoi) };
+}
+const dVN = (s: string) => String(Math.round(Number(s) * 100) / 100).replace(".", ",");
+/** "10A1 (hạng 1, 98,5 điểm), 10A2 (hạng 2, 97 điểm)" */
+export const moTaLop = (ds: LopHang[]) => ds.map((d) => `${d.tenLop} (hạng ${d.hang}, ${dVN(d.diem!)} điểm)`).join(", ");

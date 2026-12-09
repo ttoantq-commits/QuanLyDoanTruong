@@ -1,3 +1,4 @@
+import { TopCuoi } from "@/components/top-cuoi";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
@@ -118,6 +119,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
             </tbody>
           </table>
         </div>
+        <TopCuoi dong={bc.dong} className="space-y-1 px-4 py-3 text-sm" />
       </section>
 
       {chiTiet.map((d) => (

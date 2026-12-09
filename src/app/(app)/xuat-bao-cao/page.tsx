@@ -1,3 +1,4 @@
+import { TopCuoi } from "@/components/top-cuoi";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
@@ -219,6 +220,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
                   ))}
                 </tbody>
               </table>
+              <TopCuoi dong={bc.dong} className="mt-1" />
               {loai !== "TUAN" && <p className="mt-1 text-[13pt] italic">Điểm TB = trung bình các tuần lớp có điểm, làm tròn 2 chữ số; bằng điểm thì cùng hạng.</p>}
             </div>
           )}

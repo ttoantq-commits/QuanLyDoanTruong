@@ -24,7 +24,7 @@ describe("Tự điền báo cáo tuần", () => {
   it("đếm điểm 10 kèm chú thích họ tên – lớp, nêu lớp dẫn đầu, vi phạm, lớp chưa chấm", () => {
     const k = tuDienBaoCao(bc());
     expect(k.nhanXetChung).toMatch(/2\/3 lớp/);
-    expect(k.nhanXetChung).toMatch(/Dẫn đầu là lớp 10A1 \(98,5 điểm\)/);
+    expect(k.nhanXetChung).toMatch(/Ba tập thể dẫn đầu: 10A1 \(hạng 1, 98,5 điểm\), 10A2 \(hạng 2, 90 điểm\)\./);
     expect(k.nhanXetChung).toMatch(/Nổi bật: 03 điểm 10¹\./);
     expect(k.nhanXetChung).toMatch(/Vi phạm chủ yếu: 01 đi học muộn²\./);
     expect(k.uuDiem).toMatch(/- Lớp 10A1 \(98,5 điểm, hạng 1\):\n  \+ Học tập: 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
@@ -43,7 +43,7 @@ describe("Tự điền báo cáo tuần", () => {
     const sua = bc({ uuDiem: `${lan1.uuDiem}\n- Đoàn trường tổ chức tốt buổi chào cờ.`, nhanXetChung: lan1.nhanXetChung, hanChe: lan1.hanChe });
     const lan2 = tuDienBaoCao(sua, lan1);
     expect(lan2.uuDiem.split("\n").at(-1)).toBe("- Đoàn trường tổ chức tốt buổi chào cờ.");
-    expect(lan2.uuDiem.match(/Lớp tiêu biểu/g)).toHaveLength(1);
+    expect(lan2.uuDiem.match(/Ba tập thể dẫn đầu/g)).toHaveLength(1);
     expect(lan2.nhanXetChung).toBe(lan1.nhanXetChung);
   });
 });
@@ -79,6 +79,16 @@ describe("Tự điền báo cáo tổng hợp kỳ", () => {
     expect(k.uuDiem).toMatch(/01 học sinh có thành tích nổi bật¹/);
     expect(k.uuDiem).not.toMatch(/Nguyễn Văn An/);
     expect(k.chuThich).toMatch(/Nguyễn Văn An – 10A1/);
+  });
+
+  it("3 tập thể dẫn đầu và 3 tập thể xếp cuối, không trùng nhau", async () => {
+    const { topVaCuoi } = await import("@/lib/services/thu-hang");
+    const l = (tenLop: string, hang: number) => ({ tenLop, diem: String(100 - hang), hang });
+    const r = topVaCuoi([l("A", 1), l("B", 2), l("C", 2), l("D", 3), l("E", 4), l("F", 5), l("G", 6), l("H", 7)]);
+    expect(r.top.map((x) => x.tenLop)).toEqual(["A", "B", "C"]);
+    expect(r.cuoi.map((x) => x.tenLop)).toEqual(["F", "G", "H"]);
+    const nho = topVaCuoi([l("A", 1), l("B", 2), l("C", 3), l("D", 4)]);
+    expect(nho.cuoi.map((x) => x.tenLop)).toEqual(["D"]);
   });
 
   it("thống kê thứ hạng từng tuần: hạng 1, top 3, cuối, 3 vị trí cuối", async () => {

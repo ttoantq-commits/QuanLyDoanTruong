@@ -11,7 +11,7 @@ import type { PhienTruong } from "@/lib/services/xac-thuc";
 import { QUAN_TRI_BAO_CAO, xepHang } from "@/lib/services/bao-cao";
 import { tuanTrongKy, type LoaiXepHang } from "@/lib/services/xep-hang";
 import { soSanhHoTen } from "@/lib/dinh-dang";
-import { noiBatThuHang, thongKeThuHang, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
+import { moTaLop, noiBatThuHang, thongKeThuHang, topVaCuoi, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
 export { thongKeThuHang, noiBatThuHang, TEN_THU_HANG, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
 
 export type LoaiKy = LoaiXepHang;
@@ -178,6 +178,9 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
   for (const d of [...bc.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999))) {
     ws.addRow([d.hang ?? "", d.tenLop, d.diem === null ? "Chưa có điểm" : Number(d.diem), d.soTuan, d.viecTot, d.viPham, d.hocTapTot, d.hocTapKem, d.diemCong, d.diemTru]);
   }
+  const tc = topVaCuoi(bc.dong);
+  if (tc.top.length) ws.addRow([`Ba tập thể dẫn đầu (top 3): ${moTaLop(tc.top)}.`]);
+  if (tc.cuoi.length) ws.addRow([`Ba tập thể xếp cuối: ${moTaLop(tc.cuoi)}.`]);
   ws.columns = [7, 10, 10, 12, 10, 10, 12, 12, 11, 11].map((w) => ({ width: w }));
   if (loai !== "TUAN") {
     const w = wb.addWorksheet("Theo chi đoàn");
