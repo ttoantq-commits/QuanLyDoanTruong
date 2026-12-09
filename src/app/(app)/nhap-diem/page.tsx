@@ -30,6 +30,9 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
       <div className="the space-y-3">
         <h1 className="text-lg font-bold">Nhập điểm tuần</h1>
         <ChonTuan ds={ds} chon={chon.id} />
+        {coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") && (
+          <p className="text-sm">Tuần đã tổng kết trên giấy? <Link className="font-semibold text-doan" href={`/nhap-diem/tong-ket?tuan=${chon.id}`}>Nhập điểm tổng kết trực tiếp →</Link></p>
+        )}
         <p className="text-sm text-slate-600">
           Đã nhập {daNhap}/{b.dong.length} lớp · {b.cheDoCham === "THEO_TIEU_CHI" ? "chấm theo tiêu chí" : "nhập tổng điểm"}
           {(b.nguong.toiThieu || b.nguong.toiDa) && <> · ngưỡng {b.nguong.toiThieu ? diemVN(b.nguong.toiThieu) : "…"}–{b.nguong.toiDa ? diemVN(b.nguong.toiDa) : "…"}</>}

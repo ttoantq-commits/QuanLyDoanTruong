@@ -8,6 +8,7 @@ export type MucMenu = { href: string; ten: string; tenNgan?: string; bieuTuong: 
 export const MENU: MucMenu[] = [
   { href: "/tong-quan", ten: "Tổng quan", bieuTuong: "nha", noiBat: "tat-ca" },
   { href: "/nhap-diem", ten: "Nhập điểm", bieuTuong: "but", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "CO_DO", "QUAN_TRI_TRUONG", "BGH"], noiBat: ["PHU_TRACH", "DOAN_TRUONG", "CO_DO"] },
+  { href: "/nhap-diem/tong-ket", ten: "Nhập điểm tổng kết", bieuTuong: "so", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"] },
   { href: "/phan-cong", ten: "Phân công", bieuTuong: "xoay", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "CO_DO", "QUAN_TRI_TRUONG", "BGH"], noiBat: ["PHU_TRACH", "CO_DO"] },
   { href: "/bao-cao-co-do", ten: "Báo cáo cờ đỏ", bieuTuong: "co", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "CO_DO", "GVCN"] },
   { href: "/bao-cao", ten: "Báo cáo tuần", bieuTuong: "bao-cao", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"], noiBat: ["GVCN", "BGH"] },

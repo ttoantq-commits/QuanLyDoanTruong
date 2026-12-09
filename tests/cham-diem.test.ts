@@ -460,3 +460,42 @@ describe("Báo cáo tuần: chỉ công bố khi bấm Gửi", () => {
     expect((await bcm.baoCaoTuan(ptA, t.id)).daGui).not.toBeNull();
   });
 });
+
+describe("Nhập điểm tổng kết trực tiếp", () => {
+  it("bảng theo tuần: ghi đè điểm từ ghi nhận, ghi nhận sau đó không làm đổi; cờ đỏ không sửa được; ô trống giữ nguyên", async () => {
+    const tk = await import("@/lib/services/diem-tong-ket");
+    await expect(tk.luuTongKetTuan(cd1, { tuanId: tuanA, diem: {} })).rejects.toThrow();
+    const truoc = await tk.bangTongKet(dtB, tuanB);
+    expect(truoc.dong.find((d) => d.lopId === lopB[0].id)).toMatchObject({ nhapTrucTiep: false });
+    expect(await tk.luuTongKetTuan(dtB, { tuanId: tuanB, diem: { [lopB[0].id]: "92,5", [lopB[1].id]: "", [lopB[2].id]: "99" } })).toBe(2);
+    expect(await tk.luuTongKetTuan(dtB, { tuanId: tuanB, diem: { [lopB[0].id]: "92.5" } })).toBe(0); // không đổi
+    const sau = await tk.bangTongKet(dtB, tuanB);
+    expect(sau.dong.find((d) => d.lopId === lopB[0].id)).toMatchObject({ diem: "92.5", nhapTrucTiep: true });
+    expect(sau.dong.find((d) => d.lopId === lopB[1].id)).toMatchObject({ diem: "100", nhapTrucTiep: false });
+    expect(sau.dong.find((d) => d.lopId === lopB[2].id)).toMatchObject({ diem: "99", tinhTrang: "CO_DIEM", nhapTrucTiep: true });
+    // Ghi nhận thêm không đổi điểm tổng kết
+    const tc = (await cd.bangNhapDiem(ptB, tuanB)).tieuChi[0];
+    expect(await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: "", tieuChiId: tc.id })).toBe("92.5");
+    await expect(tk.luuTongKetTuan(dtB, { tuanId: tuanB, diem: { [lopB[0].id]: "abc" } })).rejects.toThrow();
+  });
+
+  it("Excel: tải mẫu, điền nhiều tuần, tải lên; lỗi tên lớp thì không nhập gì", async () => {
+    const tk = await import("@/lib/services/diem-tong-ket");
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await tk.mauExcelTongKet(dtB) as unknown as ArrayBuffer);
+    const ws = wb.worksheets[0];
+    const tieuDe = (ws.getRow(1).values as unknown[]).slice(1).map(String);
+    expect(tieuDe[0]).toBe("Lớp");
+    const cotTuan = tieuDe.findIndex((x) => /^Tuần \d+$/.test(x)) + 1;
+    expect(cotTuan).toBeGreaterThan(1);
+    ws.getRow(2).getCell(cotTuan).value = 88;
+    ws.getRow(3).getCell(cotTuan).value = "87,25";
+    const tot = Buffer.from(await wb.xlsx.writeBuffer());
+    const r = await tk.nhapExcelTongKet(dtB, tot.buffer.slice(tot.byteOffset, tot.byteOffset + tot.byteLength) as ArrayBuffer);
+    expect(r.soO).toBeGreaterThanOrEqual(2);
+    ws.getRow(4).getCell(1).value = "99Z9";
+    const xau = Buffer.from(await wb.xlsx.writeBuffer());
+    await expect(tk.nhapExcelTongKet(dtB, xau.buffer.slice(xau.byteOffset, xau.byteOffset + xau.byteLength) as ArrayBuffer)).rejects.toThrow(/không có lớp “99Z9”/);
+  });
+});

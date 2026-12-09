@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { thongDiepLoi } from "@/lib/loi";
+import { LoiNghiepVu, thongDiepLoi } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as cd from "@/lib/services/cham-diem";
@@ -66,4 +66,22 @@ export const hdHuyGhiNhan = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     const d = await cd.huyGhiNhan(p, s(f, "id"), ip);
     return `Đã hủy ghi nhận. Điểm lớp: ${d.replace(".", ",")}.`;
+  });
+
+// ----- Nhập điểm tổng kết trực tiếp
+export const hdLuuTongKet = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { luuTongKetTuan } = await import("@/lib/services/diem-tong-ket");
+    const diem: Record<string, string> = {};
+    for (const [k, v] of f.entries()) if (k.startsWith("d_") && typeof v === "string") diem[k.slice(2)] = v;
+    const n = await luuTongKetTuan(p, { tuanId: s(f, "tuanId"), diem, lyDo: s(f, "lyDo") }, ip);
+    return n ? `Đã lưu điểm tổng kết ${n} lớp.` : "Điểm không thay đổi.";
+  });
+export const hdNhapExcelTongKet = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { nhapExcelTongKet } = await import("@/lib/services/diem-tong-ket");
+    const file = f.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new LoiNghiepVu("Hãy chọn file Excel (.xlsx).");
+    const r = await nhapExcelTongKet(p, await file.arrayBuffer(), s(f, "lyDo"), ip);
+    return `Đã nhập ${r.soO} ô điểm của ${r.soTuan} tuần.`;
   });

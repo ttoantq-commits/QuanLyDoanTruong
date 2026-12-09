@@ -389,9 +389,10 @@ export async function luuDiem(p: PhienTruong, v: NhapDiem, ip?: string | null): 
     }
 
     const cu = (await c.query(
-      `SELECT id, tinh_trang, diem::text, ly_do_khong_cham FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL FOR UPDATE`,
+      `SELECT id, tinh_trang, diem::text, ly_do_khong_cham, nhap_truc_tiep FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL FOR UPDATE`,
       [v.tuanId, v.lopId],
     )).rows[0];
+    if (cu?.nhap_truc_tiep && vt === "CO_DO") throw new LoiNghiepVu("Điểm tuần này của lớp do Đoàn trường nhập trực tiếp (điểm tổng kết), cờ đỏ không sửa được.");
     if (cu) await c.query(`UPDATE diem_tuan SET huy_luc = now(), huy_boi_id = $2 WHERE id = $1`, [cu.id, p.nguoiDung.id]);
     const moi = await c.query(
       `INSERT INTO diem_tuan (truong_id, nam_hoc_id, tuan_id, lop_id, tinh_trang, diem, ly_do_khong_cham, uu_diem, han_che,
@@ -458,7 +459,8 @@ async function tinhTuGhiNhan(c: PoolClient, tuanId: string, lopId: string, diemG
 async function dongBoDiemLop(c: PoolClient, p: PhienTruong, namHocId: string, tuanId: string, lopId: string) {
   const goc = (await c.query(`SELECT diem_goc::text FROM nam_hoc WHERE id = $1`, [namHocId])).rows[0].diem_goc;
   const t = await tinhTuGhiNhan(c, tuanId, lopId, goc);
-  const cu = (await c.query(`SELECT id, tinh_trang, uu_diem, han_che FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL FOR UPDATE`, [tuanId, lopId])).rows[0];
+  const cu = (await c.query(`SELECT id, tinh_trang, diem::text, uu_diem, han_che, nhap_truc_tiep FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL FOR UPDATE`, [tuanId, lopId])).rows[0];
+  if (cu?.nhap_truc_tiep) return cu.diem as string; // điểm tổng kết nhập trực tiếp: giữ nguyên, ghi nhận chỉ để thống kê
   if (cu?.tinh_trang === "KHONG_CHAM") throw new LoiNghiepVu("Lớp đang được đánh dấu “không chấm” tuần này. Hãy đổi sang “có điểm” trước.");
   if (cu) await c.query(`UPDATE diem_tuan SET huy_luc = now(), huy_boi_id = $2 WHERE id = $1`, [cu.id, p.nguoiDung.id]);
   const id = String((await c.query(
