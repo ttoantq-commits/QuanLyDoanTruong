@@ -1,5 +1,6 @@
 // Xếp hạng theo tuần, đợt thi đua, học kỳ, năm học.
 // Điểm của một khoảng = trung bình các tuần lớp có điểm (làm tròn 2 chữ số, nửa lên); xếp hạng dense rank (1, 2, 2, 3).
+import type { PoolClient } from "pg";
 import { giaoDich } from "@/lib/db";
 import { LoiNghiepVu } from "@/lib/loi";
 import { nguCanh } from "@/lib/services/phan-quyen";
@@ -13,11 +14,8 @@ export type LoaiXepHang = "TUAN" | "DOT" | "HK1" | "HK2" | "NAM";
 export type DongXepHang = { lopId: string; tenLop: string; soTuan: number; tong: string | null; diem: string | null; hang: number | null };
 export type KetQuaXepHang = { tieuDe: string; soTuanTrongKhoang: number; dong: DongXepHang[] };
 
-export async function xepHangTheo(p: PhienTruong, loai: LoaiXepHang, id?: string | null): Promise<KetQuaXepHang> {
-  if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
-  if (p.nguoiDung.phaiDoiMk) throw new LoiNghiepVu("Bạn cần đổi mật khẩu trước khi sử dụng.");
-  const nh = p.namHoc;
-  return giaoDich(nguCanh(p), async (c) => {
+/** Các tuần (chưa hủy) thuộc một kỳ: tuần, đợt thi đua, học kỳ 1/2, năm học. */
+export async function tuanTrongKy(c: PoolClient, nh: { id: string; ten: string }, loai: LoaiXepHang, id?: string | null): Promise<{ tuanIds: string[]; tieuDe: string }> {
     let tuanIds: string[] = [];
     let tieuDe = "";
     if (loai === "TUAN") {
@@ -38,6 +36,15 @@ export async function xepHangTheo(p: PhienTruong, loai: LoaiXepHang, id?: string
       tuanIds = (await c.query(`SELECT id FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy ${dk}`, [nh.id])).rows.map((x) => String(x.id));
       tieuDe = loai === "NAM" ? `Năm học ${nh.ten}` : loai === "HK1" ? "Học kỳ 1" : "Học kỳ 2";
     }
+    return { tuanIds, tieuDe };
+}
+
+export async function xepHangTheo(p: PhienTruong, loai: LoaiXepHang, id?: string | null): Promise<KetQuaXepHang> {
+  if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
+  if (p.nguoiDung.phaiDoiMk) throw new LoiNghiepVu("Bạn cần đổi mật khẩu trước khi sử dụng.");
+  const nh = p.namHoc;
+  return giaoDich(nguCanh(p), async (c) => {
+    const { tuanIds, tieuDe } = await tuanTrongKy(c, nh, loai, id);
     const r = await c.query(
       `SELECT l.id, l.ten, count(d.id)::int AS so_tuan, sum(d.diem)::text AS tong, round(avg(d.diem), 2)::text AS tb
          FROM lop l

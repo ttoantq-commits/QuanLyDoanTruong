@@ -47,3 +47,10 @@ export const hdGuiTinNhan = async (_: KetQua, f: FormData) =>
   });
 export const hdNhacCoDo = async (_: KetQua, f: FormData) =>
   chay(async (p) => `Đã nhắc ${await nhacCoDo(p, { tuanId: s(f, "tuanId"), lopChamIds: s(f, "lopChamIds").split(",").filter(Boolean), noiDung: s(f, "noiDung") })} cờ đỏ qua tin nhắn riêng.`);
+export const hdGuiBaoCaoKy = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { guiBaoCaoKy } = await import("@/lib/services/bao-cao-ky");
+    const gui = s(f, "gui") === "1";
+    await guiBaoCaoKy(p, s(f, "loai") as "TUAN", s(f, "id") || null, gui, ip);
+    return gui ? "Đã gửi. GVCN đã xem và in được báo cáo này." : "Đã thu hồi.";
+  });

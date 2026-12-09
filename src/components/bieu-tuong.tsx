@@ -7,6 +7,7 @@ const DUONG: Record<BieuTuong | "them" | "thoat", string> = {
   cup: "M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6",
   "ke-hoach": "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3M8 16h6",
   "bao-cao": "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8M9 9h3",
+  xuat: "M12 3v12M7 10l5 5 5-5M5 21h14",
   chat: "M4 4h16v12H8l-4 4z",
   "giao-vien": "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6M16 4l3 3",
   doan: "M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3 1.2-6.5L2.5 8.9 9.1 8z",

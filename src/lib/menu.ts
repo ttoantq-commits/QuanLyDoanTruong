@@ -1,6 +1,6 @@
 import type { VaiTro } from "@/lib/vai-tro";
 
-export type BieuTuong = "nha" | "but" | "xoay" | "nguoi" | "truong" | "banh-rang" | "so" | "ca-nhan" | "lich" | "lop" | "hoc-sinh" | "co" | "barem" | "giao-vien" | "doan" | "bao-cao" | "chat" | "cup" | "ke-hoach";
+export type BieuTuong = "nha" | "but" | "xoay" | "nguoi" | "truong" | "banh-rang" | "so" | "ca-nhan" | "lich" | "lop" | "hoc-sinh" | "co" | "barem" | "giao-vien" | "doan" | "bao-cao" | "chat" | "cup" | "ke-hoach" | "xuat";
 export type MucMenu = { href: string; ten: string; tenNgan?: string; bieuTuong: BieuTuong; vaiTro?: VaiTro[]; noiBat?: VaiTro[] | "tat-ca"; nhom?: string };
 
 // Menu theo vai trò. Ẩn mục chỉ để dễ dùng; quyền thật được kiểm tra ở máy chủ cho từng thao tác.
@@ -10,6 +10,7 @@ export const MENU: MucMenu[] = [
   { href: "/nhap-diem", ten: "Nhập điểm", bieuTuong: "but", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "CO_DO", "QUAN_TRI_TRUONG", "BGH"], noiBat: ["PHU_TRACH", "DOAN_TRUONG", "CO_DO"] },
   { href: "/phan-cong", ten: "Phân công", bieuTuong: "xoay", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "CO_DO", "QUAN_TRI_TRUONG", "BGH"], noiBat: ["PHU_TRACH", "CO_DO"] },
   { href: "/bao-cao", ten: "Báo cáo tuần", bieuTuong: "bao-cao", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"], noiBat: ["GVCN", "BGH"] },
+  { href: "/xuat-bao-cao", ten: "Xuất báo cáo", bieuTuong: "xuat", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"] },
   { href: "/xep-hang", ten: "Xếp hạng", bieuTuong: "cup", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"] },
   { href: "/ke-hoach", ten: "Kế hoạch tuần", bieuTuong: "ke-hoach" },
   { href: "/tin-nhan", ten: "Tin nhắn", bieuTuong: "chat", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "CO_DO"] },

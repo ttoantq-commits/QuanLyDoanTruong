@@ -317,3 +317,28 @@ describe("Tổng quan: tiến độ cờ đỏ", () => {
     expect(JSON.stringify(rieng)).toContain("Nhắc chấm điểm tuần 2");
   });
 });
+
+describe("Xuất báo cáo theo kỳ", () => {
+  it("quản trị xem/gửi; GVCN chỉ xem sau khi gửi, DS học sinh chỉ lớp mình; xuất Excel", async () => {
+    const k = await import("@/lib/services/bao-cao-ky");
+    const { matKhauTam } = await taoTaiKhoan(B.phien, { tenDangNhap: "gvcnB2", hoTen: "GVCN B2", vaiTro: ["GVCN"], lopId: lopB[1].id });
+    const p1 = await dangNhapLai(B.ma, "gvcnB2", matKhauTam);
+    await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
+    const gv = (await dangNhapLai(B.ma, "gvcnB2", "MatKhau12345")).phien;
+    const ql = await k.baoCaoKy(dtB, "NAM", null);
+    expect(ql.chuaGui).toBe(false);
+    expect(ql.dong.length).toBeGreaterThan(0);
+    expect(ql.viPham.length).toBeGreaterThan(0);
+    expect((await k.baoCaoKy(gv, "NAM", null)).chuaGui).toBe(true);
+    await expect(k.guiBaoCaoKy(gv, "NAM", null, true)).rejects.toThrow(/quyền/);
+    await k.guiBaoCaoKy(dtB, "NAM", null, true);
+    const r = await k.baoCaoKy(gv, "NAM", null);
+    expect(r.chuaGui).toBe(false);
+    expect(r.dong.length).toBe(ql.dong.length);
+    expect(r.viPham.every((x) => x.lopId === lopB[1].id)).toBe(true);
+    expect((await k.xuatExcelKy(gv, "NAM", null)).buf.length).toBeGreaterThan(1000);
+    await k.guiBaoCaoKy(dtB, "NAM", null, false);
+    await expect(k.xuatExcelKy(gv, "NAM", null)).rejects.toThrow(/chưa gửi/);
+    expect((await k.baoCaoKy(ptA, "HK1", null)).tieuDe).toBe("Học kỳ 1");
+  });
+});

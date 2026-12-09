@@ -24,7 +24,7 @@ export function FormHanhDong({ action, children, className, xacNhan, xoaSauKhiXo
       className={className?.includes("inline") ? "inline-block align-top" : undefined}
       onSubmit={guiKhongXoa(guiDi, xacNhan ? () => window.confirm(xacNhan) : undefined)}
     >
-      <fieldset disabled={dangGui} className={`m-0 min-w-0 border-0 p-0 ${className ?? ""}`}>
+      <fieldset disabled={dangGui} className={`m-0 min-w-0 ${/(^|\s)the(\s|$)/.test(className ?? "") ? "" : "border-0 p-0"} ${className ?? ""}`}>
         {children}
       </fieldset>
       {kq?.loi && <p role="alert" className="mt-2 w-full whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{kq.loi}</p>}
