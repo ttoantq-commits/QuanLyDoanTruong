@@ -124,17 +124,23 @@ const tuMu = (s: string) => Number(s.split("").map((c) => MU.indexOf(c)).join(""
  * rồi đánh số lại liên tục (1, 2, 3…) theo thứ tự xuất hiện trong ô Chú thích.
  */
 export function dongBoChuThich(v: { noiDung: string; uuDiem: string; hanChe: string; chuThich: string }) {
-  const dong = v.chuThich.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  const doi = new Map<number, number>();
-  const ctMoi = dong.map((d) => {
+  // Dòng chú thích: số cũ → nội dung; dòng không có số giữ nguyên ở cuối.
+  const ghi = new Map<number, string>();
+  const khongSo: string[] = [];
+  for (const d of v.chuThich.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
     const m = d.match(/^([⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s*/);
-    if (!m) return d;
-    const cu = tuMu(m[1]);
-    if (!doi.has(cu)) doi.set(cu, doi.size + 1);
-    return `${soMu(doi.get(cu)!)} ${d.slice(m[0].length)}`;
-  });
+    if (m && !ghi.has(tuMu(m[1]))) ghi.set(tuMu(m[1]), d.slice(m[0].length)); else khongSo.push(d);
+  }
+  // Đánh số lại theo thứ tự xuất hiện trong báo cáo, từ trên xuống: nhận xét chung → ưu điểm → hạn chế.
+  const doi = new Map<number, number>();
+  for (const x of `${v.noiDung}\n${v.uuDiem}\n${v.hanChe}`.match(MU_RE) ?? []) {
+    const cu = tuMu(x);
+    if (ghi.has(cu) && !doi.has(cu)) doi.set(cu, doi.size + 1);
+  }
+  for (const cu of ghi.keys()) if (!doi.has(cu)) doi.set(cu, doi.size + 1); // chú thích chưa được nhắc tới: xếp sau
   const sua = (s: string) => s.replace(MU_RE, (x) => (doi.has(tuMu(x)) ? soMu(doi.get(tuMu(x))!) : ""));
-  return { noiDung: sua(v.noiDung), uuDiem: sua(v.uuDiem), hanChe: sua(v.hanChe), chuThich: ctMoi.join("\n") };
+  const ctMoi = [...doi].sort((a, b) => a[1] - b[1]).map(([cu, moi]) => `${soMu(moi)} ${ghi.get(cu)}`);
+  return { noiDung: sua(v.noiDung), uuDiem: sua(v.uuDiem), hanChe: sua(v.hanChe), chuThich: [...ctMoi, ...khongSo].join("\n") };
 }
 
 // ================= Báo cáo tổng hợp đợt / học kỳ / năm học (thống kê theo lớp/chi đoàn) =================

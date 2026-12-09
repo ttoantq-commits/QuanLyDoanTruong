@@ -53,6 +53,9 @@ describe("Đồng bộ chú thích", () => {
     const { dongBoChuThich } = await import("@/lib/services/bao-cao-tu-dien");
     const v = { noiDung: "Có 03 điểm 10¹.", uuDiem: "- 02 việc tốt²", hanChe: "- 01 đi muộn³", chuThich: "¹ A\n² B\n³ C" };
     expect(dongBoChuThich({ ...v, chuThich: "" })).toEqual({ noiDung: "Có 03 điểm 10.", uuDiem: "- 02 việc tốt", hanChe: "- 01 đi muộn", chuThich: "" });
+    // Đánh số theo thứ tự xuất hiện từ trên xuống, không theo thứ tự cũ
+    expect(dongBoChuThich({ noiDung: "Có X⁴.", uuDiem: "- Y¹, Z²", hanChe: "- W³", chuThich: "¹ A\n² B\n³ C\n⁴ D" }))
+      .toEqual({ noiDung: "Có X¹.", uuDiem: "- Y², Z³", hanChe: "- W⁴", chuThich: "¹ D\n² A\n³ B\n⁴ C" });
     expect(dongBoChuThich({ ...v, chuThich: "¹ A\n³ C" })).toEqual({ noiDung: "Có 03 điểm 10¹.", uuDiem: "- 02 việc tốt", hanChe: "- 01 đi muộn²", chuThich: "¹ A\n² C" });
   });
 });
