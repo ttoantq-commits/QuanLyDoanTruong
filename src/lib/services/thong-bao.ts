@@ -66,6 +66,16 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
           ORDER BY 4 DESC LIMIT ${TOI_DA}`, [toi])).rows,
       (r) => ({ loai: "Cờ đỏ", noiDung: `${r.ho_ten} đã chấm lớp ${r.lop} (${r.tuan})`, href: `/nhap-diem?tuan=${r.tuan_id}` }));
     }
+    // Cờ đỏ gửi báo cáo tuần: quản trị/BGH thấy tất cả, GVCN thấy lớp mình
+    const lopGvcn = p.vaiTro.filter((v) => v.vaiTro === "GVCN" && v.lopId).map((v) => v.lopId!);
+    if (qt || coVaiTro(p, "BGH") || lopGvcn.length) {
+      them((await c.query(
+        `SELECT n.ho_ten, l.ten AS lop, t.ten AS tuan, b.gui_luc AS luc, b.tuan_id, b.lop_id FROM bao_cao_co_do b
+           JOIN nguoi_dung n ON n.id = b.nguoi_gui_id JOIN lop l ON l.id = b.lop_id JOIN tuan t ON t.id = b.tuan_id
+          WHERE b.gui_luc > ${tu} AND b.nguoi_gui_id <> $1 ${qt || coVaiTro(p, "BGH") ? "" : "AND b.lop_id = ANY($2::bigint[])"}
+          ORDER BY b.gui_luc DESC LIMIT ${TOI_DA}`, qt || coVaiTro(p, "BGH") ? [toi] : [toi, lopGvcn])).rows,
+      (r) => ({ loai: "Báo cáo cờ đỏ", noiDung: `${r.ho_ten} đã gửi báo cáo lớp ${r.lop} (${r.tuan})`, href: `/bao-cao-co-do?tuan=${r.tuan_id}&lop=${r.lop_id}` }));
+    }
     // Báo cáo được gửi cho giáo viên
     if (gv) {
       them((await c.query(

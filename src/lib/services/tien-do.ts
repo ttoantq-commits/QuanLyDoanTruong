@@ -10,7 +10,7 @@ import { danhSachPhanCong } from "@/lib/services/cham-diem";
 export type DongTienDo = {
   lopChamId: string; tenLopCham: string; lopBiChamId: string; tenLopBiCham: string;
   coDo: { id: string | null; hoTen: string }[];
-  soGhiNhan: number; ngayCoGhi: string[]; daNhapDiem: boolean; diem: string | null; lanCuoi: string | null;
+  soGhiNhan: number; ngayCoGhi: string[]; daNhapDiem: boolean; daGuiBaoCao: boolean; diem: string | null; lanCuoi: string | null;
 };
 
 /** Quản trị/BGH thấy mọi phân công; tài khoản chỉ là cờ đỏ thấy phân công của lớp mình (danhSachPhanCong đã lọc). */
@@ -27,6 +27,7 @@ export async function tienDoCoDo(p: PhienTruong, tuanId: string): Promise<DongTi
          FROM ghi_nhan WHERE tuan_id = $1 AND huy_luc IS NULL GROUP BY lop_id`, [tuanId])).rows;
     const dt = (await c.query(
       `SELECT lop_id, tinh_trang, diem::text, coalesce(sua_luc, nhap_luc) AS luc FROM diem_tuan WHERE tuan_id = $1 AND huy_luc IS NULL`, [tuanId])).rows;
+    const bcg = (await c.query(`SELECT lop_id FROM bao_cao_co_do WHERE tuan_id = $1 AND gui_luc IS NOT NULL`, [tuanId])).rows.map((r) => String(r.lop_id));
     return pc.map((x) => {
       const g = gn.find((r) => String(r.lop_id) === x.lopBiChamId);
       const d = dt.find((r) => String(r.lop_id) === x.lopBiChamId);
@@ -34,7 +35,7 @@ export async function tienDoCoDo(p: PhienTruong, tuanId: string): Promise<DongTi
       return {
         lopChamId: x.lopChamId, tenLopCham: x.tenLopCham, lopBiChamId: x.lopBiChamId, tenLopBiCham: x.tenLopBiCham,
         coDo: cd.filter((r) => String(r.lop_id) === x.lopChamId).map((r) => ({ id: r.nguoi_dung_id ? String(r.nguoi_dung_id) : null, hoTen: r.ho_ten })),
-        soGhiNhan: g?.so ?? 0, ngayCoGhi: (g?.ngay ?? []).sort(), daNhapDiem: !!d, diem: d?.tinh_trang === "CO_DIEM" ? d.diem : null,
+        soGhiNhan: g?.so ?? 0, ngayCoGhi: (g?.ngay ?? []).sort(), daNhapDiem: !!d, daGuiBaoCao: bcg.includes(x.lopBiChamId), diem: d?.tinh_trang === "CO_DIEM" ? d.diem : null,
         lanCuoi: cuoi.length ? new Date(Math.max(...cuoi)).toISOString() : null,
       };
     });
@@ -44,9 +45,9 @@ export async function tienDoCoDo(p: PhienTruong, tuanId: string): Promise<DongTi
 export type NhomTienDo = "CHUA_CO_THANH_VIEN" | "CHUA_CHAM" | "DANG_CHAM" | "XONG";
 /** Xếp một phân công vào nhóm trạng thái để hiển thị gộp. */
 export function nhomTienDo(x: DongTienDo): NhomTienDo {
-  if (x.daNhapDiem) return "XONG";
-  if (!x.coDo.length) return "CHUA_CO_THANH_VIEN";
-  return x.soGhiNhan ? "DANG_CHAM" : "CHUA_CHAM";
+  if (x.daGuiBaoCao) return "XONG";
+  if (!x.coDo.length && !x.soGhiNhan && !x.daNhapDiem) return "CHUA_CO_THANH_VIEN";
+  return x.soGhiNhan || x.daNhapDiem ? "DANG_CHAM" : "CHUA_CHAM";
 }
 
 /** Gửi tin nhắn riêng nhắc các cờ đỏ (có tài khoản) của một hoặc nhiều lớp. Trả về số người được nhắc. */

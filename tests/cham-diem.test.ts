@@ -357,3 +357,36 @@ describe("Chuông thông báo", () => {
     expect((await tb.thongBao(ptB)).ds.some((x) => x.noiDung.includes("Chào cả nhóm"))).toBe(false);
   });
 });
+
+describe("Báo cáo cờ đỏ", () => {
+  it("cờ đỏ gửi báo cáo lớp mình chấm; GVCN lớp đó chỉ xem được sau khi gửi; cờ đỏ khác không gửi được", async () => {
+    const b = await import("@/lib/services/bao-cao-co-do");
+    const ds = await b.baoCaoCoDo(cd1, tuanA2);
+    expect(ds.ds).toHaveLength(1);
+    const lop = ds.ds[0].lopId;
+    await cd.luuDiem(cd1, { tuanId: tuanA2, lopId: lop, tinhTrang: "CO_DIEM", diem: "9", uuDiem: "Sạch đẹp" });
+    const { matKhauTam } = await taoTaiKhoan(A.phien, { tenDangNhap: "gvcnA", hoTen: "GVCN A", vaiTro: ["GVCN"], lopId: lop });
+    const p1 = await dangNhapLai(A.ma, "gvcnA", matKhauTam);
+    await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
+    const gv = (await dangNhapLai(A.ma, "gvcnA", "MatKhau12345")).phien;
+    expect((await b.baoCaoCoDo(gv, tuanA2)).ds).toHaveLength(0);
+    await expect(b.guiBaoCaoCoDo(cd2, { tuanId: tuanA2, lopId: lop, gui: true })).rejects.toThrow();
+    await b.guiBaoCaoCoDo(cd1, { tuanId: tuanA2, lopId: lop, gui: true });
+    const x = (await b.baoCaoCoDo(gv, tuanA2)).ds;
+    expect(x).toHaveLength(1);
+    expect(x[0]).toMatchObject({ diem: "9", uuDiem: "Sạch đẹp", guiDuoc: false });
+    const { tienDoCoDo, nhomTienDo } = await import("@/lib/services/tien-do");
+    expect(nhomTienDo((await tienDoCoDo(ptA, tuanA2)).find((r) => r.lopBiChamId === lop)!)).toBe("XONG");
+  });
+});
+
+describe("Cá nhân", () => {
+  it("tự sửa họ tên của mình", async () => {
+    const { suaHoTenCuaToi } = await import("@/lib/services/tai-khoan");
+    await suaHoTenCuaToi(cd1, "Nguyễn Văn Cờ Đỏ");
+    const a = await admin();
+    expect((await a.query(`SELECT ho_ten FROM nguoi_dung WHERE id = $1`, [cd1.nguoiDung.id])).rows[0].ho_ten).toBe("Nguyễn Văn Cờ Đỏ");
+    await a.end();
+    await expect(suaHoTenCuaToi(cd1, " ")).rejects.toThrow();
+  });
+});

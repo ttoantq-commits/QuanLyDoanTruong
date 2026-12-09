@@ -108,6 +108,17 @@ export async function suaHoTen(p: PhienTruong, nguoiDungId: string, hoTenMoi: st
   });
 }
 
+/** Mỗi người tự sửa họ tên của mình (dùng trong báo cáo, chữ ký). */
+export async function suaHoTenCuaToi(p: PhienTruong, hoTenMoi: string, ip?: string | null) {
+  const hoTen = kiemTra(HO_TEN, hoTenMoi);
+  const id = p.nguoiDung.id;
+  await giaoDich(nguCanh(p), async (c) => {
+    const cu = await c.query(`SELECT ho_ten FROM nguoi_dung WHERE id = $1`, [id]);
+    await c.query(`UPDATE nguoi_dung SET ho_ten = $2, sua_luc = now() WHERE id = $1`, [id, hoTen]);
+    await ghiLichSu(c, nguoiThucHien(p, p.vaiTro[0]?.vaiTro ?? "CA_NHAN", ip), { bang: "nguoi_dung", banGhiId: id, hanhDong: "SUA", cu: { hoTen: cu.rows[0]?.ho_ten }, moi: { hoTen } });
+  });
+}
+
 export async function khoaTaiKhoan(p: PhienTruong, nguoiDungId: string, khoa: boolean, ip?: string | null) {
   const vtDung = batBuocVaiTro(p, "QUAN_TRI_TRUONG");
   const id = kiemTra(ID, nguoiDungId);

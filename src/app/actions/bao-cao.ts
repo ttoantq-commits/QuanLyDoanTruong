@@ -54,3 +54,10 @@ export const hdGuiBaoCaoKy = async (_: KetQua, f: FormData) =>
     await guiBaoCaoKy(p, s(f, "loai") as "TUAN", s(f, "id") || null, gui, ip);
     return gui ? "Đã gửi. GVCN đã xem và in được báo cáo này." : "Đã thu hồi.";
   });
+export const hdGuiBaoCaoCoDo = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { guiBaoCaoCoDo } = await import("@/lib/services/bao-cao-co-do");
+    const gui = s(f, "gui") === "1";
+    await guiBaoCaoCoDo(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), gui }, ip);
+    return gui ? "Đã gửi báo cáo. GVCN lớp đã xem được." : "Đã thu hồi báo cáo.";
+  });

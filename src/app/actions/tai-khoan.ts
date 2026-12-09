@@ -68,3 +68,12 @@ export async function hanhDongThuHoiVaiTro(_: KetQua, f: FormData): Promise<KetQ
     return { thongBao: "Đã thu hồi vai trò." };
   });
 }
+
+export async function hanhDongSuaHoTenCuaToi(_: KetQua, f: FormData): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  return chay(async () => {
+    await tk.suaHoTenCuaToi(p, s(f, "hoTen"), await layIp());
+    revalidatePath("/", "layout");
+    return { thongBao: "Đã lưu họ tên. Báo cáo sẽ dùng tên mới." };
+  });
+}
