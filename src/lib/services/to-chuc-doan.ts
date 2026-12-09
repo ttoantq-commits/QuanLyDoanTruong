@@ -1,0 +1,91 @@
+// Tổ chức Đoàn và cán sự lớp: gán chức vụ cho giáo viên hoặc học sinh.
+// Tên chức vụ tự đặt theo người giữ: giáo viên → "Bí thư chi đoàn Giáo viên", học sinh → "Bí thư chi đoàn lớp 10A2", "Lớp trưởng lớp 10A2".
+import { giaoDich } from "@/lib/db";
+import { LoiNghiepVu } from "@/lib/loi";
+import { ghiLichSu } from "@/lib/services/nhat-ky";
+import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
+import { ID, kiemTra } from "@/lib/services/kiem-tra";
+import type { PhienTruong } from "@/lib/services/xac-thuc";
+import type { VaiTro } from "@/lib/vai-tro";
+import { soSanhHoTen } from "@/lib/dinh-dang";
+
+export const CHUC_VU = ["BI_THU", "PHO_BI_THU", "UV_BTV", "UV_BCH", "BI_THU_CD", "PHO_BI_THU_CD", "LOP_TRUONG", "LOP_PHO"] as const;
+export type ChucVu = (typeof CHUC_VU)[number];
+export const NHAN_CHUC_VU: Record<ChucVu, string> = {
+  BI_THU: "Bí thư Đoàn trường", PHO_BI_THU: "Phó Bí thư Đoàn trường", UV_BTV: "UV BTV Đoàn trường", UV_BCH: "UV BCH Đoàn trường",
+  BI_THU_CD: "Bí thư chi đoàn", PHO_BI_THU_CD: "Phó Bí thư chi đoàn", LOP_TRUONG: "Lớp trưởng", LOP_PHO: "Lớp phó",
+};
+/** Chức vụ chỉ dành cho học sinh. */
+export const CHI_HOC_SINH: ChucVu[] = ["LOP_TRUONG", "LOP_PHO"];
+export const SUA_TCD: VaiTro[] = ["DOAN_TRUONG", "PHU_TRACH", "QUAN_TRI_TRUONG"];
+
+export function tenChucVu(cv: ChucVu, tenLop: string | null): string {
+  if (cv === "BI_THU_CD" || cv === "PHO_BI_THU_CD") return `${NHAN_CHUC_VU[cv]} ${tenLop ? `lớp ${tenLop}` : "Giáo viên"}`;
+  if (cv === "LOP_TRUONG" || cv === "LOP_PHO") return `${NHAN_CHUC_VU[cv]} lớp ${tenLop ?? "?"}`;
+  return NHAN_CHUC_VU[cv];
+}
+
+export type ThanhVienDoan = {
+  loai: "GV" | "HS"; nguoiId: string; hoTen: string; tenLop: string | null;
+  chucVu: ChucVu[]; tenChucVu: string[];
+};
+
+function namHoc(p: PhienTruong) {
+  if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
+  return p.namHoc;
+}
+
+export async function danhSachToChucDoan(p: PhienTruong): Promise<ThanhVienDoan[]> {
+  batBuocVaiTro(p, ...SUA_TCD, "BGH", "GVCN");
+  const nh = namHoc(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = await c.query(
+      `SELECT cv.chuc_vu, cv.giao_vien_id, cv.hoc_sinh_id, coalesce(g.ho_ten, h.ho_ten) AS ho_ten, l.ten AS ten_lop,
+              l.khoi, length(l.ten) AS dai
+         FROM chuc_vu_doan cv
+         LEFT JOIN giao_vien g ON g.id = cv.giao_vien_id
+         LEFT JOIN hoc_sinh h ON h.id = cv.hoc_sinh_id
+         LEFT JOIN lop l ON l.id = h.lop_id
+        WHERE cv.nam_hoc_id = $1`, [nh.id]);
+    const theoNguoi = new Map<string, ThanhVienDoan & { khoi: number | null; dai: number }>();
+    for (const x of r.rows) {
+      const loai: "GV" | "HS" = x.giao_vien_id ? "GV" : "HS";
+      const nguoiId = String(x.giao_vien_id ?? x.hoc_sinh_id);
+      const k = `${loai}:${nguoiId}`;
+      const tv: ThanhVienDoan & { khoi: number | null; dai: number } = theoNguoi.get(k) ?? { loai, nguoiId, hoTen: x.ho_ten, tenLop: x.ten_lop, chucVu: [] as ChucVu[], tenChucVu: [] as string[], khoi: x.khoi, dai: x.dai };
+      tv.chucVu.push(x.chuc_vu);
+      theoNguoi.set(k, tv);
+    }
+    const hang = (t: ThanhVienDoan) => Math.min(...t.chucVu.map((cv) => CHUC_VU.indexOf(cv)));
+    return [...theoNguoi.values()]
+      .map((t) => {
+        t.chucVu.sort((a, b) => CHUC_VU.indexOf(a) - CHUC_VU.indexOf(b));
+        t.tenChucVu = t.chucVu.map((cv) => tenChucVu(cv, t.tenLop));
+        return t;
+      })
+      .sort((a, b) => hang(a) - hang(b) || (a.loai === b.loai ? 0 : a.loai === "GV" ? -1 : 1)
+        || (a.khoi ?? 99) - (b.khoi ?? 99) || a.dai - b.dai || (a.tenLop ?? "").localeCompare(b.tenLop ?? "") || soSanhHoTen(a.hoTen, b.hoTen))
+      .map(({ khoi: _k, dai: _d, ...t }) => t);
+  });
+}
+
+/** Đặt toàn bộ chức vụ của một người (thay cho chức vụ cũ). Danh sách rỗng = bỏ khỏi tổ chức. */
+export async function luuChucVu(p: PhienTruong, v: { loai: "GV" | "HS"; nguoiId: string; chucVu: string[] }, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...SUA_TCD);
+  const nh = namHoc(p);
+  const id = kiemTra(ID, v.nguoiId);
+  const ds = [...new Set(v.chucVu)];
+  for (const cv of ds) if (!CHUC_VU.includes(cv as ChucVu)) throw new LoiNghiepVu("Chức vụ không hợp lệ.");
+  if (v.loai === "GV" && ds.some((cv) => CHI_HOC_SINH.includes(cv as ChucVu))) throw new LoiNghiepVu("Lớp trưởng, lớp phó chỉ chọn cho học sinh.");
+  const cot = v.loai === "GV" ? "giao_vien_id" : "hoc_sinh_id";
+  const bang = v.loai === "GV" ? "giao_vien" : "hoc_sinh";
+  await giaoDich(nguCanh(p), async (c) => {
+    const ng = (await c.query(`SELECT ho_ten FROM ${bang} WHERE id = $1 AND nam_hoc_id = $2`, [id, nh.id])).rows[0];
+    if (!ng) throw new LoiNghiepVu(v.loai === "GV" ? "Không tìm thấy giáo viên." : "Không tìm thấy học sinh.");
+    const cu = (await c.query(`DELETE FROM chuc_vu_doan WHERE ${cot} = $1 RETURNING chuc_vu`, [id])).rows.map((x) => x.chuc_vu);
+    for (const cv of ds) {
+      await c.query(`INSERT INTO chuc_vu_doan (truong_id, nam_hoc_id, ${cot}, chuc_vu) VALUES ($1,$2,$3,$4)`, [p.truong.id, nh.id, id, cv]);
+    }
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "chuc_vu_doan", banGhiId: id, hanhDong: "SUA", cu: { hoTen: ng.ho_ten, chucVu: cu }, moi: { chucVu: ds } });
+  });
+}

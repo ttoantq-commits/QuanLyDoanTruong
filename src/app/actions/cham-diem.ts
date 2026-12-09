@@ -20,7 +20,11 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 }
 
 export const hdSinhPhanCong = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => `Đã phân công xoay vòng ${await cd.sinhPhanCong(p, s(f, "tuanId"), ip)} lớp.`);
+  chay(async (p, ip) => {
+    const pv = (["TUAN", "HK1", "HK2", "NAM"] as const).find((x) => x === s(f, "phamVi")) ?? "TUAN";
+    const kq = await cd.sinhPhanCongTheoPhamVi(p, pv, s(f, "tuanId"), ip);
+    return pv === "TUAN" ? `Đã phân công xoay vòng ${kq.soLop} lớp.` : `Đã phân công xoay vòng ${kq.soLop} lớp cho ${kq.soTuan} tuần.`;
+  });
 export const hdDoiPhanCong = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await cd.doiPhanCong(p, { tuanId: s(f, "tuanId"), lopBiChamId: s(f, "lopBiChamId"), lopChamId: s(f, "lopChamId"), lyDo: s(f, "lyDo") }, ip);

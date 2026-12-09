@@ -1,0 +1,90 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { dongPool } from "@/lib/db";
+import * as nh from "@/lib/services/nam-hoc";
+import * as cd from "@/lib/services/cham-diem";
+import * as hs from "@/lib/services/hoc-sinh";
+import * as gv from "@/lib/services/giao-vien";
+import * as tcd from "@/lib/services/to-chuc-doan";
+import { taoTaiKhoan } from "@/lib/services/tai-khoan";
+import { doiMatKhau, type PhienTruong } from "@/lib/services/xac-thuc";
+import { dangNhapLai, taoQtht, taoTruongVaQtt } from "./tien-ich";
+import { soSanhHoTen } from "@/lib/dinh-dang";
+
+type T = Awaited<ReturnType<typeof taoTruongVaQtt>>;
+let A: T, B: T, ptA: PhienTruong, dtA: PhienTruong, ptB: PhienTruong, lop: nh.Lop[];
+
+async function taoNguoi(t: T, ten: string, vaiTro: string[]) {
+  const { matKhauTam } = await taoTaiKhoan(t.phien, { tenDangNhap: ten, hoTen: ten.toUpperCase(), vaiTro });
+  const p1 = await dangNhapLai(t.ma, ten, matKhauTam);
+  await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
+  return (await dangNhapLai(t.ma, ten, "MatKhau12345")).phien;
+}
+const lamMoi = async (p: PhienTruong, t: T) => (await dangNhapLai(t.ma, p.nguoiDung.tenDangNhap, "MatKhau12345")).phien;
+
+beforeAll(async () => {
+  const q = await taoQtht();
+  A = await taoTruongVaQtt(q.phien);
+  B = await taoTruongVaQtt(q.phien);
+  ptA = await taoNguoi(A, "ptgv", ["PHU_TRACH"]);
+  dtA = await taoNguoi(A, "dtgv", ["DOAN_TRUONG"]);
+  ptB = await taoNguoi(B, "ptgvb", ["PHU_TRACH"]);
+  await nh.taoNamHoc(ptA, { ten: "2026-2027", tuNgay: "2026-09-07", denNgay: "2027-05-30", cheDoCham: "NHAP_TONG", hienTai: true });
+  await nh.taoNamHoc(ptB, { ten: "2026-2027", tuNgay: "2026-09-07", denNgay: "2027-05-30", cheDoCham: "NHAP_TONG", hienTai: true });
+  ptA = await lamMoi(ptA, A); dtA = await lamMoi(dtA, A); ptB = await lamMoi(ptB, B);
+  await nh.taoNhieuLop(ptA, "10A1\n10A2\n10A3");
+  lop = await nh.danhSachLop(ptA);
+});
+afterAll(async () => { await dongPool(); });
+
+describe("Tên kiểu Việt", () => {
+  it("xếp theo Tên rồi Họ đệm", () => {
+    const ds = ["Trần Văn Bình", "Nguyễn Thị An", "Lê Ánh", "Phạm An"].sort(soSanhHoTen);
+    expect(ds).toEqual(["Nguyễn Thị An", "Phạm An", "Lê Ánh", "Trần Văn Bình"]);
+  });
+});
+
+describe("Giáo viên", () => {
+  it("thêm nhiều, phân GVCN (mỗi lớp một), GV bộ môn lấy môn mặc định", async () => {
+    expect(await gv.themNhieuGiaoVien(ptA, "Nguyễn Văn An; Toán; 0912345678\nTrần Thị Bình;Ngữ văn\nLê Cường")).toBe(3);
+    const ds = await gv.danhSachGiaoVien(ptA);
+    expect(ds.map((g) => g.hoTen)).toEqual(["Nguyễn Văn An", "Trần Thị Bình", "Lê Cường"]);
+    await gv.datChuNhiem(ptA, lop[0].id, ds[0].id);
+    await gv.datChuNhiem(ptA, lop[0].id, ds[1].id);
+    await gv.themBoMon(ptA, { lopId: lop[0].id, giaoVienId: ds[0].id, mon: "" });
+    await expect(gv.themBoMon(ptA, { lopId: lop[0].id, giaoVienId: ds[0].id, mon: "" })).rejects.toThrow(/đã dạy Toán/);
+    const pc = await gv.phanCongTheoLop(ptA);
+    expect(pc[0].chuNhiem?.hoTen).toBe("Trần Thị Bình");
+    expect(pc[0].boMon.map((b) => [b.hoTen, b.mon])).toEqual([["Nguyễn Văn An", "Toán"]]);
+    await gv.xoaBoMon(ptA, pc[0].boMon[0].id);
+    await gv.datChuNhiem(ptA, lop[0].id, null);
+    expect((await gv.phanCongTheoLop(ptA))[0]).toMatchObject({ chuNhiem: null, boMon: [] });
+    await expect(gv.datChuNhiem(ptB, lop[1].id, ds[0].id)).rejects.toThrow(/Không tìm thấy lớp/);
+  });
+});
+
+describe("Tổ chức Đoàn", () => {
+  it("tên chức vụ theo giáo viên / lớp của học sinh; lớp trưởng chỉ cho học sinh", async () => {
+    const g = (await gv.danhSachGiaoVien(ptA))[0];
+    await hs.themNhieuHocSinh(ptA, lop[1].id, "Phạm Minh Đức");
+    const h = (await hs.danhSachHocSinh(ptA, lop[1].id))[0];
+    await tcd.luuChucVu(dtA, { loai: "GV", nguoiId: g.id, chucVu: ["BI_THU_CD", "BI_THU"] });
+    await tcd.luuChucVu(dtA, { loai: "HS", nguoiId: h.id, chucVu: ["LOP_TRUONG", "PHO_BI_THU_CD"] });
+    await expect(tcd.luuChucVu(dtA, { loai: "GV", nguoiId: g.id, chucVu: ["LOP_TRUONG"] })).rejects.toThrow(/chỉ chọn cho học sinh/);
+    const ds = await tcd.danhSachToChucDoan(ptA);
+    expect(ds.map((t) => t.tenChucVu)).toEqual([
+      ["Bí thư Đoàn trường", "Bí thư chi đoàn Giáo viên"],
+      ["Phó Bí thư chi đoàn lớp 10A2", "Lớp trưởng lớp 10A2"],
+    ]);
+    await tcd.luuChucVu(dtA, { loai: "HS", nguoiId: h.id, chucVu: [] });
+    expect((await tcd.danhSachToChucDoan(ptA)).length).toBe(1);
+  });
+});
+
+describe("Phân công theo phạm vi", () => {
+  it("học kỳ 1 = tuần 1–18, cả năm = mọi tuần mở", async () => {
+    const t = await cd.danhSachTuanNhap(ptA);
+    expect((await cd.sinhPhanCongTheoPhamVi(ptA, "HK1", t[0].id)).soTuan).toBe(18);
+    expect((await cd.sinhPhanCongTheoPhamVi(ptA, "NAM", t[0].id)).soTuan).toBe(t.length);
+    expect((await cd.danhSachPhanCong(ptA, t[20].id)).length).toBe(3);
+  });
+});

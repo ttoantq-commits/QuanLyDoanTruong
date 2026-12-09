@@ -104,12 +104,12 @@ export async function suaHocSinh(p: PhienTruong, id: string, v: { hoTen: string;
 }
 
 /** Tên học sinh đang học của mọi lớp trong năm học (để chọn nhanh, ví dụ khi thêm cờ đỏ). */
-export async function tenHocSinhTheoLop(p: PhienTruong): Promise<{ lopId: string; hoTen: string }[]> {
+export async function tenHocSinhTheoLop(p: PhienTruong): Promise<{ id: string; lopId: string; hoTen: string }[]> {
   batBuocVaiTro(p, ...QUAN_LY, "BGH", "GVCN", "CO_DO");
   const nh = namHoc(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
-      `SELECT lop_id, ho_ten FROM hoc_sinh WHERE nam_hoc_id = $1 AND dang_dung ORDER BY lop_id, stt NULLS LAST, ho_ten`, [nh.id]);
-    return xepTheoTen(r.rows.map((x) => ({ lopId: String(x.lop_id), hoTen: x.ho_ten as string })), (h) => h.hoTen);
+      `SELECT id, lop_id, ho_ten FROM hoc_sinh WHERE nam_hoc_id = $1 AND dang_dung ORDER BY lop_id, stt NULLS LAST, ho_ten`, [nh.id]);
+    return xepTheoTen(r.rows.map((x) => ({ id: String(x.id), lopId: String(x.lop_id), hoTen: x.ho_ten as string })), (h) => h.hoTen);
   });
 }

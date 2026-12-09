@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { danhSachPhanCong, danhSachTuanNhap, tuanMacDinh } from "@/lib/services/cham-diem";
+import { SO_TUAN_HK1, danhSachPhanCong, danhSachTuanNhap, tuanMacDinh } from "@/lib/services/cham-diem";
 import { danhSachLop } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
@@ -27,23 +27,33 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
         <h1 className="text-lg font-bold">Phân công cờ đỏ</h1>
         <ChonTuan ds={ds} chon={chon.id} />
         {sua && (
-          <FormHanhDong action={hdSinhPhanCong} xacNhan={pc.length ? "Phân công hiện tại của tuần này (kể cả sửa tay) sẽ bị thay. Tiếp tục?" : undefined}>
+          <FormHanhDong action={hdSinhPhanCong} className="space-y-3"
+            xacNhan="Phân công cũ (kể cả sửa tay) của các tuần được chọn sẽ bị thay. Tuần đã chốt giữ nguyên. Tiếp tục?">
             <input type="hidden" name="tuanId" value={chon.id} />
-            <NutGui>{pc.length ? "Phân công lại (xoay vòng)" : "Phân công xoay vòng"}</NutGui>
-            <p className="mt-1 text-xs text-slate-500">Mỗi lớp chấm một lớp khác, đổi vòng theo số tuần; không lớp nào tự chấm mình.</p>
+            <div>
+              <label className="nhan">Phân công cho</label>
+              <select name="phamVi" className="o-nhap" defaultValue={pc.length ? "TUAN" : "NAM"}>
+                <option value="TUAN">{chon.ten} (tuần đang chọn)</option>
+                <option value="HK1">Học kỳ 1 (tuần 1 – {SO_TUAN_HK1})</option>
+                <option value="HK2">Học kỳ 2 (từ tuần {SO_TUAN_HK1 + 1})</option>
+                <option value="NAM">Cả năm học</option>
+              </select>
+            </div>
+            <NutGui>Phân công xoay vòng</NutGui>
+            <p className="text-xs text-slate-500">Mỗi lớp chấm một lớp khác, đổi vòng theo số tuần; không lớp nào tự chấm mình. Tuần đã chốt không bị thay.</p>
           </FormHanhDong>
         )}
       </div>
       <section className="the p-0">
-        <div className="px-4 pt-3 font-bold">Lớp bị chấm ← lớp chấm ({pc.length})</div>
+        <div className="grid grid-cols-2 gap-3 px-4 pt-3 text-sm font-bold"><span>Cờ đỏ lớp</span><span>› Chấm điểm lớp</span></div>
         <ul className="divide-y divide-slate-100">
-          {pc.map((x) => (
+          {[...pc].sort((a, b) => lop.findIndex((l) => l.id === a.lopChamId) - lop.findIndex((l) => l.id === b.lopChamId)).map((x) => (
             <li key={x.id} className="px-4 py-2 text-sm">
-              <b>{x.tenLopBiCham}</b> ← {x.tenLopCham}
+              <div className="grid grid-cols-2 gap-3"><b>{x.tenLopCham}</b><span>› <b>{x.tenLopBiCham}</b></span></div>
               {x.loai === "SUA_TAY" && <span className="huy-hieu ml-2 bg-amber-100 text-amber-800" title={x.lyDo ?? ""}>Sửa tay: {x.lyDo}</span>}
               {sua && (
                 <details>
-                  <summary className="cursor-pointer text-xs text-doan">Đổi lớp chấm</summary>
+                  <summary className="cursor-pointer text-xs text-doan">Đổi lớp chấm {x.tenLopBiCham}</summary>
                   <FormHanhDong action={hdDoiPhanCong} className="mt-1 grid gap-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
                     <input type="hidden" name="tuanId" value={chon.id} /><input type="hidden" name="lopBiChamId" value={x.lopBiChamId} />
                     <select name="lopChamId" className="o-nhap" defaultValue={x.lopChamId}>
