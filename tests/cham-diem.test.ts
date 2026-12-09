@@ -357,6 +357,20 @@ describe("Chuông thông báo", () => {
     expect(c.ds.some((x) => x.noiDung.startsWith("Cờ đỏ 1:"))).toBe(false);
     expect((await tb.thongBao(ptB)).ds.some((x) => x.noiDung.includes("Chào cả nhóm"))).toBe(false);
   });
+
+  it("xóa từng thông báo và xóa tất cả, chỉ ảnh hưởng người xóa", async () => {
+    const tb = await import("@/lib/services/thong-bao");
+    const truoc = (await tb.thongBao(ptA)).ds;
+    expect(truoc.length).toBeGreaterThan(1);
+    await tb.xoaThongBao(ptA, truoc[0].khoa);
+    const sau = (await tb.thongBao(ptA)).ds;
+    expect(sau.some((x) => x.khoa === truoc[0].khoa)).toBe(false);
+    expect(sau).toHaveLength(truoc.length - 1);
+    const cdTruoc = (await tb.thongBao(cd1)).ds.length;
+    await tb.xoaThongBao(ptA);
+    expect((await tb.thongBao(ptA)).ds).toHaveLength(0);
+    expect((await tb.thongBao(cd1)).ds).toHaveLength(cdTruoc);
+  });
 });
 
 describe("Báo cáo cờ đỏ", () => {

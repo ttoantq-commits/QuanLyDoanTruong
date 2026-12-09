@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type TB = { loai: string; noiDung: string; href: string; luc: string; moi: boolean };
+type TB = { khoa: string; loai: string; noiDung: string; href: string; luc: string; moi: boolean };
 
 function luc(s: string) {
   const d = new Date(s);
@@ -46,6 +46,10 @@ export function ChuongThongBao() {
     setMo(moi);
     if (moi && chuaDoc) { setChuaDoc(0); void fetch("/api/thong-bao", { method: "POST" }); }
   };
+  const xoa = (khoa?: string) => {
+    setDs((cu) => (khoa ? cu.filter((x) => x.khoa !== khoa) : []));
+    void fetch("/api/thong-bao", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(khoa ? { khoa } : {}) });
+  };
   return (
     <div ref={khung} className="relative shrink-0">
       <button type="button" onClick={bam} aria-label={`Thông báo${chuaDoc ? ` (${chuaDoc} mới)` : ""}`}
@@ -59,18 +63,26 @@ export function ChuongThongBao() {
       </button>
       {mo && (
         <div className="absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl bg-white text-slate-800 shadow-xl ring-1 ring-slate-200">
-          <div className="border-b border-slate-100 px-4 py-2.5 font-semibold">Thông báo</div>
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
+            <span className="font-semibold">Thông báo</span>
+            {ds.length > 0 && (
+              <button type="button" onClick={() => xoa()} className="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Xóa tất cả</button>
+            )}
+          </div>
           <div className="max-h-[70vh] overflow-y-auto">
             {!ds.length && <p className="px-4 py-6 text-center text-sm text-slate-500">Chưa có thông báo nào trong 14 ngày qua.</p>}
-            {ds.map((x, i) => (
-              <Link key={i} href={x.href} onClick={() => setMo(false)}
-                className={`block border-b border-slate-50 px-4 py-2.5 text-sm hover:bg-slate-50 ${x.moi ? "bg-blue-50/60" : ""}`}>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-doan">{x.moi && <span className="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />}{x.loai}</span>
-                  <span className="text-slate-400">{luc(x.luc)}</span>
-                </div>
-                <div className="mt-0.5">{x.noiDung}</div>
-              </Link>
+            {ds.map((x) => (
+              <div key={x.khoa} className={`flex items-start border-b border-slate-50 hover:bg-slate-50 ${x.moi ? "bg-blue-50/60" : ""}`}>
+                <Link href={x.href} onClick={() => setMo(false)} className="block min-w-0 flex-1 py-2.5 pl-4 text-sm">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-doan">{x.moi && <span className="mr-1 inline-block h-2 w-2 rounded-full bg-red-500" />}{x.loai}</span>
+                    <span className="text-slate-400">{luc(x.luc)}</span>
+                  </div>
+                  <div className="mt-0.5">{x.noiDung}</div>
+                </Link>
+                <button type="button" onClick={() => xoa(x.khoa)} aria-label="Xóa thông báo" title="Xóa"
+                  className="m-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600">×</button>
+              </div>
             ))}
           </div>
         </div>

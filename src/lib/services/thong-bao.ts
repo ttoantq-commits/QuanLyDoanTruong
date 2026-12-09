@@ -4,7 +4,7 @@ import { giaoDich } from "@/lib/db";
 import { coVaiTro, nguCanh } from "@/lib/services/phan-quyen";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 
-export type ThongBao = { loai: string; noiDung: string; href: string; luc: string; moi: boolean };
+export type ThongBao = { khoa: string; loai: string; noiDung: string; href: string; luc: string; moi: boolean };
 const SO_NGAY = 14;
 const TOI_DA = 30;
 const rutGon = (s: string, n = 80) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
@@ -15,10 +15,13 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
   const gv = coVaiTro(p, "GVCN", "BGH");
   const toi = p.nguoiDung.id;
   return giaoDich(nguCanh(p), async (c) => {
-    const xem = (await c.query(`SELECT xem_luc FROM thong_bao_doc WHERE nguoi_dung_id = $1`, [toi])).rows[0]?.xem_luc as Date | undefined;
+    const doc = (await c.query(`SELECT xem_luc, xoa_luc FROM thong_bao_doc WHERE nguoi_dung_id = $1`, [toi])).rows[0];
+    const xem = doc?.xem_luc as Date | undefined;
+    const daXoa = doc?.xoa_luc as Date | null | undefined;
+    const an = new Set((await c.query(`SELECT khoa FROM thong_bao_an WHERE nguoi_dung_id = $1`, [toi])).rows.map((r) => String(r.khoa)));
     const tu = `now() - interval '${SO_NGAY} days'`;
-    const ds: Omit<ThongBao, "moi">[] = [];
-    const them = (rows: Record<string, unknown>[], f: (r: Record<string, unknown>) => Omit<ThongBao, "moi" | "luc">) => {
+    const ds: Omit<ThongBao, "moi" | "khoa">[] = [];
+    const them = (rows: Record<string, unknown>[], f: (r: Record<string, unknown>) => Omit<ThongBao, "moi" | "luc" | "khoa">) => {
       for (const r of rows) ds.push({ ...f(r), luc: new Date(r.luc as string).toISOString() });
     };
 
@@ -110,8 +113,30 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
     }
 
     ds.sort((a, b) => b.luc.localeCompare(a.luc));
-    const ket = ds.slice(0, TOI_DA).map((x) => ({ ...x, moi: !xem || new Date(x.luc) > xem }));
+    const ket = ds
+      .map((x) => ({ ...x, khoa: khoaThongBao(x) }))
+      .filter((x) => !an.has(x.khoa) && (!daXoa || new Date(x.luc) > daXoa))
+      .slice(0, TOI_DA)
+      .map((x) => ({ ...x, moi: !xem || new Date(x.luc) > xem }));
     return { chuaDoc: ket.filter((x) => x.moi).length, ds: ket };
+  });
+}
+
+const khoaThongBao = (x: { loai: string; href: string; luc: string; noiDung: string }) =>
+  `${x.loai}|${x.href}|${x.luc}|${x.noiDung}`.slice(0, 400);
+
+/** Xóa một thông báo (khoa) hoặc xóa tất cả thông báo hiện có (không truyền khoa). */
+export async function xoaThongBao(p: PhienTruong, khoa?: string | null): Promise<void> {
+  await giaoDich(nguCanh(p), async (c) => {
+    if (khoa) {
+      await c.query(`DELETE FROM thong_bao_an WHERE nguoi_dung_id = $1 AND an_luc < now() - interval '${SO_NGAY + 1} days'`, [p.nguoiDung.id]);
+      await c.query(`INSERT INTO thong_bao_an (truong_id, nguoi_dung_id, khoa) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+        [p.truong.id, p.nguoiDung.id, khoa.slice(0, 400)]);
+    } else {
+      await c.query(`INSERT INTO thong_bao_doc (truong_id, nguoi_dung_id, xoa_luc) VALUES ($1, $2, now())
+        ON CONFLICT (nguoi_dung_id) DO UPDATE SET xoa_luc = now()`, [p.truong.id, p.nguoiDung.id]);
+      await c.query(`DELETE FROM thong_bao_an WHERE nguoi_dung_id = $1`, [p.nguoiDung.id]);
+    }
   });
 }
 
