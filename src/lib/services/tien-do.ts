@@ -41,13 +41,22 @@ export async function tienDoCoDo(p: PhienTruong, tuanId: string): Promise<DongTi
   });
 }
 
-/** Gửi tin nhắn riêng nhắc các cờ đỏ (có tài khoản) của một lớp. Trả về số người được nhắc. */
-export async function nhacCoDo(p: PhienTruong, v: { tuanId: string; lopChamId: string; noiDung: string }): Promise<number> {
+export type NhomTienDo = "CHUA_CO_THANH_VIEN" | "CHUA_CHAM" | "DANG_CHAM" | "XONG";
+/** Xếp một phân công vào nhóm trạng thái để hiển thị gộp. */
+export function nhomTienDo(x: DongTienDo): NhomTienDo {
+  if (x.daNhapDiem) return "XONG";
+  if (!x.coDo.length) return "CHUA_CO_THANH_VIEN";
+  return x.soGhiNhan ? "DANG_CHAM" : "CHUA_CHAM";
+}
+
+/** Gửi tin nhắn riêng nhắc các cờ đỏ (có tài khoản) của một hoặc nhiều lớp. Trả về số người được nhắc. */
+export async function nhacCoDo(p: PhienTruong, v: { tuanId: string; lopChamId?: string; lopChamIds?: string[]; noiDung: string }): Promise<number> {
   batBuocVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH");
-  const ds = (await tienDoCoDo(p, v.tuanId)).filter((x) => x.lopChamId === v.lopChamId);
-  if (!ds.length) throw new LoiNghiepVu("Lớp này không có phân công trong tuần.");
+  const lop = new Set([...(v.lopChamIds ?? []), ...(v.lopChamId ? [v.lopChamId] : [])]);
+  const ds = (await tienDoCoDo(p, v.tuanId)).filter((x) => lop.has(x.lopChamId));
+  if (!ds.length) throw new LoiNghiepVu("Không có phân công nào trong tuần cho các lớp đã chọn.");
   const nguoi = [...new Set(ds.flatMap((x) => x.coDo.map((c) => c.id)).filter((x): x is string => !!x))];
-  if (!nguoi.length) throw new LoiNghiepVu("Cờ đỏ của lớp này chưa có tài khoản để nhắc.");
+  if (!nguoi.length) throw new LoiNghiepVu("Cờ đỏ của các lớp này chưa có tài khoản để nhắc.");
   for (const id of nguoi) await guiRieng(p, id, v.noiDung);
   return nguoi.length;
 }

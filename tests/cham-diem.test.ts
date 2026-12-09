@@ -309,7 +309,7 @@ describe("Tổng quan: tiến độ cờ đỏ", () => {
     expect(ds).toHaveLength(4);
     const dong = ds.find((x) => x.lopChamId === lopA[0].id)!;
     expect(dong.coDo.map((c) => c.id)).toContain(cd1.nguoiDung.id);
-    expect(await nhacCoDo(ptA, { tuanId: tuanA2, lopChamId: lopA[0].id, noiDung: "Nhắc chấm điểm tuần 2" })).toBe(1);
+    expect(await nhacCoDo(ptA, { tuanId: tuanA2, lopChamIds: [lopA[0].id], noiDung: "Nhắc chấm điểm tuần 2" })).toBe(1);
     await expect(nhacCoDo(cd1, { tuanId: tuanA2, lopChamId: lopA[0].id, noiDung: "x" })).rejects.toThrow(/quyền/);
     const cua = await tienDoCoDo(cd1, tuanA2);
     expect(cua.map((x) => x.lopChamId)).toEqual([lopA[0].id]);

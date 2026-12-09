@@ -2,13 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { TEN_VAI_TRO } from "@/lib/vai-tro";
-import { tienDoCoDo } from "@/lib/services/tien-do";
+import { nhomTienDo, tienDoCoDo, type NhomTienDo } from "@/lib/services/tien-do";
 import { danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdNhacCoDo } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, thuVN } from "@/lib/dinh-dang";
+
+const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
+  { ma: "CHUA_CHAM", ten: "chưa chấm", mau: "bg-red-100 text-red-800",
+    nhac: (t) => `Nhắc: ${t} các em chưa có ghi nhận nào cho lớp được phân công. Các em cập nhật ngay nhé.` },
+  { ma: "DANG_CHAM", ten: "đã ghi nhận nhưng chưa tạo báo cáo tuần (chưa có điểm tuần)", mau: "bg-amber-100 text-amber-800",
+    nhac: (t) => `Nhắc: ${t} các em đã ghi nhận nhưng chưa tạo báo cáo tuần. Các em hoàn tất điểm tuần trước Chủ nhật nhé.` },
+  { ma: "CHUA_CO_THANH_VIEN", ten: "chưa có thành viên cờ đỏ", mau: "bg-slate-200 text-slate-700", nhac: () => "" },
+  { ma: "XONG", ten: "đã hoàn thành", mau: "bg-green-100 text-green-800", nhac: () => "" },
+];
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
@@ -23,7 +32,6 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const tienDo = tuan ? await tienDoCoDo(p, tuan.id).catch(() => []) : [];
   const xong = tienDo.filter((x) => x.daNhapDiem).length;
   const chuaLam = tienDo.filter((x) => !x.daNhapDiem && x.soGhiNhan === 0);
-  const ngayTrongTuan = tuan ? Array.from({ length: 7 }, (_, i) => new Date(Date.parse(tuan.tuNgay + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10)) : [];
   return (
     <div className="space-y-4">
       {sp["da-doi-mk"] && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.</p>}
@@ -51,7 +59,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
       {tuan && tienDo.length > 0 && (
         <section className="the space-y-3 p-0">
           <div className="px-4 pt-3">
-            <h2 className="font-bold">{coDo ? "Tiến độ chấm của lớp em" : "Tiến độ cờ đỏ"} · {tuan.ten}</h2>
+            <h2 className="font-bold">{coDo ? `Tiến độ chấm điểm ${tuan.ten}` : `Tiến độ cờ đỏ · ${tuan.ten}`}</h2>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full bg-green-500" style={{ width: `${Math.round((xong / tienDo.length) * 100)}%` }} />
             </div>
@@ -59,41 +67,42 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
               Đã có điểm <b>{xong}/{tienDo.length}</b> lớp · Chưa có ghi nhận nào: <b className={chuaLam.length ? "text-red-700" : ""}>{chuaLam.length}</b> lớp
             </p>
           </div>
-          <ul className="divide-y divide-slate-100">
-            {[...tienDo].sort((a, b) => Number(a.daNhapDiem) - Number(b.daNhapDiem) || a.soGhiNhan - b.soGhiNhan).map((x) => (
-              <li key={x.lopBiChamId} className="space-y-1 px-4 py-2 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Cờ đỏ <b>{x.tenLopCham}</b> › <b>{x.tenLopBiCham}</b>
-                    <span className="text-xs text-slate-500"> · {x.coDo.length ? x.coDo.map((c) => c.hoTen).join(", ") : "chưa có thành viên"}</span></span>
-                  <span className={`huy-hieu ${x.daNhapDiem ? "bg-green-100 text-green-800" : x.soGhiNhan ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800"}`}>
-                    {x.daNhapDiem ? `Có điểm${x.diem ? ` ${diemVN(x.diem)}` : ""}` : x.soGhiNhan ? "Đang chấm" : "Chưa chấm"}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  {ngayTrongTuan.map((n) => (
-                    <span key={n} title={n} className={`rounded px-1.5 py-0.5 text-[11px] ${x.ngayCoGhi.includes(n) ? "bg-blue-100 text-doan" : "bg-slate-100 text-slate-400"}`}>
-                      {thuVN(n).replace("Thứ ", "T").replace("Chủ nhật", "CN")}
-                    </span>
-                  ))}
-                  <span className="ml-1 text-xs text-slate-500">{x.soGhiNhan} ghi nhận{x.lanCuoi ? ` · lần cuối ${gioVN(x.lanCuoi)}` : ""}</span>
-                </div>
-                {coDo && (
-                  <Link className="nut-phu mt-1" href={`/nhap-diem?tuan=${tuan.id}`}>{x.daNhapDiem ? "Xem / sửa ghi nhận" : "Vào chấm ngay"}</Link>
-                )}
-                {quanTri && !x.daNhapDiem && x.coDo.some((c) => c.id) && (
-                  <details>
-                    <summary className="cursor-pointer text-xs text-doan">Nhắc nhở</summary>
-                    <FormHanhDong action={hdNhacCoDo} className="mt-1 flex items-end gap-2">
-                      <input type="hidden" name="tuanId" value={tuan.id} /><input type="hidden" name="lopChamId" value={x.lopChamId} />
-                      <input name="noiDung" className="o-nhap flex-1" required maxLength={500}
-                        defaultValue={`Nhắc: ${tuan.ten} các em chưa hoàn thành chấm lớp ${x.tenLopBiCham}. Các em cập nhật ghi nhận và điểm trước Chủ nhật nhé.`} />
-                      <NutGui className="nut-phu">Gửi</NutGui>
-                    </FormHanhDong>
+          <div className="divide-y divide-slate-100">
+            {NHOM.map((n) => {
+              const ds = tienDo.filter((x) => nhomTienDo(x) === n.ma).sort((a, b) => a.tenLopCham.localeCompare(b.tenLopCham, "vi", { numeric: true }));
+              if (!ds.length) return null;
+              const coTk = ds.filter((x) => x.coDo.some((c) => c.id));
+              return (
+                <div key={n.ma} className="space-y-1 px-4 py-2 text-sm">
+                  <div className="flex flex-wrap items-start gap-2">
+                    <span className={`huy-hieu shrink-0 ${n.mau}`}>{ds.length}</span>
+                    <p className="min-w-0 flex-1">{coDo ? "Lớp em" : <>Cờ đỏ <b>{ds.map((x) => x.tenLopCham).join(", ")}</b></>} {n.ten}</p>
+                  </div>
+                  <details className="pl-9">
+                    <summary className="cursor-pointer text-xs text-doan">Chi tiết{quanTri && n.ma !== "XONG" && coTk.length ? " · Nhắc nhở cả nhóm" : ""}</summary>
+                    <ul className="mt-1 space-y-0.5 text-xs text-slate-600">
+                      {ds.map((x) => (
+                        <li key={x.lopBiChamId}>
+                          <b>{x.tenLopCham}</b> › {x.tenLopBiCham}
+                          {x.coDo.length ? ` · ${x.coDo.map((c) => c.hoTen).join(", ")}` : ""}
+                          {` · ${x.soGhiNhan} ghi nhận`}{x.ngayCoGhi.length ? ` (${x.ngayCoGhi.map((d) => thuVN(d).replace("Thứ ", "T").replace("Chủ nhật", "CN")).join(", ")})` : ""}
+                          {x.diem ? ` · ${diemVN(x.diem)} điểm` : ""}{x.lanCuoi ? ` · ${gioVN(x.lanCuoi)}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                    {coDo && <Link className="nut-phu mt-2" href={`/nhap-diem?tuan=${tuan.id}`}>{n.ma === "XONG" ? "Xem / sửa ghi nhận" : "Vào chấm ngay"}</Link>}
+                    {quanTri && n.ma !== "XONG" && coTk.length > 0 && (
+                      <FormHanhDong action={hdNhacCoDo} className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
+                        <input type="hidden" name="tuanId" value={tuan.id} /><input type="hidden" name="lopChamIds" value={coTk.map((x) => x.lopChamId).join(",")} />
+                        <input name="noiDung" className="o-nhap flex-1" required maxLength={500} defaultValue={n.nhac(tuan.ten)} />
+                        <NutGui className="nut-phu">Gửi cho {coTk.length} lớp</NutGui>
+                      </FormHanhDong>
+                    )}
                   </details>
-                )}
-              </li>
-            ))}
-          </ul>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
 

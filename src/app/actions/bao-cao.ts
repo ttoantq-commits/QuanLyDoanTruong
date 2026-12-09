@@ -46,4 +46,4 @@ export const hdGuiTinNhan = async (_: KetQua, f: FormData) =>
     return "Đã gửi.";
   });
 export const hdNhacCoDo = async (_: KetQua, f: FormData) =>
-  chay(async (p) => `Đã nhắc ${await nhacCoDo(p, { tuanId: s(f, "tuanId"), lopChamId: s(f, "lopChamId"), noiDung: s(f, "noiDung") })} cờ đỏ qua tin nhắn riêng.`);
+  chay(async (p) => `Đã nhắc ${await nhacCoDo(p, { tuanId: s(f, "tuanId"), lopChamIds: s(f, "lopChamIds").split(",").filter(Boolean), noiDung: s(f, "noiDung") })} cờ đỏ qua tin nhắn riêng.`);
