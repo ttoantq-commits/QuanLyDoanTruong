@@ -87,6 +87,17 @@ describe("Phân công theo phạm vi", () => {
     expect((await cd.sinhPhanCongTheoPhamVi(ptA, "NAM", t[0].id)).soTuan).toBe(t.length);
     expect((await cd.danhSachPhanCong(ptA, t[20].id)).length).toBe(3);
   });
+  it("khóa phân công: không phân công lại / sửa tay được; phạm vi bỏ qua tuần đã khóa; mở khóa được", async () => {
+    const t = await cd.danhSachTuanNhap(ptA);
+    expect(await cd.khoaPhanCong(ptA, { phamVi: "TUAN", tuanId: t[1].id, khoa: true })).toBe(1);
+    await expect(cd.khoaPhanCong(ptA, { phamVi: "TUAN", tuanId: t[1].id, khoa: true })).rejects.toThrow(/đã được khóa/);
+    await expect(cd.sinhPhanCongTheoPhamVi(ptA, "TUAN", t[1].id)).rejects.toThrow(/đã khóa/);
+    const pc = await cd.danhSachPhanCong(ptA, t[1].id);
+    await expect(cd.doiPhanCong(ptA, { tuanId: t[1].id, lopBiChamId: pc[0].lopBiChamId, lopChamId: "", lyDo: "x" })).rejects.toThrow(/đã khóa/);
+    expect((await cd.sinhPhanCongTheoPhamVi(ptA, "NAM", t[0].id)).soTuan).toBe(t.length - 1);
+    expect((await cd.danhSachTuanNhap(ptA))[1].pcKhoa).toBe(true);
+    expect(await cd.khoaPhanCong(ptA, { phamVi: "NAM", tuanId: t[0].id, khoa: false })).toBe(1);
+  });
 });
 
 describe("Tạo tài khoản cờ đỏ khi thêm thành viên", () => {

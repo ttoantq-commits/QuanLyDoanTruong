@@ -7,7 +7,7 @@ import { danhSachLop } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
-import { hdDoiPhanCong, hdSinhPhanCong } from "@/app/actions/cham-diem";
+import { hdDoiPhanCong, hdKhoaPhanCong, hdSinhPhanCong } from "@/app/actions/cham-diem";
 
 export const metadata: Metadata = { title: "Phân công cờ đỏ" };
 
@@ -19,13 +19,29 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
   if (ds.length === 0) return <p className="the text-sm">Chưa có tuần nào. <Link className="text-doan" href="/cau-hinh/tuan">Tạo tuần</Link></p>;
   const { tuan } = await searchParams;
   const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
-  const sua = coVaiTro(p, "PHU_TRACH") && chon.trangThai === "MO";
+  const quyen = coVaiTro(p, "PHU_TRACH");
+  const sua = quyen && chon.trangThai === "MO" && !chon.pcKhoa;
   const [pc, lop] = await Promise.all([danhSachPhanCong(p, chon.id), danhSachLop(p, true)]);
   return (
     <div className="space-y-3">
       <div className="the space-y-3">
         <h1 className="text-lg font-bold">Phân công cờ đỏ</h1>
         <ChonTuan ds={ds} chon={chon.id} />
+        {chon.pcKhoa && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm">🔒 Phân công {chon.ten} đã khóa: không phân công lại hay sửa tay được.</p>}
+        {quyen && (
+          <FormHanhDong action={hdKhoaPhanCong} className="flex flex-wrap items-end gap-2"
+            xacNhan={chon.pcKhoa ? "Mở khóa phân công? Sau đó có thể phân công lại hoặc sửa tay." : "Khóa phân công? Tuần chưa có phân công sẽ được tự xoay vòng rồi khóa."}>
+            <input type="hidden" name="tuanId" value={chon.id} />
+            <input type="hidden" name="khoa" value={chon.pcKhoa ? "0" : "1"} />
+            <select name="phamVi" className="o-nhap w-auto" defaultValue="TUAN" aria-label="Phạm vi khóa">
+              <option value="TUAN">{chon.ten}</option>
+              <option value="HK1">Học kỳ 1</option>
+              <option value="HK2">Học kỳ 2</option>
+              <option value="NAM">Cả năm học</option>
+            </select>
+            <NutGui className={chon.pcKhoa ? "nut-phu" : "nut-chinh"}>{chon.pcKhoa ? "🔓 Mở khóa phân công" : "🔒 Khóa phân công"}</NutGui>
+          </FormHanhDong>
+        )}
         {sua && (
           <FormHanhDong action={hdSinhPhanCong} className="space-y-3"
             xacNhan="Phân công cũ (kể cả sửa tay) của các tuần được chọn sẽ bị thay. Tuần đã chốt giữ nguyên. Tiếp tục?">
@@ -40,7 +56,7 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               </select>
             </div>
             <NutGui>Phân công xoay vòng</NutGui>
-            <p className="text-xs text-slate-500">Tuần chưa phân công được hệ thống tự xoay vòng: khối 12 → 10, lớp số lớn kiểm tra lớp liền sau (12C6 › 12C5 … 12C1 › 11B7 … 10A1 › 12C6), mỗi tuần dịch thêm một lớp. Bấm nút này để phân công lại; tuần đã chốt không bị thay.</p>
+            <p className="text-xs text-slate-500">Phân công tự động: tuần chưa phân công được hệ thống tự xoay vòng: khối 12 → 10, lớp số lớn kiểm tra lớp liền sau (12C6 › 12C5 … 12C1 › 11B7 … 10A1 › 12C6), mỗi tuần dịch thêm một lớp. Bấm nút này để phân công lại; tuần đã chốt hoặc đã khóa không bị thay.</p>
           </FormHanhDong>
         )}
       </div>

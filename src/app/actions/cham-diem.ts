@@ -25,6 +25,13 @@ export const hdSinhPhanCong = async (_: KetQua, f: FormData) =>
     const kq = await cd.sinhPhanCongTheoPhamVi(p, pv, s(f, "tuanId"), ip);
     return pv === "TUAN" ? `Đã phân công xoay vòng ${kq.soLop} lớp.` : `Đã phân công xoay vòng ${kq.soLop} lớp cho ${kq.soTuan} tuần.`;
   });
+export const hdKhoaPhanCong = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const pv = (["TUAN", "HK1", "HK2", "NAM"] as const).find((x) => x === s(f, "phamVi")) ?? "TUAN";
+    const khoa = s(f, "khoa") === "1";
+    const n = await cd.khoaPhanCong(p, { phamVi: pv, tuanId: s(f, "tuanId"), khoa }, ip);
+    return `${khoa ? "Đã khóa" : "Đã mở khóa"} phân công ${n} tuần.`;
+  });
 export const hdDoiPhanCong = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await cd.doiPhanCong(p, { tuanId: s(f, "tuanId"), lopBiChamId: s(f, "lopBiChamId"), lopChamId: s(f, "lopChamId"), lyDo: s(f, "lyDo") }, ip);

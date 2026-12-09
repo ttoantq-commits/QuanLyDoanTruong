@@ -42,15 +42,15 @@ function namHocHienTai(p: PhienTruong) {
   return p.namHoc;
 }
 
-type TuanRow = { id: string; soTuan: number; ten: string; tuNgay: string; denNgay: string; trangThai: "MO" | "DA_CHOT" };
+type TuanRow = { id: string; soTuan: number; ten: string; tuNgay: string; denNgay: string; trangThai: "MO" | "DA_CHOT"; pcKhoa: boolean };
 async function layTuan(c: PoolClient, namHocId: string, tuanId: string): Promise<TuanRow> {
   const r = await c.query(
-    `SELECT id, so_tuan, ten, tu_ngay, den_ngay, trang_thai FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`,
+    `SELECT id, so_tuan, ten, tu_ngay, den_ngay, trang_thai, pc_khoa_luc FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`,
     [tuanId, namHocId],
   );
   const x = r.rows[0];
   if (!x) throw new LoiNghiepVu("Không tìm thấy tuần (hoặc tuần đã hủy).");
-  return { id: String(x.id), soTuan: x.so_tuan, ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, trangThai: x.trang_thai };
+  return { id: String(x.id), soTuan: x.so_tuan, ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, trangThai: x.trang_thai, pcKhoa: !!x.pc_khoa_luc };
 }
 
 /** Các lớp mà người dùng (cờ đỏ) thuộc về trong năm học. */
@@ -138,7 +138,19 @@ export async function sinhPhanCong(p: PhienTruong, tuanId: string, ip?: string |
   return (await sinhPhanCongTheoPhamVi(p, "TUAN", tuanId, ip)).soLop;
 }
 
-/** Phân công xoay vòng theo tuần đang chọn, cả học kỳ hoặc cả năm học. Tuần đã chốt được bỏ qua (trừ khi chọn đúng tuần đó). */
+/** Các tuần (chưa hủy) thuộc phạm vi HK1 / HK2 / cả năm. */
+async function tuanTheoPhamVi(c: PoolClient, namHocId: string, phamVi: Exclude<PhamViPhanCong, "TUAN">, dieuKien = "") {
+  const hk = (await c.query(`SELECT hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc WHERE id = $1`, [namHocId])).rows[0];
+  // Tuần thuộc học kỳ khi ngày Thứ 2 của tuần nằm trong học kỳ; năm chưa khai báo học kỳ thì HK1 = tuần 1–18.
+  const dk = phamVi === "NAM" ? ""
+    : hk?.hk1_tu ? (phamVi === "HK1" ? `AND tu_ngay BETWEEN '${hk.hk1_tu}' AND '${hk.hk1_den}'` : `AND tu_ngay BETWEEN '${hk.hk2_tu}' AND '${hk.hk2_den}'`)
+    : phamVi === "HK1" ? `AND so_tuan <= ${SO_TUAN_HK1}` : `AND so_tuan > ${SO_TUAN_HK1}`;
+  return (await c.query(
+    `SELECT id, so_tuan, ten, trang_thai, pc_khoa_luc FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy ${dk} ${dieuKien} ORDER BY so_tuan`, [namHocId],
+  )).rows.map((x) => ({ id: String(x.id), soTuan: x.so_tuan as number, ten: x.ten as string, trangThai: x.trang_thai as string, pcKhoa: !!x.pc_khoa_luc }));
+}
+
+/** Phân công xoay vòng theo tuần đang chọn, cả học kỳ hoặc cả năm học. Tuần đã chốt hoặc đã khóa phân công được bỏ qua. */
 export async function sinhPhanCongTheoPhamVi(p: PhienTruong, phamVi: PhamViPhanCong, tuanId: string, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   kiemTra(ID, tuanId);
@@ -150,20 +162,36 @@ export async function sinhPhanCongTheoPhamVi(p: PhienTruong, phamVi: PhamViPhanC
     if (phamVi === "TUAN") {
       const t = await layTuan(c, nh.id, tuanId);
       if (t.trangThai === "DA_CHOT") throw new LoiNghiepVu("Tuần đã chốt, không đổi phân công được.");
+      if (t.pcKhoa) throw new LoiNghiepVu("Phân công tuần này đã khóa. Mở khóa trước khi phân công lại.");
       dsTuan = [{ id: tuanId, soTuan: t.soTuan, ten: t.ten, trangThai: t.trangThai }];
     } else {
-      const hk = (await c.query(`SELECT hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
-      // Tuần thuộc học kỳ khi ngày Thứ 2 của tuần nằm trong học kỳ; năm chưa khai báo học kỳ thì HK1 = tuần 1–18.
-      const dk = phamVi === "NAM" ? ""
-        : hk?.hk1_tu ? (phamVi === "HK1" ? `AND tu_ngay BETWEEN '${hk.hk1_tu}' AND '${hk.hk1_den}'` : `AND tu_ngay BETWEEN '${hk.hk2_tu}' AND '${hk.hk2_den}'`)
-        : phamVi === "HK1" ? `AND so_tuan <= ${SO_TUAN_HK1}` : `AND so_tuan > ${SO_TUAN_HK1}`;
-      dsTuan = (await c.query(
-        `SELECT id, so_tuan, ten, trang_thai FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy AND trang_thai = 'MO' ${dk} ORDER BY so_tuan`, [nh.id],
-      )).rows.map((x) => ({ id: String(x.id), soTuan: x.so_tuan, ten: x.ten, trangThai: x.trang_thai }));
-      if (!dsTuan.length) throw new LoiNghiepVu("Không có tuần nào còn mở trong phạm vi đã chọn.");
+      dsTuan = await tuanTheoPhamVi(c, nh.id, phamVi, "AND trang_thai = 'MO' AND pc_khoa_luc IS NULL");
+      if (!dsTuan.length) throw new LoiNghiepVu("Không có tuần nào còn mở và chưa khóa phân công trong phạm vi đã chọn.");
     }
     for (const t of dsTuan) await xoayChoTuan(c, p, nh.id, lop, t, { vaiTro: vt, ip, phamVi });
     return { soLop: lop.length, soTuan: dsTuan.length };
+  });
+}
+
+/** Khóa / mở khóa phân công (tuần đang chọn, học kỳ hoặc cả năm). Tuần chưa có phân công được tự xoay vòng trước khi khóa. */
+export async function khoaPhanCong(p: PhienTruong, v: { phamVi: PhamViPhanCong; tuanId: string; khoa: boolean }, ip?: string | null) {
+  const vt = batBuocVaiTro(p, "PHU_TRACH");
+  kiemTra(ID, v.tuanId);
+  const nh = namHocHienTai(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const ds = v.phamVi === "TUAN"
+      ? [await layTuan(c, nh.id, v.tuanId)]
+      : await tuanTheoPhamVi(c, nh.id, v.phamVi);
+    const can = ds.filter((t) => t.pcKhoa !== v.khoa);
+    if (!can.length) throw new LoiNghiepVu(v.khoa ? "Phân công đã được khóa." : "Phân công chưa bị khóa.");
+    if (v.khoa) for (const t of can) await tuPhanCongNeuChua(c, p, nh.id, t);
+    await c.query(`UPDATE tuan SET pc_khoa_luc = $2, pc_khoa_boi = $3 WHERE id = ANY($1::bigint[])`,
+      [can.map((t) => t.id), v.khoa ? new Date() : null, v.khoa ? p.nguoiDung.id : null]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
+      bang: "phan_cong", banGhiId: v.phamVi === "TUAN" ? v.tuanId : null, hanhDong: "SUA",
+      lyDo: v.khoa ? "Khóa phân công" : "Mở khóa phân công", moi: { phamVi: v.phamVi, tuan: can.map((t) => t.ten) },
+    });
+    return can.length;
   });
 }
 
@@ -179,6 +207,7 @@ export async function doiPhanCong(p: PhienTruong, v: { tuanId: string; lopBiCham
   await giaoDich(nguCanh(p), async (c) => {
     const t = await layTuan(c, nh.id, v.tuanId);
     if (t.trangThai === "DA_CHOT") throw new LoiNghiepVu("Tuần đã chốt, không đổi phân công được.");
+    if (t.pcKhoa) throw new LoiNghiepVu("Phân công tuần này đã khóa. Mở khóa trước khi sửa.");
     const cu = await c.query(
       `UPDATE phan_cong SET thu_hoi_luc = now() WHERE tuan_id = $1 AND lop_bi_cham_id = $2 AND thu_hoi_luc IS NULL RETURNING lop_cham_id`,
       [v.tuanId, v.lopBiChamId],
@@ -557,12 +586,12 @@ export async function danhSachTuanNhap(p: PhienTruong) {
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
-      `SELECT t.id, t.so_tuan, t.ten, t.tu_ngay, t.den_ngay, t.trang_thai,
+      `SELECT t.id, t.so_tuan, t.ten, t.tu_ngay, t.den_ngay, t.trang_thai, t.pc_khoa_luc IS NOT NULL AS pc_khoa,
               (SELECT count(*) FROM diem_tuan d WHERE d.tuan_id = t.id AND d.huy_luc IS NULL)::int AS da_nhap
          FROM tuan t WHERE t.nam_hoc_id = $1 AND NOT t.da_huy ORDER BY t.so_tuan`,
       [nh.id],
     );
-    return r.rows.map((x) => ({ id: String(x.id), soTuan: x.so_tuan, ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, trangThai: x.trang_thai as "MO" | "DA_CHOT", daNhap: x.da_nhap }));
+    return r.rows.map((x) => ({ id: String(x.id), soTuan: x.so_tuan, ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, trangThai: x.trang_thai as "MO" | "DA_CHOT", daNhap: x.da_nhap, pcKhoa: x.pc_khoa as boolean }));
   });
 }
 
