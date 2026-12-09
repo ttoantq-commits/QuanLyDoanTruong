@@ -8,7 +8,7 @@ import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { ChonTuan } from "@/components/chon-tuan";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { hdGuiBaoCao, hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi } from "@/app/actions/bao-cao";
+import { hdGuiBaoCao, hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi, hdTuDienNhanXet } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Báo cáo tuần" };
@@ -74,15 +74,25 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         <h2 className="text-lg font-bold">Báo cáo thi đua {bc.tuan.ten} ({ngayVN(bc.tuan.tuNgay)} – {ngayVN(bc.tuan.denNgay)})</h2>
         <p className="text-sm text-slate-500">{p.truong.ten} · Đã chấm {coDiem}/{bc.dong.length} lớp{bc.tuan.trangThai === "DA_CHOT" ? " · Đã chốt" : ""}</p>
         <h3 className="pt-2 font-semibold">Nhận xét chung</h3>
+        {bc.laQuanTri && (
+          <FormHanhDong action={hdTuDienNhanXet} className="print:hidden"
+            xacNhan="Viết lại nhận xét chung, ưu điểm, hạn chế và chú thích từ số liệu chấm của tuần. Các dòng bạn tự nhập thêm được giữ lại. Tiếp tục?">
+            <input type="hidden" name="tuanId" value={bc.tuan.id} />
+            <NutGui className="nut-phu">✨ Tự điền từ số liệu tuần</NutGui>
+            <p className="mt-1 text-xs text-slate-500">Lấy từ điểm, xếp hạng, việc tốt, vi phạm, điểm học tập (vd 03 điểm 10¹) do cờ đỏ ghi nhận; họ tên – lớp ghi ở phần chú thích cuối báo cáo. Có thể nhập thêm ý rồi bấm lại: máy sẽ sắp xếp lại phần số liệu và giữ ý bạn nhập.</p>
+          </FormHanhDong>
+        )}
         {bc.laQuanTri ? (
           <FormHanhDong action={hdLuuNhanXetChung} className="space-y-3 print:hidden">
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
             <textarea name="noiDung" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXetChung}
               placeholder="Tình hình chung của tuần: nền nếp, học tập, các lớp tiêu biểu, lớp cần nhắc nhở…" />
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className="nhan text-green-700">Ưu điểm</label><textarea name="uuDiem" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.uuDiem} /></div>
-              <div><label className="nhan text-red-700">Hạn chế</label><textarea name="hanChe" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.hanChe} /></div>
+              <div><label className="nhan text-green-700">Ưu điểm</label><textarea name="uuDiem" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.uuDiem} /></div>
+              <div><label className="nhan text-red-700">Hạn chế</label><textarea name="hanChe" rows={6} className="o-nhap" maxLength={5000} defaultValue={bc.hanChe} /></div>
             </div>
+            <div><label className="nhan">Chú thích cuối báo cáo (họ tên – lớp)</label>
+              <textarea name="chuThich" rows={4} className="o-nhap text-sm" maxLength={20000} defaultValue={bc.chuThich} placeholder="¹ Điểm 10: Nguyễn Văn An – 10A1; …" /></div>
             <NutGui className="nut-phu">Lưu nhận xét</NutGui>
           </FormHanhDong>
         ) : null}
@@ -90,6 +100,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           <p className="whitespace-pre-line">{bc.nhanXetChung || "Chưa có nhận xét chung."}</p>
           {bc.uuDiem && <p className="whitespace-pre-line"><b className="text-green-700">Ưu điểm:</b> {bc.uuDiem}</p>}
           {bc.hanChe && <p className="whitespace-pre-line"><b className="text-red-700">Hạn chế:</b> {bc.hanChe}</p>}
+          {bc.chuThich && <div className="border-t border-slate-200 pt-2 text-xs text-slate-600"><b>Chú thích:</b><p className="whitespace-pre-line">{bc.chuThich}</p></div>}
         </div>
       </section>
 

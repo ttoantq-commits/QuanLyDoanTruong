@@ -37,13 +37,13 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
         <div onClick={() => setMo(false)} className={`menu-phu absolute inset-0 bg-slate-900/50 transition-opacity ${mo ? "pointer-events-auto opacity-100" : "opacity-0"}`} />
         <aside className="menu-doc pointer-events-auto absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white text-slate-800 shadow-xl lg:shadow-none">
           <div className="bg-doan pt-[env(safe-area-inset-top)] text-white">
-            <div className="flex h-16 items-center gap-3 px-4">
+            <div className="flex h-16 items-center gap-2 pl-4 pr-3">
               <button type="button" onClick={dong} aria-label="Ẩn menu"
                 className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/10">
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
               <Link href="/tong-quan" onClick={() => setMo(false)} className="min-w-0 hover:opacity-90" title="Về trang chủ">
-                <div className="line-clamp-2 text-[15px] font-bold leading-[18px]">{tieuDe}</div>
+                <div className="truncate text-sm font-bold leading-5" title={tieuDe}>{tieuDe}</div>
                 <div className="truncate text-xs text-blue-100">{phuDe}</div>
               </Link>
             </div>

@@ -75,8 +75,8 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
         <section>
           <h2 className="font-bold">I. NHẬN XÉT CHUNG</h2>
           <p className="whitespace-pre-line text-justify">{bc.nhanXetChung || "…"}</p>
-          {bc.uuDiem && <p className="whitespace-pre-line text-justify"><b>1. Ưu điểm:</b> {bc.uuDiem}</p>}
-          {bc.hanChe && <p className="whitespace-pre-line text-justify"><b>{bc.uuDiem ? "2" : "1"}. Hạn chế:</b> {bc.hanChe}</p>}
+          {bc.uuDiem && <><p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.uuDiem}</p></>}
+          {bc.hanChe && <><p className="font-bold">{bc.uuDiem ? "2" : "1"}. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.hanChe}</p></>}
         </section>
 
         <section>
@@ -122,6 +122,12 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
         )}
 
         <ChuKyBaoCao nguoiLap={bc.nguoiGui ?? (bc.laQuanTri ? p.nguoiDung.hoTen : "")} biThu={ky.biThu} />
+        {bc.chuThich && (
+          <section className="mt-6 border-t border-black pt-1 text-[11pt]">
+            <p className="italic">Chú thích:</p>
+            <p className="whitespace-pre-line text-justify">{bc.chuThich}</p>
+          </section>
+        )}
       </article>
     </div>
   );

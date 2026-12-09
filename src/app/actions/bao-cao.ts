@@ -21,8 +21,15 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 
 export const hdLuuNhanXetChung = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await bc.luuNhanXetChung(p, s(f, "tuanId"), { noiDung: s(f, "noiDung"), uuDiem: s(f, "uuDiem"), hanChe: s(f, "hanChe") }, ip);
+    await bc.luuNhanXetChung(p, s(f, "tuanId"), {
+      noiDung: s(f, "noiDung"), uuDiem: s(f, "uuDiem"), hanChe: s(f, "hanChe"), ...(f.has("chuThich") ? { chuThich: s(f, "chuThich") } : {}),
+    }, ip);
     return "Đã lưu nhận xét.";
+  });
+export const hdTuDienNhanXet = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await bc.tuDienNhanXet(p, s(f, "tuanId"), ip);
+    return "Đã tự điền từ số liệu tuần. Dòng bạn tự nhập được giữ lại ở cuối mỗi mục; xem lại, sửa rồi bấm Lưu.";
   });
 export const hdGuiBaoCao = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
