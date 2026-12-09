@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { danhSachLopChoGvcn, danhSachTaiKhoan } from "@/lib/services/tai-khoan";
+import { danhSachLopChoGvcn, danhSachTaiKhoan, emailCacTaiKhoan } from "@/lib/services/tai-khoan";
 import { TEN_VAI_TRO } from "@/lib/vai-tro";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import {
-  hanhDongDatLaiMatKhau, hanhDongGanVaiTro, hanhDongKhoa, hanhDongSuaHoTen, hanhDongTaoTaiKhoan, hanhDongThuHoiVaiTro,
+  hanhDongDatEmail, hanhDongDatLaiMatKhau, hanhDongGanVaiTro, hanhDongKhoa, hanhDongSuaHoTen, hanhDongTaoTaiKhoan, hanhDongThuHoiVaiTro,
 } from "@/app/actions/tai-khoan";
 import { ChonVaiTro } from "./chon-vai-tro";
 
@@ -17,7 +17,7 @@ export default async function TrangTaiKhoan() {
   if (!coVaiTro(p, "QUAN_TRI_TRUONG")) {
     return <p className="the text-sm">Chỉ Quản trị trường được quản lý tài khoản.</p>;
   }
-  const [ds, lop] = await Promise.all([danhSachTaiKhoan(p), danhSachLopChoGvcn(p)]);
+  const [ds, lop, emails] = await Promise.all([danhSachTaiKhoan(p), danhSachLopChoGvcn(p), emailCacTaiKhoan(p)]);
   return (
     <div className="space-y-5">
       <section className="the">
@@ -92,8 +92,16 @@ export default async function TrangTaiKhoan() {
                   <FormHanhDong action={hanhDongDatLaiMatKhau} className="space-y-3 rounded-lg bg-slate-50 p-3"
                     xacNhan={`Đặt lại mật khẩu cho ${t.hoTen}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`}>
                     <input type="hidden" name="id" value={t.id} />
-                    <div className="text-sm font-medium">Quên mật khẩu</div>
-                    <NutGui className="nut-phu nut-nho">Đặt lại mật khẩu tạm</NutGui>
+                    <div className="text-sm font-medium">Đặt lại mật khẩu</div>
+                    <input name="matKhauMoi" type="text" className="o-nhap" maxLength={200} autoComplete="off"
+                      placeholder="Mật khẩu mới (để trống = tự tạo mật khẩu tạm)" />
+                    <NutGui className="nut-phu nut-nho">Đặt lại mật khẩu</NutGui>
+                  </FormHanhDong>
+                  <FormHanhDong action={hanhDongDatEmail} className="space-y-3 rounded-lg bg-slate-50 p-3">
+                    <input type="hidden" name="id" value={t.id} />
+                    <div className="text-sm font-medium">Email (để tự lấy lại mật khẩu khi quên)</div>
+                    <input name="email" type="email" className="o-nhap" maxLength={254} defaultValue={emails[t.id] ?? ""} placeholder="ten@gmail.com" />
+                    <NutGui className="nut-phu nut-nho">Lưu email</NutGui>
                   </FormHanhDong>
                   {t.id !== p.nguoiDung.id && (
                     <FormHanhDong action={hanhDongKhoa} className="space-y-3 rounded-lg bg-slate-50 p-3"

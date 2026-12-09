@@ -140,10 +140,13 @@ export async function khoaTaiKhoan(p: PhienTruong, nguoiDungId: string, khoa: bo
 }
 
 /** Đặt mật khẩu tạm mới (dùng khi người dùng quên mật khẩu hoặc mở khóa). */
-export async function datLaiMatKhau(p: PhienTruong, nguoiDungId: string, ip?: string | null) {
+export async function datLaiMatKhau(p: PhienTruong, nguoiDungId: string, ip?: string | null, matKhauMoi?: string) {
   const vtDung = batBuocVaiTro(p, "QUAN_TRI_TRUONG");
   const id = kiemTra(ID, nguoiDungId);
-  const matKhauTam = taoMatKhauTam();
+  const tuDat = !!matKhauMoi?.trim();
+  if (tuDat && matKhauMoi!.length < 6) throw new LoiNghiepVu("Mật khẩu mới phải có ít nhất 6 ký tự.");
+  if (tuDat && matKhauMoi!.length > 200) throw new LoiNghiepVu("Mật khẩu quá dài.");
+  const matKhauTam = tuDat ? matKhauMoi! : taoMatKhauTam();
   const bam = await bamMatKhau(matKhauTam);
   await giaoDich(nguCanh(p), async (c) => {
     await layTaiKhoanKhoa(c, id);
@@ -246,4 +249,34 @@ export async function taoTaiKhoanCoDoTrongGd(
   const id = String(r.rows[0].id);
   await ganVaiTroTrongGd(c, p, id, "CO_DO", null);
   return { id, tenDangNhap: ten };
+}
+
+/** Quản trị trường gắn / đổi / gỡ email cho một tài khoản (để người đó lấy lại mật khẩu qua email). */
+export async function datEmailTaiKhoan(p: PhienTruong, nguoiDungId: string, email: string, ip?: string | null) {
+  const vtDung = batBuocVaiTro(p, "QUAN_TRI_TRUONG");
+  const id = kiemTra(ID, nguoiDungId);
+  const e = email.trim() ? kiemTra(z.string().trim().toLowerCase().max(254, "Email quá dài.").regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Email không hợp lệ."), email) : null;
+  await giaoDich(nguCanh(p), async (c) => {
+    await layTaiKhoanKhoa(c, id);
+    const cu = (await c.query(`SELECT id, email, google_sub FROM tai_khoan_chu WHERE nguoi_dung_id = $1 FOR UPDATE`, [id])).rows[0];
+    if (e) {
+      if ((await c.query(`SELECT 1 FROM tai_khoan_chu WHERE lower(email) = $1 AND nguoi_dung_id <> $2`, [e, id])).rowCount)
+        throw new LoiNghiepVu("Email này đã được gắn với một tài khoản khác.");
+      if (cu) await c.query(`UPDATE tai_khoan_chu SET email = $2 WHERE id = $1`, [cu.id, e]);
+      else await c.query(`INSERT INTO tai_khoan_chu (email, truong_id, nguoi_dung_id) VALUES ($1,$2,$3)`, [e, p.truong.id, id]);
+    } else if (cu) {
+      if (cu.google_sub) throw new LoiNghiepVu("Tài khoản đăng nhập bằng Google, không gỡ được email.");
+      await c.query(`DELETE FROM tai_khoan_chu WHERE id = $1`, [cu.id]);
+    }
+    await ghiLichSu(c, nguoiThucHien(p, vtDung, ip),
+      { bang: "nguoi_dung", banGhiId: id, hanhDong: "SUA", lyDo: "Đổi email", cu: { email: cu?.email ?? null }, moi: { email: e } });
+  });
+}
+
+/** Email đã gắn của các tài khoản trong trường (cho trang Quản trị › Tài khoản). */
+export async function emailCacTaiKhoan(p: PhienTruong): Promise<Record<string, string>> {
+  batBuocVaiTro(p, "QUAN_TRI_TRUONG");
+  return giaoDich(nguCanh(p), async (c) =>
+    Object.fromEntries((await c.query(`SELECT nguoi_dung_id, email FROM tai_khoan_chu WHERE truong_id = $1`, [p.truong.id])).rows
+      .map((r) => [String(r.nguoi_dung_id), r.email as string])));
 }

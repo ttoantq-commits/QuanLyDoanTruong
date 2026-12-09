@@ -48,8 +48,8 @@ export async function hanhDongKhoa(_: KetQua, f: FormData): Promise<KetQua> {
 export async function hanhDongDatLaiMatKhau(_: KetQua, f: FormData): Promise<KetQua> {
   const p = await batBuocDangNhap();
   return chay(async () => {
-    const r = await tk.datLaiMatKhau(p, s(f, "id"), await layIp());
-    return { thongBao: "Đã đặt lại mật khẩu.", matKhauTam: r.matKhauTam };
+    const r = await tk.datLaiMatKhau(p, s(f, "id"), await layIp(), s(f, "matKhauMoi"));
+    return { thongBao: "Đã đặt lại mật khẩu. Người dùng phải đổi mật khẩu ở lần đăng nhập tới.", matKhauTam: r.matKhauTam };
   });
 }
 
@@ -75,5 +75,13 @@ export async function hanhDongSuaHoTenCuaToi(_: KetQua, f: FormData): Promise<Ke
     await tk.suaHoTenCuaToi(p, s(f, "hoTen"), await layIp());
     revalidatePath("/", "layout");
     return { thongBao: "Đã lưu họ tên. Báo cáo sẽ dùng tên mới." };
+  });
+}
+
+export async function hanhDongDatEmail(_: KetQua, f: FormData): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  return chay(async () => {
+    await tk.datEmailTaiKhoan(p, s(f, "id"), s(f, "email"), await layIp());
+    return { thongBao: s(f, "email").trim() ? "Đã lưu email." : "Đã gỡ email." };
   });
 }
