@@ -1,0 +1,35 @@
+# Chạy toàn bộ hệ thống bằng một lệnh:  docker compose up -d --build
+# Mật khẩu lấy từ tệp .env (xem .env.docker.example).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+      POSTGRES_DB: qldt
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - du_lieu_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d qldt"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/qldt
+      QLDT_APP_PASSWORD: ${QLDT_APP_PASSWORD:?Thiếu QLDT_APP_PASSWORD trong .env}
+      DATABASE_URL: postgres://qldt_app:${QLDT_APP_PASSWORD}@db:5432/qldt
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${CONG_WEB:-3000}:3000"
+
+volumes:
+  du_lieu_db:

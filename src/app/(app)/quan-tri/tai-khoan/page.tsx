@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
+import { coVaiTro } from "@/lib/services/phan-quyen";
+import { danhSachLopChoGvcn, danhSachTaiKhoan } from "@/lib/services/tai-khoan";
+import { TEN_VAI_TRO } from "@/lib/vai-tro";
+import { FormHanhDong } from "@/components/form-hanh-dong";
+import { NutGui } from "@/components/nut-gui";
+import {
+  hanhDongDatLaiMatKhau, hanhDongGanVaiTro, hanhDongKhoa, hanhDongSuaHoTen, hanhDongTaoTaiKhoan, hanhDongThuHoiVaiTro,
+} from "@/app/actions/tai-khoan";
+import { ChonVaiTro } from "./chon-vai-tro";
+
+export const metadata: Metadata = { title: "Tài khoản" };
+
+export default async function TrangTaiKhoan() {
+  const p = await batBuocDangNhap();
+  if (!coVaiTro(p, "QUAN_TRI_TRUONG")) {
+    return <p className="the text-sm">Chỉ Quản trị trường được quản lý tài khoản.</p>;
+  }
+  const [ds, lop] = await Promise.all([danhSachTaiKhoan(p), danhSachLopChoGvcn(p)]);
+  return (
+    <div className="space-y-5">
+      <section className="the">
+        <h1 className="mb-3 text-lg font-bold">Tạo tài khoản</h1>
+        <FormHanhDong action={hanhDongTaoTaiKhoan} xoaSauKhiXong className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="nhan">Họ tên</label>
+              <input name="hoTen" className="o-nhap" required maxLength={100} />
+            </div>
+            <div>
+              <label className="nhan">Tên đăng nhập</label>
+              <input name="tenDangNhap" className="o-nhap" required pattern="[A-Za-z0-9._\-]{3,50}" autoCapitalize="none"
+                title="Chữ không dấu, số, dấu chấm, gạch; 3–50 ký tự" />
+            </div>
+          </div>
+          <div>
+            <span className="nhan">Vai trò (chọn một hoặc nhiều)</span>
+            <ChonVaiTro lop={lop} nhieu />
+          </div>
+          <NutGui>Tạo tài khoản</NutGui>
+        </FormHanhDong>
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-base font-bold">Danh sách tài khoản ({ds.length})</h2>
+        <ul className="space-y-2">
+          {ds.map((t) => (
+            <li key={t.id} className="the">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="font-semibold">{t.hoTen}</div>
+                  <div className="text-sm text-slate-500">{t.tenDangNhap}</div>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {!t.kichHoat && <span className="huy-hieu bg-red-100 text-red-700">Đã khóa</span>}
+                  {t.phaiDoiMk && <span className="huy-hieu bg-amber-100 text-amber-800">Chưa đổi mật khẩu tạm</span>}
+                  {t.id === p.nguoiDung.id && <span className="huy-hieu bg-blue-100 text-blue-800">Bạn</span>}
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.vaiTro.length === 0 && <span className="text-sm italic text-slate-400">Chưa có vai trò</span>}
+                {t.vaiTro.map((v) => (
+                  <FormHanhDong key={v.id} action={hanhDongThuHoiVaiTro} className="inline-flex flex-col"
+                    xacNhan={`Thu hồi vai trò ${TEN_VAI_TRO[v.vaiTro]} của ${t.hoTen}?`}>
+                    <input type="hidden" name="vaiTroId" value={v.id} />
+                    <span className="huy-hieu gap-1 bg-slate-100 text-slate-800">
+                      {TEN_VAI_TRO[v.vaiTro]}{v.tenLop ? ` ${v.tenLop}` : ""}
+                      <button type="submit" className="ml-1 text-slate-400 hover:text-red-600" aria-label="Thu hồi">✕</button>
+                    </span>
+                  </FormHanhDong>
+                ))}
+              </div>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm font-medium text-doan">Thao tác</summary>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <FormHanhDong action={hanhDongGanVaiTro} className="space-y-2 rounded-lg bg-slate-50 p-3">
+                    <input type="hidden" name="id" value={t.id} />
+                    <div className="text-sm font-medium">Gán thêm vai trò</div>
+                    <ChonVaiTro lop={lop} nhieu={false} />
+                    <NutGui className="nut-phu nut-nho">Gán</NutGui>
+                  </FormHanhDong>
+                  <FormHanhDong action={hanhDongSuaHoTen} className="space-y-2 rounded-lg bg-slate-50 p-3">
+                    <input type="hidden" name="id" value={t.id} />
+                    <div className="text-sm font-medium">Sửa họ tên</div>
+                    <input name="hoTen" className="o-nhap" defaultValue={t.hoTen} required maxLength={100} />
+                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
+                  </FormHanhDong>
+                  <FormHanhDong action={hanhDongDatLaiMatKhau} className="space-y-2 rounded-lg bg-slate-50 p-3"
+                    xacNhan={`Đặt lại mật khẩu cho ${t.hoTen}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <div className="text-sm font-medium">Quên mật khẩu</div>
+                    <NutGui className="nut-phu nut-nho">Đặt lại mật khẩu tạm</NutGui>
+                  </FormHanhDong>
+                  {t.id !== p.nguoiDung.id && (
+                    <FormHanhDong action={hanhDongKhoa} className="space-y-2 rounded-lg bg-slate-50 p-3"
+                      xacNhan={t.kichHoat ? `Khóa tài khoản ${t.hoTen}? Người này bị đăng xuất ngay.` : undefined}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <input type="hidden" name="khoa" value={t.kichHoat ? "1" : "0"} />
+                      <div className="text-sm font-medium">{t.kichHoat ? "Khóa tài khoản" : "Mở khóa tài khoản"}</div>
+                      <NutGui className={t.kichHoat ? "nut-nguy nut-nho" : "nut-phu nut-nho"}>{t.kichHoat ? "Khóa" : "Mở khóa"}</NutGui>
+                    </FormHanhDong>
+                  )}
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
