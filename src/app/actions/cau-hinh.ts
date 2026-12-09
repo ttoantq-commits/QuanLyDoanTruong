@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { thongDiepLoi } from "@/lib/loi";
+import { LoiNghiepVu } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as nh from "@/lib/services/nam-hoc";
@@ -62,7 +63,14 @@ export const hdHuyTuan = async (_: KetQua, f: FormData) =>
   });
 export const hdLuuDot = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await nh.luuDot(p, { id: s(f, "id") || null, ten: s(f, "ten"), tuanIds: f.getAll("tuanId").map(String) }, ip);
+    const tu = Number(s(f, "tuTuan")), den = Number(s(f, "denTuan"));
+    let tuanIds = f.getAll("tuanId").map(String);
+    if (tu && den) {
+      if (tu > den) throw new LoiNghiepVu("Tuần bắt đầu phải nhỏ hơn hoặc bằng tuần kết thúc.");
+      tuanIds = (await nh.danhSachTuan(p)).filter((t) => t.soTuan >= tu && t.soTuan <= den).map((t) => t.id);
+      if (!tuanIds.length) throw new LoiNghiepVu("Không có tuần nào trong khoảng đã chọn.");
+    }
+    await nh.luuDot(p, { id: s(f, "id") || null, ten: s(f, "ten"), tuanIds }, ip);
     return `Đã lưu ${s(f, "ten").trim()}.`;
   });
 export const hdHuyDot = async (_: KetQua, f: FormData) =>

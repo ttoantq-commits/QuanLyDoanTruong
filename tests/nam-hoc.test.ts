@@ -86,14 +86,16 @@ describe("Tuần", () => {
 });
 
 describe("Đợt", () => {
-  it("một tuần chỉ thuộc một đợt; báo tên tuần và tên đợt; hủy đợt giải phóng tuần", async () => {
+  it("các đợt được dùng chung tuần; hủy đợt bỏ tuần khỏi đợt", async () => {
     const t = await nh.danhSachTuan(ptA);
     const d1 = await nh.luuDot(ptA, { ten: "Đợt 1", tuanIds: [t[0].id, t[1].id, t[2].id] });
-    await expect(nh.luuDot(ptA, { ten: "Đợt 2", tuanIds: [t[2].id, t[3].id] })).rejects.toThrow(/Tuần 3 đã thuộc Đợt 1/);
     await nh.luuDot(ptA, { id: d1, ten: "Đợt 1", tuanIds: [t[0].id, t[1].id] });
-    await nh.luuDot(ptA, { ten: "Đợt 2", tuanIds: [t[2].id, t[3].id] });
-    expect((await nh.danhSachDot(ptA)).map((d) => [d.ten, d.tuanIds.length])).toEqual([["Đợt 1", 2], ["Đợt 2", 2]]);
-    await expect(nh.huyTuan(ptA, t[0].id)).rejects.toThrow(/thuộc Đợt 1/);
+    await nh.luuDot(ptA, { ten: "Đợt 2", tuanIds: [t[0].id, t[1].id, t[2].id, t[3].id] });
+    expect((await nh.danhSachDot(ptA)).map((d) => [d.ten, d.tuanIds.length])).toEqual([["Đợt 1", 2], ["Đợt 2", 4]]);
+    const t2 = await nh.danhSachTuan(ptA);
+    expect(t2.length).toBe(t.length);
+    expect(t2[0].tenDot).toBe("Đợt 1, Đợt 2");
+    await expect(nh.huyTuan(ptA, t[0].id)).rejects.toThrow(/thuộc Đợt 1, Đợt 2/);
     await nh.huyDot(ptA, d1);
     await nh.luuDot(ptA, { ten: "Đợt 1 mới", tuanIds: [t[0].id] });
   });

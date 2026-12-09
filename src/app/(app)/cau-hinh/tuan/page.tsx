@@ -11,18 +11,20 @@ import type { Tuan } from "@/lib/services/nam-hoc";
 
 export const metadata: Metadata = { title: "Tuần và đợt" };
 
-function ChonTuan({ tuan, chon, dotHienTai }: { tuan: Tuan[]; chon: string[]; dotHienTai?: string }) {
+function ChonTuan({ tuan, chon }: { tuan: Tuan[]; chon: string[] }) {
+  const so = tuan.filter((t) => chon.includes(t.id)).map((t) => t.soTuan);
+  const tu = so.length ? Math.min(...so) : tuan[0]?.soTuan;
+  const den = so.length ? Math.max(...so) : tuan[tuan.length - 1]?.soTuan;
+  const chon1 = (name: string, macDinh?: number) => (
+    <select name={name} className="o-nhap" defaultValue={macDinh} required>
+      {tuan.map((t) => <option key={t.id} value={t.soTuan}>{t.ten} ({ngayVN(t.tuNgay)})</option>)}
+    </select>
+  );
   return (
-    <div className="grid max-h-64 grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-4">
-      {tuan.map((t) => {
-        const khac = t.tenDot && t.tenDot !== dotHienTai;
-        return (
-          <label key={t.id} className={`flex items-center gap-1.5 rounded border px-2 py-1 text-xs ${khac ? "border-slate-100 text-slate-400" : "border-slate-200"}`}>
-            <input type="checkbox" name="tuanId" value={t.id} defaultChecked={chon.includes(t.id)} disabled={!!khac} />
-            {t.ten} <span className="text-slate-400">{ngayVN(t.tuNgay)}</span>{khac && <span>({t.tenDot})</span>}
-          </label>
-        );
-      })}
+    <div className="grid grid-cols-2 gap-2">
+      <div><label className="nhan">Từ tuần</label>{chon1("tuTuan", tu)}</div>
+      <div><label className="nhan">Đến tuần</label>{chon1("denTuan", den)}</div>
+      <p className="col-span-2 text-xs text-slate-500">Các đợt được dùng chung tuần, ví dụ Đợt 1 tuần 1–10, Đợt 2 tuần 1–20.</p>
     </div>
   );
 }
@@ -42,7 +44,7 @@ export default async function TrangTuan() {
           <div key={d.id} className="rounded-lg border border-slate-200 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{d.ten}</span>
-              <span className="text-sm text-slate-500">{d.tuanIds.length} tuần: {tuan.filter((t) => d.tuanIds.includes(t.id)).map((t) => t.soTuan).join(", ")}</span>
+              <span className="text-sm text-slate-500">{(() => { const so = tuan.filter((t) => d.tuanIds.includes(t.id)).map((t) => t.soTuan); return so.length ? `Tuần ${Math.min(...so)} – ${Math.max(...so)} (${so.length} tuần)` : "Chưa có tuần"; })()}</span>
               {d.trangThai === "DA_CHOT" && <span className="huy-hieu bg-slate-200">Đã chốt</span>}
             </div>
             {sua && d.trangThai === "MO" && (
@@ -51,10 +53,10 @@ export default async function TrangTuan() {
                 <FormHanhDong action={hdLuuDot} className="mt-2 space-y-2">
                   <input type="hidden" name="id" value={d.id} />
                   <input name="ten" defaultValue={d.ten} className="o-nhap" required maxLength={100} />
-                  <ChonTuan tuan={tuan} chon={d.tuanIds} dotHienTai={d.ten} />
+                  <ChonTuan tuan={tuan} chon={d.tuanIds} />
                   <NutGui className="nut-phu nut-nho">Lưu đợt</NutGui>
                 </FormHanhDong>
-                <FormHanhDong action={hdHuyDot} className="mt-2" xacNhan={`Hủy ${d.ten}? Các tuần sẽ được bỏ khỏi đợt.`}>
+                <FormHanhDong action={hdHuyDot} className="mt-2" xacNhan={`Hủy ${d.ten}?`}>
                   <input type="hidden" name="id" value={d.id} />
                   <NutGui className="nut-nguy nut-nho">Hủy đợt</NutGui>
                 </FormHanhDong>

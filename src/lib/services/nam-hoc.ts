@@ -178,8 +178,10 @@ export async function danhSachTuan(p: PhienTruong, coTuanHuy = false): Promise<T
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
-      `SELECT t.id, t.so_tuan, t.ten, t.tu_ngay, t.den_ngay, t.trang_thai, t.da_huy, d.ten AS ten_dot
-         FROM tuan t LEFT JOIN dot_tuan dt ON dt.tuan_id = t.id LEFT JOIN dot_thi_dua d ON d.id = dt.dot_id AND NOT d.da_huy
+      `SELECT t.id, t.so_tuan, t.ten, t.tu_ngay, t.den_ngay, t.trang_thai, t.da_huy,
+              (SELECT string_agg(d.ten, ', ' ORDER BY d.id) FROM dot_tuan dt JOIN dot_thi_dua d ON d.id = dt.dot_id AND NOT d.da_huy
+                WHERE dt.tuan_id = t.id) AS ten_dot
+         FROM tuan t
         WHERE t.nam_hoc_id = $1 ${coTuanHuy ? "" : "AND NOT t.da_huy"} ORDER BY t.tu_ngay, t.id`,
       [nh.id],
     );
@@ -283,8 +285,9 @@ export async function huyTuan(p: PhienTruong, id: string, ip?: string | null) {
     if (!t || t.da_huy) throw new LoiNghiepVu("Không tìm thấy tuần.");
     if (t.trang_thai === "DA_CHOT") throw new LoiNghiepVu("Tuần đã chốt, không hủy được.");
     if (await coDiem(c, "tuan_id", id)) throw new LoiNghiepVu("Tuần đã có điểm, không hủy được.");
-    const dot = (await c.query(`SELECT d.ten FROM dot_tuan dt JOIN dot_thi_dua d ON d.id = dt.dot_id WHERE dt.tuan_id = $1`, [id])).rows[0];
-    if (dot) throw new LoiNghiepVu(`Tuần đang thuộc ${dot.ten}; hãy bỏ tuần khỏi đợt trước.`);
+    const dot = (await c.query(
+      `SELECT string_agg(d.ten, ', ') AS ten FROM dot_tuan dt JOIN dot_thi_dua d ON d.id = dt.dot_id WHERE dt.tuan_id = $1`, [id])).rows[0];
+    if (dot?.ten) throw new LoiNghiepVu(`Tuần đang thuộc ${dot.ten}; hãy bỏ tuần khỏi đợt trước.`);
     await c.query(`UPDATE tuan SET da_huy = true WHERE id = $1`, [id]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "tuan", banGhiId: id, hanhDong: "HUY" });
   });
@@ -307,7 +310,7 @@ export async function danhSachDot(p: PhienTruong): Promise<Dot[]> {
   });
 }
 
-/** Tạo hoặc sửa đợt: tên + danh sách tuần. Tuần đã thuộc đợt khác bị từ chối, báo tên tuần và tên đợt (Q9). */
+/** Tạo hoặc sửa đợt: tên + danh sách tuần. Các đợt được dùng chung tuần (Đợt 1 = tuần 1–10, Đợt 2 = tuần 1–20). */
 export async function luuDot(p: PhienTruong, v: { id?: string | null; ten: string; tuanIds: string[] }, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   const nh = namHocHienTai(p);
@@ -339,7 +342,7 @@ export async function luuDot(p: PhienTruong, v: { id?: string | null; ten: strin
   });
 }
 
-/** Hủy đợt chưa chốt: đánh dấu hủy và giải phóng các tuần để gắn vào đợt khác. */
+/** Hủy đợt chưa chốt: đánh dấu hủy và bỏ các tuần khỏi đợt. */
 export async function huyDot(p: PhienTruong, id: string, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   kiemTra(ID, id);
