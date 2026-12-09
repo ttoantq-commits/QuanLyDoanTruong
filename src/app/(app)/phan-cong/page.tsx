@@ -40,14 +40,14 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               </select>
             </div>
             <NutGui>Phân công xoay vòng</NutGui>
-            <p className="text-xs text-slate-500">Mỗi lớp chấm một lớp khác, đổi vòng theo số tuần; không lớp nào tự chấm mình. Tuần đã chốt không bị thay.</p>
+            <p className="text-xs text-slate-500">Tuần chưa phân công được hệ thống tự xoay vòng: khối 12 → 10, lớp số lớn kiểm tra lớp liền sau (12C6 › 12C5 … 12C1 › 11B7 … 10A1 › 12C6), mỗi tuần dịch thêm một lớp. Bấm nút này để phân công lại; tuần đã chốt không bị thay.</p>
           </FormHanhDong>
         )}
       </div>
       <section className="the p-0">
         <div className="grid grid-cols-2 gap-3 px-4 pt-3 text-sm font-bold"><span>Cờ đỏ lớp</span><span>› Chấm điểm lớp</span></div>
         <ul className="divide-y divide-slate-100">
-          {[...pc].sort((a, b) => lop.findIndex((l) => l.id === a.lopChamId) - lop.findIndex((l) => l.id === b.lopChamId)).map((x) => (
+          {pc.map((x) => (
             <li key={x.id} className="px-4 py-2 text-sm">
               <div className="grid grid-cols-2 gap-3"><b>{x.tenLopCham}</b><span>› <b>{x.tenLopBiCham}</b></span></div>
               {x.loai === "SUA_TAY" && <span className="huy-hieu ml-2 bg-amber-100 text-amber-800" title={x.lyDo ?? ""}>Sửa tay: {x.lyDo}</span>}

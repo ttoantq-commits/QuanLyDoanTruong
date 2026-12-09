@@ -76,17 +76,17 @@ describe("Phân công", () => {
     expect(await cd.sinhPhanCong(ptA, tuanA)).toBe(4);
     const ds = await cd.danhSachPhanCong(ptA, tuanA);
     expect(ds.length).toBe(4);
-    // tuần 1, n = 4: k = 1 % 3 + 1 = 2 → 10A1 chấm 11A1
-    expect(ds.find((x) => x.tenLopCham === "10A1")?.tenLopBiCham).toBe("11A1");
+    // thứ tự xoay 12A1, 11A1, 10A2, 10A1; tuần 1: mỗi lớp kiểm tra lớp liền sau, lớp cuối quay về đầu
+    expect(ds.map((x) => [x.tenLopCham, x.tenLopBiCham])).toEqual([["12A1", "11A1"], ["11A1", "10A2"], ["10A2", "10A1"], ["10A1", "12A1"]]);
     expect(ds.every((x) => x.loai === "XOAY_VONG")).toBe(true);
   });
   it("sửa tay phải có lý do, không tự chấm mình", async () => {
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[3].id, lopChamId: lopA[0].id, lyDo: " " })).rejects.toThrow(/lý do/);
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[0].id, lopChamId: lopA[0].id, lyDo: "x" })).rejects.toThrow(/tự chấm/);
-    await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[3].id, lopChamId: lopA[0].id, lyDo: "Lớp 11A1 đi trại" });
+    await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[2].id, lopChamId: lopA[0].id, lyDo: "Lớp 12A1 đi trại" });
     const ds = await cd.danhSachPhanCong(ptA, tuanA);
     expect(ds.filter((x) => x.tenLopCham === "10A1").map((x) => x.tenLopBiCham).sort()).toEqual(["11A1", "12A1"]);
-    expect(ds.find((x) => x.tenLopBiCham === "12A1")).toMatchObject({ loai: "SUA_TAY", lyDo: "Lớp 11A1 đi trại" });
+    expect(ds.find((x) => x.tenLopBiCham === "11A1")).toMatchObject({ loai: "SUA_TAY", lyDo: "Lớp 12A1 đi trại" });
   });
 });
 
@@ -132,14 +132,16 @@ describe("Nhập điểm tổng", () => {
     expect(r.rows).toEqual([{ diem: "9.5", huy: true }, { diem: "8", huy: false }]);
     await a.end();
   });
-  it("tuần đã chốt thì không nhập/sửa được; tuần chưa phân công thì cờ đỏ không thấy lớp nào", async () => {
+  it("tuần đã chốt thì không nhập/sửa được; tuần chưa phân công thì hệ thống tự xoay vòng", async () => {
     const a = await admin();
     await a.query(`UPDATE tuan SET trang_thai = 'DA_CHOT' WHERE id = $1`, [tuanA]);
     await a.end();
     await expect(cd.luuDiem(ptA, { tuanId: tuanA, lopId: lopA[3].id, tinhTrang: "CO_DIEM", diem: "7" })).rejects.toThrow(/đã chốt/);
     await expect(cd.sinhPhanCong(ptA, tuanA)).rejects.toThrow(/đã chốt/);
     expect((await cd.bangNhapDiem(ptA, tuanA)).dong.some((d) => d.duocNhap)).toBe(false);
-    expect((await cd.bangNhapDiem(cd1, tuanA2)).dong).toEqual([]);
+    const tu = await cd.bangNhapDiem(cd1, tuanA2);
+    expect(tu.dong.map((d) => d.tenLop)).toHaveLength(1);
+    expect((await cd.danhSachPhanCong(ptA, tuanA2)).length).toBe(4);
   });
   it("trường khác không thấy tuần/lớp của trường A", async () => {
     await expect(cd.bangNhapDiem(ptB, tuanA)).rejects.toThrow(/Không tìm thấy tuần/);

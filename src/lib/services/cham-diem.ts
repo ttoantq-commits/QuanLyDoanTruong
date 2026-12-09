@@ -18,6 +18,8 @@ const XEM: VaiTro[] = ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH", "CO
 /** Vai trò được nhập điểm cho mọi lớp (không cần phân công). */
 const NHAP_MOI_LOP: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG"];
 const THU_TU_LOP = `l.khoi NULLS LAST, length(l.ten), l.ten`;
+/** Thứ tự xoay vòng: khối 12 → 10, trong khối lớp số lớn trước (12C6, 12C5, …, 12C1, 11B7, …, 10A1). */
+const THU_TU_XOAY = `l.khoi DESC NULLS LAST, length(l.ten) DESC, l.ten DESC`;
 const LY_DO = z.string().trim().min(1, "Vui lòng nhập lý do.").max(500, "Lý do quá dài.");
 const GHI_CHU = z.string().trim().max(2000, "Nội dung quá dài.");
 
@@ -65,12 +67,13 @@ export async function danhSachPhanCong(p: PhienTruong, tuanId: string): Promise<
   kiemTra(ID, tuanId);
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
-    await layTuan(c, nh.id, tuanId);
+    const t = await layTuan(c, nh.id, tuanId);
+    await tuPhanCongNeuChua(c, p, nh.id, { id: tuanId, soTuan: t.soTuan, ten: t.ten, trangThai: t.trangThai });
     const r = await c.query(
       `SELECT pc.id, pc.lop_cham_id, lc.ten AS ten_cham, pc.lop_bi_cham_id, l.ten AS ten_bi_cham, pc.loai, pc.ly_do
          FROM phan_cong pc JOIN lop l ON l.id = pc.lop_bi_cham_id JOIN lop lc ON lc.id = pc.lop_cham_id
         WHERE pc.tuan_id = $1 AND pc.thu_hoi_luc IS NULL
-        ORDER BY ${THU_TU_LOP}, lc.ten`,
+        ORDER BY lc.khoi DESC NULLS LAST, length(lc.ten) DESC, lc.ten DESC`,
       [tuanId],
     );
     return r.rows.map((x) => ({
@@ -83,8 +86,44 @@ export async function danhSachPhanCong(p: PhienTruong, tuanId: string): Promise<
 /** Thuật toán xoay vòng: trả về các cặp [chỉ số lớp chấm, chỉ số lớp bị chấm]. */
 export function xoayVong(n: number, soTuan: number): [number, number][] {
   if (n < 2) return [];
-  const k = (soTuan % (n - 1)) + 1;
+  const k = ((Math.max(soTuan, 1) - 1) % (n - 1)) + 1; // tuần 1: mỗi lớp kiểm tra lớp kế tiếp trong thứ tự xoay
   return Array.from({ length: n }, (_, i) => [i, (i + k) % n] as [number, number]);
+}
+
+async function lopXoay(c: PoolClient, namHocId: string): Promise<{ id: string; ten: string }[]> {
+  return (await c.query(`SELECT l.id, l.ten FROM lop l WHERE l.nam_hoc_id = $1 AND l.dang_dung ORDER BY ${THU_TU_XOAY}`, [namHocId])).rows
+    .map((x) => ({ id: String(x.id), ten: x.ten }));
+}
+
+async function xoayChoTuan(
+  c: PoolClient, p: PhienTruong, namHocId: string, lop: { id: string }[], t: { id: string; soTuan: number; ten: string },
+  o: { vaiTro: string; ip?: string | null; phamVi: string },
+) {
+  const cu = await c.query(`UPDATE phan_cong SET thu_hoi_luc = now() WHERE tuan_id = $1 AND thu_hoi_luc IS NULL RETURNING id`, [t.id]);
+  const cap = xoayVong(lop.length, t.soTuan);
+  for (const [i, j] of cap) {
+    await c.query(
+      `INSERT INTO phan_cong (truong_id, nam_hoc_id, tuan_id, lop_cham_id, lop_bi_cham_id, loai, nguoi_cap_id) VALUES ($1,$2,$3,$4,$5,'XOAY_VONG',$6)`,
+      [p.truong.id, namHocId, t.id, lop[i].id, lop[j].id, p.nguoiDung.id],
+    );
+  }
+  await ghiLichSu(c, nguoiThucHien(p, o.vaiTro, o.ip), {
+    bang: "phan_cong", banGhiId: t.id, hanhDong: "THEM",
+    moi: { tuan: t.ten, phamVi: o.phamVi, cachXoay: ((Math.max(t.soTuan, 1) - 1) % (lop.length - 1)) + 1, soCap: cap.length, thayThe: cu.rowCount },
+  });
+}
+
+/**
+ * Phân công tự động: tuần đang mở chưa từng được phân công thì tự xoay vòng.
+ * Tuần đã có phân công (kể cả đã sửa tay hay thu hồi) giữ nguyên.
+ */
+async function tuPhanCongNeuChua(c: PoolClient, p: PhienTruong, namHocId: string, t: { id: string; soTuan: number; ten: string; trangThai: string }) {
+  if (t.trangThai !== "MO") return;
+  await c.query(`SELECT pg_advisory_xact_lock(hashtext('phan_cong_tu_dong'), $1::int)`, [Number(t.id) % 2147483647]);
+  if ((await c.query(`SELECT 1 FROM phan_cong WHERE tuan_id = $1 LIMIT 1`, [t.id])).rowCount) return;
+  const lop = await lopXoay(c, namHocId);
+  if (lop.length < 2) return;
+  await xoayChoTuan(c, p, namHocId, lop, t, { vaiTro: p.vaiTro[0]?.vaiTro ?? "PHU_TRACH", phamVi: "TU_DONG" });
 }
 
 /** Học kỳ 1 = tuần 1–18, học kỳ 2 = từ tuần 19 (theo khung 35 tuần thực học). */
@@ -102,7 +141,7 @@ export async function sinhPhanCongTheoPhamVi(p: PhienTruong, phamVi: PhamViPhanC
   kiemTra(ID, tuanId);
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
-    const lop = (await c.query(`SELECT l.id, l.ten FROM lop l WHERE l.nam_hoc_id = $1 AND l.dang_dung ORDER BY ${THU_TU_LOP}`, [nh.id])).rows;
+    const lop = await lopXoay(c, nh.id);
     if (lop.length < 2) throw new LoiNghiepVu("Cần ít nhất 2 lớp đang dùng để phân công.");
     let dsTuan: { id: string; soTuan: number; ten: string; trangThai: string }[];
     if (phamVi === "TUAN") {
@@ -120,20 +159,7 @@ export async function sinhPhanCongTheoPhamVi(p: PhienTruong, phamVi: PhamViPhanC
       )).rows.map((x) => ({ id: String(x.id), soTuan: x.so_tuan, ten: x.ten, trangThai: x.trang_thai }));
       if (!dsTuan.length) throw new LoiNghiepVu("Không có tuần nào còn mở trong phạm vi đã chọn.");
     }
-    for (const t of dsTuan) {
-      const cu = await c.query(`UPDATE phan_cong SET thu_hoi_luc = now() WHERE tuan_id = $1 AND thu_hoi_luc IS NULL RETURNING id`, [t.id]);
-      const cap = xoayVong(lop.length, t.soTuan);
-      for (const [i, j] of cap) {
-        await c.query(
-          `INSERT INTO phan_cong (truong_id, nam_hoc_id, tuan_id, lop_cham_id, lop_bi_cham_id, loai, nguoi_cap_id) VALUES ($1,$2,$3,$4,$5,'XOAY_VONG',$6)`,
-          [p.truong.id, nh.id, t.id, lop[i].id, lop[j].id, p.nguoiDung.id],
-        );
-      }
-      await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
-        bang: "phan_cong", banGhiId: t.id, hanhDong: "THEM",
-        moi: { tuan: t.ten, phamVi, cachXoay: (t.soTuan % (lop.length - 1)) + 1, soCap: cap.length, thayThe: cu.rowCount },
-      });
-    }
+    for (const t of dsTuan) await xoayChoTuan(c, p, nh.id, lop, t, { vaiTro: vt, ip, phamVi });
     return { soLop: lop.length, soTuan: dsTuan.length };
   });
 }
@@ -195,6 +221,7 @@ export async function bangNhapDiem(p: PhienTruong, tuanId: string): Promise<Bang
   const chiXem = !nhapMoiLop && !laCoDo;
   return giaoDich(nguCanh(p), async (c) => {
     const tuan = await layTuan(c, nh.id, tuanId);
+    await tuPhanCongNeuChua(c, p, nh.id, { id: tuanId, soTuan: tuan.soTuan, ten: tuan.ten, trangThai: tuan.trangThai });
     const nhr = (await c.query(`SELECT che_do_cham, diem_goc::text FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
     const cheDoCham = nhr.che_do_cham;
     const ng = (await c.query(`SELECT toi_thieu::text, toi_da::text FROM nguong_diem WHERE nam_hoc_id = $1 AND che_do_cham = $2`, [nh.id, cheDoCham])).rows[0];
