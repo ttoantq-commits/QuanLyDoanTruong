@@ -33,6 +33,11 @@ describe("Tự điền báo cáo tuần", () => {
     expect(k.chuThich).toBe("¹ Điểm 10: Nguyễn Văn An – 10A1 (02 lần); Lê Thị Bình – 10A1.\n² Đi học muộn: Trần Cường – 10A2.");
     expect(k.hanChe).toMatch(/chưa có điểm: 11A1/);
   });
+  it("tuần chưa có điểm, ghi nhận: báo rõ, không liệt kê từng lớp", () => {
+    const k = tuDienBaoCao(bc({ dong: [dong("10A1", null, null), dong("10A2", null, null)] }));
+    expect(k.hanChe).toMatch(/chưa chấm điểm, chưa có ghi nhận/);
+    expect(k.hanChe).not.toMatch(/10A1/);
+  });
   it("giữ dòng Đoàn tự nhập, thay phần máy viết lần trước", () => {
     const lan1 = tuDienBaoCao(bc());
     const sua = bc({ uuDiem: `${lan1.uuDiem}\n- Đoàn trường tổ chức tốt buổi chào cờ.`, nhanXetChung: lan1.nhanXetChung, hanChe: lan1.hanChe });

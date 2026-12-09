@@ -73,7 +73,7 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
     nx.push(`Dẫn đầu là lớp ${tenHang(theoHang(1))}${hangMax > 1 ? `; xếp cuối là lớp ${tenHang(theoHang(hangMax))}` : ""}.`);
   }
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
-  if (chuaCham.length) nx.push(`Chưa có điểm: ${chuaCham.join(", ")}.`);
+  if (chuaCham.length && chuaCham.length < bc.dong.length) nx.push(`Chưa có điểm: ${chuaCham.join(", ")}.`);
 
   // ---- Ưu điểm / Hạn chế: chi tiết từng lớp, tách Nền nếp / Học tập, ghi rõ nội dung, số lượt, học sinh (từ ghi nhận của cờ đỏ)
   const tenHs = (x: MucThongKe) => (x.hoTen === "(Cả lớp)" ? "tập thể lớp" : x.hoTen);
@@ -103,7 +103,10 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
   }
   if (khongViPham.length) uu.push(`- Lớp thực hiện tốt nền nếp, không có vi phạm: ${khongViPham.join(", ")}.`);
   if (hangMax > 3) han.push(`- Lớp cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
-  if (chuaCham.length) han.push(`- Còn ${hai(chuaCham.length)} lớp chưa có điểm: ${chuaCham.join(", ")}.`);
+  const coGhiNhan = tong(viecTot) + tong(hocTot) + tong(viPham) + tong(hocKem) > 0;
+  if (!coDiem.length && !coGhiNhan) {
+    han.push(`- Cờ đỏ chưa chấm điểm, chưa có ghi nhận nền nếp, học tập nào của các lớp trong ${bc.tuan.ten.toLowerCase()}; cần nhập điểm, ghi nhận rồi bấm Tự điền lại để có nhận xét chi tiết từng lớp.`);
+  } else if (chuaCham.length) han.push(`- Còn ${hai(chuaCham.length)} lớp chưa có điểm: ${chuaCham.join(", ")}.`);
 
   // ---- Ghép dòng Đoàn tự nhập (giữ nguyên, đặt sau phần máy viết)
   const ghep = (may: string[], hienTai: string, truocDo?: string) => [...may, ...dongTuNhap(hienTai, truocDo)].join("\n");
