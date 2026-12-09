@@ -55,3 +55,20 @@ export async function luuThongTinTruong(p: PhienTruong, v: z.input<typeof THONG_
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "to_chuc", banGhiId: namHocId, hanhDong: cu ? "SUA" : "THEM", cu: { tenTruong: cuT.ten, ...cu }, moi: d });
   });
 }
+
+/** Thông tin ký báo cáo (ai xem báo cáo cũng cần): tên Bí thư Đoàn trường, địa danh. */
+export async function thongTinKyBaoCao(p: PhienTruong): Promise<{ biThu: string; diaDanh: string }> {
+  if (!p.namHoc) return { biThu: "", diaDanh: "" };
+  return giaoDich(nguCanh(p), async (c) => {
+    const tc = (await c.query(`SELECT dia_danh, lanh_dao FROM to_chuc WHERE nam_hoc_id = $1`, [p.namHoc!.id])).rows[0];
+    let biThu: string = tc?.lanh_dao?.biThu ?? "";
+    if (!biThu) {
+      const r = (await c.query(
+        `SELECT coalesce(g.ho_ten, h.ho_ten) AS ho_ten FROM chuc_vu_doan v
+           LEFT JOIN giao_vien g ON g.id = v.giao_vien_id LEFT JOIN hoc_sinh h ON h.id = v.hoc_sinh_id
+          WHERE v.nam_hoc_id = $1 AND v.chuc_vu = 'BI_THU' LIMIT 1`, [p.namHoc!.id])).rows[0];
+      biThu = r?.ho_ten ?? "";
+    }
+    return { biThu, diaDanh: tc?.dia_danh ?? "" };
+  });
+}

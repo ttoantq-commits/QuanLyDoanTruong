@@ -8,6 +8,8 @@ import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { NutIn } from "@/components/nut-in";
+import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
+import { thongTinKyBaoCao } from "@/lib/services/thong-tin-truong";
 import { hdGuiBaoCaoKy } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
@@ -56,6 +58,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
     return `/xuat-bao-cao?${q}`;
   };
   const xepHang = bc ? [...bc.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999)) : [];
+  const ky = await thongTinKyBaoCao(p);
   const nay = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
   const tieuDeVb = xem === "tong-hop" ? "BÁO CÁO KẾT QUẢ THI ĐUA" : xem === "vi-pham" ? "DANH SÁCH HỌC SINH VI PHẠM" : "DANH SÁCH HỌC SINH THỰC HIỆN TỐT";
 
@@ -98,7 +101,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             <div><div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div><div>***</div></div>
             <div>
               <div className="font-bold underline underline-offset-4">ĐOÀN TNCS HỒ CHÍ MINH</div>
-              <div className="mt-2 italic">Ngày {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</div>
+              <div className="mt-2 italic">{ky.diaDanh ? `${ky.diaDanh}, ngày` : "Ngày"} {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</div>
             </div>
           </div>
           <div className="text-center">
@@ -132,13 +135,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           {xem === "vi-pham" && <BangHocSinh ds={bc.viPham} am />}
           {xem === "tot" && <BangHocSinh ds={bc.tot} am={false} />}
 
-          <div className="flex justify-end pt-4">
-            <div className="w-64 text-center">
-              <div className="font-bold">NGƯỜI LẬP BÁO CÁO</div>
-              <div className="h-20" />
-              <div className="font-bold">{p.nguoiDung.hoTen}</div>
-            </div>
-          </div>
+          <ChuKyBaoCao nguoiLap={bc.nguoiGui ?? (bc.laQuanTri ? p.nguoiDung.hoTen : "")} biThu={ky.biThu} />
         </article>
       )}
     </div>

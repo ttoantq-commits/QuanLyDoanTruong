@@ -6,6 +6,8 @@ import { baoCaoTuan, type MucThongKe } from "@/lib/services/bao-cao";
 import { danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { NutIn } from "@/components/nut-in";
+import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
+import { thongTinKyBaoCao } from "@/lib/services/thong-tin-truong";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdGuiBaoCao } from "@/app/actions/bao-cao";
@@ -35,6 +37,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
   const xepHang = [...bc.dong].filter((d) => d.hang !== null).sort((a, b) => a.hang! - b.hang!);
   const chuaCo = bc.dong.filter((d) => d.hang === null);
   const chiTiet = bc.dong.filter((d) => d.xemChiTiet);
+  const ky = await thongTinKyBaoCao(p);
   const nay = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
 
   return (
@@ -61,7 +64,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
           </div>
           <div>
             <div className="font-bold underline underline-offset-4">ĐOÀN TNCS HỒ CHÍ MINH</div>
-            <div className="mt-2 italic">Ngày {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</div>
+            <div className="mt-2 italic">{ky.diaDanh ? `${ky.diaDanh}, ngày` : "Ngày"} {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</div>
           </div>
         </div>
         <div className="text-center">
@@ -118,13 +121,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
           </section>
         )}
 
-        <div className="flex justify-end pt-4">
-          <div className="w-64 text-center">
-            <div className="font-bold">NGƯỜI LẬP BÁO CÁO</div>
-            <div className="h-20" />
-            <div className="font-bold">{p.nguoiDung.hoTen}</div>
-          </div>
-        </div>
+        <ChuKyBaoCao nguoiLap={bc.nguoiGui ?? (bc.laQuanTri ? p.nguoiDung.hoTen : "")} biThu={ky.biThu} />
       </article>
     </div>
   );

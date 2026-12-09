@@ -35,7 +35,7 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
       </button>
       <div className={`pointer-events-none fixed inset-0 z-50 print:hidden ${mo ? "menu-mo" : ""}`}>
         <div onClick={() => setMo(false)} className={`menu-phu absolute inset-0 bg-slate-900/50 transition-opacity ${mo ? "pointer-events-auto opacity-100" : "opacity-0"}`} />
-        <aside className="menu-doc pointer-events-auto absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white text-slate-800 shadow-xl lg:shadow-none lg:ring-1 lg:ring-slate-200">
+        <aside className="menu-doc pointer-events-auto absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white text-slate-800 shadow-xl lg:shadow-none">
           <div className="bg-doan pt-[env(safe-area-inset-top)] text-white">
             <div className="flex h-16 items-center gap-3 px-4">
               <button type="button" onClick={dong} aria-label="Ẩn menu"
@@ -48,7 +48,7 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
               </div>
             </div>
           </div>
-          <nav className="flex-1 overflow-y-auto p-2">
+          <nav className="flex-1 overflow-y-auto p-2 lg:border-r lg:border-slate-200">
             {muc.map((m, i) => (
               <div key={m.href}>
                 {!m.nhom && muc[i - 1]?.nhom && <hr className="my-2 border-slate-200" />}
@@ -62,7 +62,7 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
               </div>
             ))}
           </nav>
-          <form action={hanhDongDangXuat} className="border-t border-slate-200 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <form action={hanhDongDangXuat} className="border-t border-slate-200 p-2 lg:border-r pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
             <button className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium text-red-700 hover:bg-red-50">
               <BieuTuongIcon ten="thoat" />Đăng xuất
             </button>

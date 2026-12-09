@@ -22,7 +22,7 @@ export type DongLopKy = {
 export type MucHocSinh = { hoTen: string; lopId: string; tenLop: string; soLan: number; tongDiem: number; chiTiet: string };
 export type BaoCaoKy = {
   loai: LoaiKy; id: string | null; tieuDe: string; soTuan: number;
-  daGui: string | null; chuaGui: boolean; laQuanTri: boolean; lopGvcn: string[];
+  daGui: string | null; nguoiGui: string | null; chuaGui: boolean; laQuanTri: boolean; lopGvcn: string[];
   dong: DongLopKy[]; viPham: MucHocSinh[]; tot: MucHocSinh[];
 };
 
@@ -35,14 +35,12 @@ function khoaKy(loai: LoaiKy, id: string | null): string {
   return loai;
 }
 
-async function thoiDiemGui(c: PoolClient, p: PhienTruong, loai: LoaiKy, id: string | null): Promise<string | null> {
-  if (loai === "TUAN") {
-    const r = (await c.query(`SELECT gui_luc FROM nhan_xet_tuan WHERE tuan_id = $1`, [id])).rows[0];
-    return r?.gui_luc ? new Date(r.gui_luc).toISOString() : null;
-  }
-  const r = (await c.query(`SELECT gui_luc FROM bao_cao_gui WHERE truong_id = $1 AND nam_hoc_id = $2 AND khoa = $3`,
-    [p.truong.id, p.namHoc!.id, khoaKy(loai, id)])).rows[0];
-  return r?.gui_luc ? new Date(r.gui_luc).toISOString() : null;
+async function thoiDiemGui(c: PoolClient, p: PhienTruong, loai: LoaiKy, id: string | null): Promise<{ luc: string | null; ten: string | null }> {
+  const r = loai === "TUAN"
+    ? (await c.query(`SELECT x.gui_luc, n.ho_ten FROM nhan_xet_tuan x LEFT JOIN nguoi_dung n ON n.id = x.nguoi_gui_id WHERE x.tuan_id = $1`, [id])).rows[0]
+    : (await c.query(`SELECT g.gui_luc, n.ho_ten FROM bao_cao_gui g JOIN nguoi_dung n ON n.id = g.nguoi_gui_id
+                       WHERE g.truong_id = $1 AND g.nam_hoc_id = $2 AND g.khoa = $3`, [p.truong.id, p.namHoc!.id, khoaKy(loai, id)])).rows[0];
+  return { luc: r?.gui_luc ? new Date(r.gui_luc).toISOString() : null, ten: r?.gui_luc ? r.ho_ten : null };
 }
 
 export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null): Promise<BaoCaoKy> {
@@ -55,8 +53,9 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
   const lopGvcn = lopGvcnCua(p);
   return giaoDich(nguCanh(p), async (c) => {
     const { tuanIds, tieuDe } = await tuanTrongKy(c, nh, loai, id);
-    const daGui = await thoiDiemGui(c, p, loai, id);
-    const rong = { loai, id, tieuDe, soTuan: tuanIds.length, daGui, laQuanTri, lopGvcn, dong: [], viPham: [], tot: [] };
+    const g = await thoiDiemGui(c, p, loai, id);
+    const daGui = g.luc;
+    const rong = { loai, id, tieuDe, soTuan: tuanIds.length, daGui, nguoiGui: g.ten, laQuanTri, lopGvcn, dong: [], viPham: [], tot: [] };
     if (!xemHet && !daGui) return { ...rong, chuaGui: true };
 
     const lop = (await c.query(
