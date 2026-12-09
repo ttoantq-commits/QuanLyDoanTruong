@@ -56,19 +56,32 @@ describe("Tự điền báo cáo tổng hợp kỳ", () => {
     const d = (tenLop: string, diem: string | null, hang: number | null, muc: Partial<Record<"viecTot" | "viPham" | "hocTapTot" | "hocTapKem", Record<string, number>>>) => {
       const m = { viecTot: {}, viPham: {}, hocTapTot: {}, hocTapKem: {}, ...muc };
       const tong = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
-      return { lopId: tenLop, tenLop, soTuan: 10, diem, hang, viecTot: tong(m.viecTot), viPham: tong(m.viPham), hocTapTot: tong(m.hocTapTot), hocTapKem: tong(m.hocTapKem), diemCong: 0, diemTru: 0, muc: m };
+      return { lopId: tenLop, tenLop, soTuan: 10, diem, hang, viecTot: tong(m.viecTot), viPham: tong(m.viPham), hocTapTot: tong(m.hocTapTot), hocTapKem: tong(m.hocTapKem), diemCong: 0, diemTru: 0, muc: m, thuHang: { hang1: hang === 1 ? 6 : 0, top3: 8, cuoi: hang === 2 ? 5 : 0, cuoi3: 0, hangCao: 1, hangThap: 4 } };
     };
     const k = tuDienBaoCaoKy({
       loai: "HK1", id: null, tieuDe: "Học kỳ 1", soTuan: 10, daGui: null, nguoiGui: null, chuaGui: false, laQuanTri: true, lopGvcn: [],
       dong: [d("10A1", "95", 1, { hocTapTot: { "Điểm 10": 5 } }), d("10A2", "90", 2, { viPham: { "Đi học muộn": 4 } })],
       viPham: [], tot: [],
       hsNoiBat: [{ hoTen: "Nguyễn Văn An", lopId: "10A1", tenLop: "10A1", soLan: 3, tongDiem: 6, chiTiet: "Điểm 10 ×3" }],
-      nhanXet: { noiDung: "", uuDiem: "", hanChe: "", chuThich: "" },
+      nhanXet: { noiDung: "", uuDiem: "", hanChe: "", chuThich: "" }, dienBien: [],
     });
+    expect(k.nhanXetChung).toMatch(/xếp thứ 1 nhiều nhất là lớp 10A1 \(06 tuần\)/);
+    expect(k.hanChe).toMatch(/xếp cuối nhiều nhất: 10A2 \(05 tuần\)/);
     expect(k.uuDiem).toMatch(/05 điểm 10 \(nhiều nhất: 10A1 – 05\)/);
     expect(k.hanChe).toMatch(/04 đi học muộn \(nhiều nhất: 10A2 – 04\)/);
     expect(k.uuDiem).toMatch(/01 học sinh có thành tích nổi bật¹/);
     expect(k.uuDiem).not.toMatch(/Nguyễn Văn An/);
     expect(k.chuThich).toMatch(/Nguyễn Văn An – 10A1/);
+  });
+
+  it("thống kê thứ hạng từng tuần: hạng 1, top 3, cuối, 3 vị trí cuối", async () => {
+    const { thongKeThuHang } = await import("@/lib/services/bao-cao-ky");
+    const tuan = (t: string, ds: number[]) => ds.map((diem, i) => ({ tuan: t, lop: `L${i + 1}`, diem }));
+    const r = thongKeThuHang([...tuan("1", [10, 9, 8, 7, 6]), ...tuan("2", [10, 10, 8, 7, 5]), ...tuan("3", [9, 9])]);
+    expect(r.lop.get("L1")).toMatchObject({ hang1: 3, top3: 3, cuoi: 0, cuoi3: 0, hangCao: 1, hangThap: 1 });
+    expect(r.lop.get("L2")).toMatchObject({ hang1: 2, cuoi: 0 }); // tuần 3 bằng điểm: cùng hạng 1, không tính cuối
+    expect(r.lop.get("L5")).toMatchObject({ cuoi: 2, cuoi3: 2, top3: 0 });
+    expect(r.lop.get("L3")).toMatchObject({ top3: 2, cuoi3: 2 }); // 5 lớp: hạng 3 vừa top 3 vừa trong 3 vị trí cuối
+    expect(r.tuan.get("1")).toEqual({ tb: 8, cao: 10, thap: 6, soLop: 5 });
   });
 });

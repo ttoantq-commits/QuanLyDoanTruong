@@ -13,7 +13,42 @@ import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdGuiBaoCaoKy, hdLuuNhanXetKy, hdTuDienNhanXetKy } from "@/app/actions/bao-cao";
-import type { DongLopKy } from "@/lib/services/bao-cao-ky";
+import { noiBatThuHang, type DongLopKy } from "@/lib/services/bao-cao-ky";
+import { BieuDoDiemLop, BieuDoDienBien, BieuDoTopCuoi } from "@/components/bieu-do-ky";
+
+function PhanTichThuHang({ dong }: { dong: DongLopKy[] }) {
+  const co = dong.filter((d) => d.thuHang.hangCao !== null).sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999));
+  if (!co.length) return <p className="italic">Chưa có điểm tuần nào trong kỳ này.</p>;
+  const o = (n: number) => (n ? hai(n) : "");
+  return (
+    <>
+      <ul className="list-none space-y-0.5">
+        {noiBatThuHang(dong).map((x) => (
+          <li key={x.khoa}>- {x.ten} nhiều nhất: {x.soTuan ? <><b>{x.lop.join(", ")}</b> ({hai(x.soTuan)} tuần)</> : "không có"}.</li>
+        ))}
+      </ul>
+      <div className="mt-2 overflow-x-auto">
+        <table className="bang-in">
+          <thead>
+            <tr><th rowSpan={2}>Hạng kỳ</th><th rowSpan={2}>Lớp</th><th rowSpan={2}>Số tuần chấm</th><th colSpan={4}>Số tuần</th><th colSpan={2}>Hạng tuần</th></tr>
+            <tr><th>Thứ 1</th><th>Top 3</th><th>Xếp cuối</th><th>3 vị trí cuối</th><th>Cao nhất</th><th>Thấp nhất</th></tr>
+          </thead>
+          <tbody>
+            {co.map((d) => (
+              <tr key={d.lopId}>
+                <td className="text-center font-bold">{d.hang ?? "—"}</td><td className="text-center">{d.tenLop}</td><td className="text-center">{d.soTuan}</td>
+                <td className="text-center">{o(d.thuHang.hang1)}</td><td className="text-center">{o(d.thuHang.top3)}</td>
+                <td className="text-center">{o(d.thuHang.cuoi)}</td><td className="text-center">{o(d.thuHang.cuoi3)}</td>
+                <td className="text-center">{d.thuHang.hangCao}</td><td className="text-center">{d.thuHang.hangThap}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-1 text-[11pt] italic">Hạng tuần tính trong từng tuần (bằng điểm thì cùng hạng). &ldquo;Xếp cuối&rdquo; chỉ tính khi tuần có từ 2 mức hạng, &ldquo;3 vị trí cuối&rdquo; khi có trên 3 mức hạng.</p>
+      </div>
+    </>
+  );
+}
 
 const hai = (n: number) => String(n).padStart(2, "0");
 const lietKe = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${hai(n)} ${t.toLowerCase()}`).join("; ");
@@ -191,6 +226,15 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             <section>
               <h3 className="font-bold">IV. THỐNG KÊ THEO CHI ĐOÀN</h3>
               <BangChiDoan dong={bc.dong} />
+            </section>
+          )}
+          {xem === "tong-hop" && loai !== "TUAN" && (
+            <section>
+              <h3 className="font-bold">V. PHÂN TÍCH THỨ HẠNG QUA CÁC TUẦN</h3>
+              <PhanTichThuHang dong={bc.dong} />
+              <BieuDoDiemLop dong={bc.dong} />
+              <BieuDoTopCuoi dong={bc.dong} />
+              <BieuDoDienBien ds={bc.dienBien} />
             </section>
           )}
           {xem === "vi-pham" && <BangHocSinh ds={bc.viPham} am />}

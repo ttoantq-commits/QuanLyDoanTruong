@@ -3,6 +3,7 @@
 import type { BaoCaoTuan, MucThongKe } from "@/lib/services/bao-cao";
 import type { BaoCaoKy } from "@/lib/services/bao-cao-ky";
 import { ngayVN } from "@/lib/dinh-dang";
+import { noiBatThuHang } from "@/lib/services/thu-hang";
 
 export type BanTuDien = { nhanXetChung: string; uuDiem: string; hanChe: string; chuThich: string };
 
@@ -152,6 +153,9 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const tt = [tot ? `${hai(tot)} lượt việc tốt, thành tích học tập` : "", xau ? `${hai(xau)} lượt vi phạm nền nếp, học tập` : ""].filter(Boolean);
   if (tt.length) nx.push(`Các chi đoàn có ${tt.join(" và ")}.`);
   if (coDiem.length) nx.push(`Dẫn đầu là lớp ${tenHang(theoHang(1))}${hangMax > 1 ? `; xếp cuối là lớp ${tenHang(theoHang(hangMax))}` : ""}.`);
+  const nb = Object.fromEntries(noiBatThuHang(bc.dong).map((x) => [x.khoa, x]));
+  const cau = (k: string) => (nb[k]?.soTuan ? `${nb[k].lop.join(", ")} (${hai(nb[k].soTuan)} tuần)` : "");
+  if (cau("hang1")) nx.push(`Lớp xếp thứ 1 nhiều nhất là lớp ${cau("hang1")}${cau("top3") ? `; vào top 3 nhiều nhất: ${cau("top3")}` : ""}.`);
 
   const uu: string[] = [];
   if (coDiem.length) {
@@ -179,6 +183,8 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const nhieuVp = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viPham + d.hocTapKem })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   if (nhieuVp.length) han.push(`- Chi đoàn có nhiều vi phạm: ${nhieuVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
   if (hangMax > 3) han.push(`- Chi đoàn cần cố gắng: ${tenHang(theoHang(hangMax))}.`);
+  const cuoi = [cau("cuoi") && `xếp cuối nhiều nhất: ${cau("cuoi")}`, cau("cuoi3") && `trong 3 vị trí cuối nhiều nhất: ${cau("cuoi3")}`].filter(Boolean);
+  if (cuoi.length) han.push(`- Chi đoàn ${cuoi.join("; ")}.`);
   // So với số tuần đã chấm nhiều nhất (tuần tương lai chưa tính)
   const daCham = Math.max(0, ...bc.dong.map((d) => d.soTuan));
   const thieu = bc.dong.filter((d) => d.soTuan < daCham).map((d) => `${d.tenLop} (${d.soTuan}/${daCham} tuần)`);
