@@ -251,6 +251,7 @@ describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
     const id = await bc.guiPhanHoi(gv, { tuanId: tuanB, lopId: lopB[0].id, noiDung: "Em An đã có giấy phép." });
     await bc.traLoiPhanHoi(dtB, id, { traLoi: "Đã xem, sẽ điều chỉnh.", trangThai: "DA_XU_LY" });
     const r2 = await bc.baoCaoTuan(gv, tuanB);
+    expect(r2.gopY[0]).toMatchObject({ nguoiGui: "GVCN B", vaiTroGui: "GVCN" });
     expect(r2.dong.find((d) => d.lopId === lopB[0].id)!.phanHoi[0]).toMatchObject({ trangThai: "DA_XU_LY", traLoi: "Đã xem, sẽ điều chỉnh." });
     const x = await bc.xuatExcelBaoCao(dtB, tuanB);
     expect(x.buf.length).toBeGreaterThan(1000);

@@ -23,13 +23,17 @@ export type DongBaoCao = {
   phanHoi: PhanHoi[];
 };
 export type PhanHoi = {
-  id: string; lopId: string; noiDung: string; nguoiGui: string; guiLuc: string; trangThai: string; traLoi: string | null; nguoiTraLoi: string | null;
+  id: string; lopId: string; tenLop?: string; vaiTroGui?: string; traLoiLuc?: string | null; noiDung: string; nguoiGui: string; guiLuc: string; trangThai: string; traLoi: string | null; nguoiTraLoi: string | null;
 };
 export type BaoCaoTuan = {
   tuan: { id: string; ten: string; tuNgay: string; denNgay: string; trangThai: string };
   nhanXetChung: string; uuDiem: string; hanChe: string; dong: DongBaoCao[]; laQuanTri: boolean; lopGvcn: string[];
   /** Thời điểm Đoàn trường gửi báo cáo (null = chưa gửi). */
   daGui: string | null; nguoiGui: string | null;
+  /** Mọi góp ý/phản hồi của giáo viên trong tuần (ai xem được báo cáo cũng xem được), cũ → mới. */
+  gopY: PhanHoi[];
+  /** Kế hoạch của tuần kế tiếp (do Bí thư nhập ở trang Kế hoạch tuần). */
+  keHoach: { tuanId: string; tenTuan: string; tuNgay: string; denNgay: string; noiDung: string } | null;
   /** true khi người xem chỉ là GVCN và báo cáo chưa được gửi: không có nội dung. */
   chuaGui: boolean;
 };
@@ -61,8 +65,11 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
     const tuanTT = { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay, trangThai: t.trang_thai };
     const daGui = nx?.gui_luc ? new Date(nx.gui_luc).toISOString() : null;
     if (!laQuanTri && !daGui) {
-      return { tuan: tuanTT, nhanXetChung: "", uuDiem: "", hanChe: "", dong: [], laQuanTri: false, lopGvcn, daGui: null, nguoiGui: null, chuaGui: true };
+      return { tuan: tuanTT, nhanXetChung: "", uuDiem: "", hanChe: "", dong: [], laQuanTri: false, lopGvcn, daGui: null, nguoiGui: null, chuaGui: true, gopY: [], keHoach: null };
     }
+    const kh = (await c.query(
+      `SELECT t2.id, t2.ten, t2.tu_ngay, t2.den_ngay, k.noi_dung FROM tuan t2 LEFT JOIN ke_hoach_tuan k ON k.tuan_id = t2.id
+        WHERE t2.nam_hoc_id = $1 AND NOT t2.da_huy AND t2.tu_ngay > $2 ORDER BY t2.tu_ngay LIMIT 1`, [nh.id, t.tu_ngay])).rows[0];
     const lop = (await c.query(
       `SELECT l.id, l.ten, d.tinh_trang, d.diem::text, d.uu_diem, d.han_che, d.ly_do_khong_cham
          FROM lop l LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.tuan_id = $2 AND d.huy_luc IS NULL
@@ -72,8 +79,8 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
          FROM ghi_nhan g JOIN tieu_chi tc ON tc.id = g.tieu_chi_id
         WHERE g.tuan_id = $1 AND g.huy_luc IS NULL`, [tuanId])).rows;
     const ph = (await c.query(
-      `SELECT ph.id, ph.lop_id, ph.noi_dung, ng.ho_ten AS nguoi_gui, ph.gui_luc, ph.trang_thai, ph.tra_loi, nx.ho_ten AS nguoi_tra_loi
-         FROM phan_hoi ph JOIN nguoi_dung ng ON ng.id = ph.nguoi_gui_id LEFT JOIN nguoi_dung nx ON nx.id = ph.nguoi_xu_ly_id
+      `SELECT ph.id, ph.lop_id, l.ten AS ten_lop, ph.vai_tro_gui, ph.noi_dung, ng.ho_ten AS nguoi_gui, ph.gui_luc, ph.trang_thai, ph.tra_loi, ph.xu_ly_luc, nx.ho_ten AS nguoi_tra_loi
+         FROM phan_hoi ph JOIN lop l ON l.id = ph.lop_id JOIN nguoi_dung ng ON ng.id = ph.nguoi_gui_id LEFT JOIN nguoi_dung nx ON nx.id = ph.nguoi_xu_ly_id
         WHERE ph.tuan_id = $1 ORDER BY ph.gui_luc`, [tuanId])).rows;
     const hang = xepHang(lop.map((l) => (l.tinh_trang === "CO_DIEM" ? Number(l.diem) : null)));
     const dong: DongBaoCao[] = lop.map((l, i) => {
@@ -108,6 +115,12 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
       tuan: tuanTT,
       nhanXetChung: nx?.noi_dung ?? "", uuDiem: nx?.uu_diem ?? "", hanChe: nx?.han_che ?? "", dong, laQuanTri: coVaiTro(p, ...QUAN_TRI_BAO_CAO), lopGvcn,
       daGui, nguoiGui: nx?.nguoi_gui ?? null, chuaGui: false,
+      keHoach: kh ? { tuanId: String(kh.id), tenTuan: kh.ten, tuNgay: kh.tu_ngay, denNgay: kh.den_ngay, noiDung: kh.noi_dung ?? "" } : null,
+      gopY: ph.map((x) => ({
+        id: String(x.id), lopId: String(x.lop_id), tenLop: x.ten_lop, vaiTroGui: x.vai_tro_gui, noiDung: x.noi_dung, nguoiGui: x.nguoi_gui,
+        guiLuc: new Date(x.gui_luc).toISOString(), trangThai: x.trang_thai, traLoi: x.tra_loi, nguoiTraLoi: x.nguoi_tra_loi,
+        traLoiLuc: x.xu_ly_luc ? new Date(x.xu_ly_luc).toISOString() : null,
+      })),
     };
   });
 }
@@ -244,6 +257,11 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
     ]);
     r.alignment = { wrapText: true, vertical: "top" };
   }
+  if (bc.keHoach) {
+    ws.addRow([]);
+    ws.addRow([`Kế hoạch ${bc.keHoach.tenTuan.toLowerCase()} (${ngayVN(bc.keHoach.tuNgay)} – ${ngayVN(bc.keHoach.denNgay)}):`]).font = { bold: true };
+    for (const d of (bc.keHoach.noiDung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
+  }
   ws.columns = [10, 9, 7, 30, 30, 35, 35, 30, 30].map((w) => ({ width: w }));
   const ws2 = wb.addWorksheet("Chi tiết học sinh");
   ws2.addRow(["Lớp", "Học sinh", "Loại", "Nội dung", "Số lần", "Điểm"]).font = { bold: true };
@@ -253,6 +271,8 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
     }
   }
   ws2.columns = [10, 28, 14, 40, 8, 8].map((w) => ({ width: w }));
+  // Font Times New Roman cho toàn bộ file, giữ đậm / cỡ chữ đã đặt
+  for (const sh of [ws, ws2]) sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (o) => { o.font = { ...(o.font ?? {}), name: "Times New Roman", size: o.font?.size ?? 12 }; }));
   const buf = Buffer.from(await wb.xlsx.writeBuffer());
   return { ten: `bao-cao-${bc.tuan.ten.toLowerCase().replace(/\s+/g, "-")}.xlsx`, buf };
 }

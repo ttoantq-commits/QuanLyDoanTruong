@@ -53,7 +53,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
         {bc.laQuanTri && bc.daGui && <span className="huy-hieu bg-green-100 text-green-800">Đã gửi GVCN</span>}
       </div>
 
-      <article className="ban-in mx-auto max-w-[210mm] space-y-4 bg-white p-[12mm] font-serif text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[18mm] print:max-w-none print:p-0 print:shadow-none print:ring-0">
+      <article className="ban-in mx-auto max-w-[210mm] space-y-4 bg-white p-[12mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[18mm] font-van-ban print:max-w-none print:p-0 print:shadow-none print:ring-0">
         <div className="flex justify-between gap-4 text-center text-[11pt]">
           <div>
             <div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div>
@@ -108,6 +108,13 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
                 </div>
               );
             })}
+          </section>
+        )}
+
+        {bc.keHoach && (
+          <section>
+            <h2 className="font-bold">{chiTiet.length ? "IV" : "III"}. KẾ HOẠCH {bc.keHoach.tenTuan.toUpperCase()} ({ngayVN(bc.keHoach.tuNgay)} – {ngayVN(bc.keHoach.denNgay)})</h2>
+            <p className="whitespace-pre-line text-justify">{bc.keHoach.noiDung || "…"}</p>
           </section>
         )}
 

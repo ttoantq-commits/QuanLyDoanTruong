@@ -21,10 +21,10 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
   return (
     <>
       <button type="button" onClick={() => setMo(true)} aria-label="Mở menu" aria-expanded={mo}
-        className="-ml-2 mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 sm:hidden">
+        className="-ml-2 mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/10">
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
       </button>
-      <div className={`fixed inset-0 z-50 sm:hidden ${mo ? "" : "pointer-events-none"}`} aria-hidden={!mo}>
+      <div className={`fixed inset-0 z-50 ${mo ? "" : "pointer-events-none"}`} aria-hidden={!mo}>
         <div onClick={() => setMo(false)} className={`absolute inset-0 bg-slate-900/50 transition-opacity ${mo ? "opacity-100" : "opacity-0"}`} />
         <aside className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white text-slate-800 shadow-xl transition-transform duration-200 ${mo ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="bg-doan px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] text-white">

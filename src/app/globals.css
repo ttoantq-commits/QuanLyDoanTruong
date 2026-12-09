@@ -34,3 +34,7 @@ main section:has(details[open] > summary.sua) ~ section:not(:has(summary.sua)) {
   @page { size: A4; margin: 15mm 15mm 15mm 20mm; }
   body { background: white !important; }
 }
+/* Báo cáo tuần: mở "Xem góp ý" thì thu gọn nội dung báo cáo phía trên */
+main:has(details.xem-gop-y[open]) .an-khi-gop-y { display: none; }
+/* Văn bản hành chính (báo cáo in): Times New Roman */
+.font-van-ban { font-family: "Times New Roman", Times, "Liberation Serif", serif; }
