@@ -206,3 +206,27 @@ export async function xemNhatKy(p: PhienTruong, v: { trang?: number } = {}): Pro
     }));
   });
 }
+
+/**
+ * Tạo tài khoản vai trò Cờ đỏ trong giao dịch đang mở (dùng khi thêm thành viên đội cờ đỏ).
+ * Tên đăng nhập trùng thì tự thêm số (c3mq.nguyenvanan2). Người dùng phải đổi mật khẩu ở lần đăng nhập đầu.
+ */
+export async function taoTaiKhoanCoDoTrongGd(
+  c: import("pg").PoolClient, p: PhienTruong, v: { tenDangNhap: string; hoTen: string; matKhau: string },
+) {
+  const goc = kiemTra(TEN_DANG_NHAP, v.tenDangNhap);
+  const hoTen = kiemTra(HO_TEN, v.hoTen);
+  if (v.matKhau.length < 6) throw new LoiNghiepVu("Mật khẩu mặc định phải có ít nhất 6 ký tự.");
+  if (v.matKhau.length > 200) throw new LoiNghiepVu("Mật khẩu quá dài.");
+  let ten = goc;
+  for (let i = 2; (await c.query(`SELECT 1 FROM nguoi_dung WHERE lower(ten_dang_nhap) = lower($1)`, [ten])).rowCount; i++) {
+    ten = `${goc.slice(0, 48)}${i}`;
+  }
+  const r = await c.query(
+    `INSERT INTO nguoi_dung (truong_id, ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk) VALUES ($1,$2,$3,$4,true) RETURNING id`,
+    [p.truong.id, ten, hoTen, await bamMatKhau(v.matKhau)],
+  );
+  const id = String(r.rows[0].id);
+  await ganVaiTroTrongGd(c, p, id, "CO_DO", null);
+  return { id, tenDangNhap: ten };
+}

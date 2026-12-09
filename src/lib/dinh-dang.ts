@@ -53,3 +53,28 @@ export function soSanhHoTen(a: string, b: string): number {
 export function xepTheoTen<T>(ds: T[], hoTen: (x: T) => string, nhom?: (x: T) => string): T[] {
   return [...ds].sort((a, b) => (nhom ? soSanhVN.compare(nhom(a), nhom(b)) : 0) || soSanhHoTen(hoTen(a), hoTen(b)));
 }
+
+/** Bỏ dấu tiếng Việt: "Nguyễn Văn Ấn" → "Nguyen Van An". */
+export function boDau(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+}
+
+/** Tiền tố tài khoản từ tên trường: "Trường THPT Minh Quang" → "c3mq" (THPT = c3, THCS = c2, Tiểu học = c1). */
+export function tienToTruong(tenTruong: string): string {
+  let s = boDau(tenTruong).replace(/^\s*truong\s+/i, "").trim();
+  let cap = "";
+  const m = s.match(/^(THPT|PTDTNT|THCS|TH|Tieu hoc|PTDT)\b\s*/i);
+  if (m) {
+    const k = m[1].toUpperCase();
+    cap = k === "THCS" ? "c2" : k === "TH" || k === "TIEU HOC" ? "c1" : "c3";
+    s = s.slice(m[0].length);
+  }
+  const chu = s.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return (cap + chu) || "tk";
+}
+
+/** Gợi ý tên đăng nhập: "c3mq" + "Nguyễn Văn An" → "c3mq.nguyenvanan". */
+export function goiYTenDangNhap(tienTo: string, hoTen: string): string {
+  const ten = boDau(hoTen).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return `${tienTo}.${ten}`.slice(0, 50);
+}

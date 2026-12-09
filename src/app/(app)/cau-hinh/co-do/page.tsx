@@ -4,6 +4,7 @@ import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachCoDo, danhSachLop, taiKhoanCoDo } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
+import { tienToTruong } from "@/lib/dinh-dang";
 import { ChonHocSinhLop } from "@/components/chon-hoc-sinh-lop";
 import { tenHocSinhTheoLop } from "@/lib/services/hoc-sinh";
 import { hdSuaCoDo, hdThemCoDo } from "@/app/actions/cau-hinh";
@@ -24,15 +25,15 @@ export default async function TrangCoDo() {
   if (!p.namHoc) return null;
   const sua = coVaiTro(p, "PHU_TRACH");
   const [ds, lop, tk, hs] = await Promise.all([danhSachCoDo(p), danhSachLop(p, true), taiKhoanCoDo(p), sua ? tenHocSinhTheoLop(p) : []]);
+  const tienTo = tienToTruong(p.truong.ten);
   return (
     <div className="space-y-4">
       {sua && (
         <section className="the">
           <h2 className="mb-2 font-bold">Thêm thành viên đội cờ đỏ</h2>
-          <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="grid gap-3 sm:grid-cols-[8rem_1fr_1fr_auto] sm:items-end">
-            <ChonHocSinhLop lop={lop} hocSinh={hs} />
-            <div><label className="nhan">Tài khoản đăng nhập (vai trò Cờ đỏ)</label><ChonTk tk={tk} /></div>
-            <NutGui>Thêm</NutGui>
+          <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="space-y-3">
+            <ChonHocSinhLop lop={lop} hocSinh={hs} taiKhoan={{ ds: tk, tienTo, matKhauMacDinh: `${tienTo}@${new Date().getFullYear()}` }} />
+            <NutGui className="nut-chinh w-full">Thêm</NutGui>
           </FormHanhDong>
           <p className="mt-2 text-xs text-slate-500">Tên học sinh lấy từ danh sách lớp (mục Học sinh). Tài khoản cờ đỏ do Quản trị trường tạo ở mục Tài khoản (vai trò Cờ đỏ). Cờ đỏ chỉ nhập điểm được cho lớp được phân công.</p>
         </section>

@@ -10,6 +10,7 @@ import { HO_TEN, ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 import { xepTheoTen } from "@/lib/dinh-dang";
+import { taoTaiKhoanCoDoTrongGd } from "@/lib/services/tai-khoan";
 
 const XEM: VaiTro[] = ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH"];
 const NGAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ.").refine((s) => !Number.isNaN(Date.parse(s + "T00:00:00Z")), "Ngày không hợp lệ.");
@@ -399,7 +400,11 @@ async function kiemTraTaiKhoanCoDo(c: PoolClient, nguoiDungId: string) {
   if (!r.rowCount) throw new LoiNghiepVu("Tài khoản được chọn không có vai trò Cờ đỏ.");
 }
 
-export async function themCoDo(p: PhienTruong, v: { lopId: string; hoTen: string; nguoiDungId?: string | null }, ip?: string | null) {
+export async function themCoDo(
+  p: PhienTruong,
+  v: { lopId: string; hoTen: string; nguoiDungId?: string | null; taoMoi?: { tenDangNhap: string; matKhau: string } | null },
+  ip?: string | null,
+): Promise<{ id: string; tenDangNhap: string | null }> {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   const nh = namHocHienTai(p);
   const lopId = kiemTra(ID, v.lopId);
@@ -408,14 +413,19 @@ export async function themCoDo(p: PhienTruong, v: { lopId: string; hoTen: string
   return giaoDich(nguCanh(p), async (c) => {
     const l = (await c.query(`SELECT 1 FROM lop WHERE id = $1 AND nam_hoc_id = $2`, [lopId, nh.id])).rows[0];
     if (!l) throw new LoiNghiepVu("Không tìm thấy lớp trong năm học hiện tại.");
-    if (nd) await kiemTraTaiKhoanCoDo(c, nd);
+    let ndId = nd, tenDangNhap: string | null = null;
+    if (v.taoMoi) {
+      const tk = await taoTaiKhoanCoDoTrongGd(c, p, { tenDangNhap: v.taoMoi.tenDangNhap, hoTen, matKhau: v.taoMoi.matKhau });
+      ndId = tk.id; tenDangNhap = tk.tenDangNhap;
+      await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nguoi_dung", banGhiId: tk.id, hanhDong: "THEM", moi: { tenDangNhap, hoTen, vaiTro: ["CO_DO"] } });
+    } else if (nd) await kiemTraTaiKhoanCoDo(c, nd);
     try {
       const r = await c.query(
         `INSERT INTO co_do (truong_id, nam_hoc_id, lop_id, ho_ten, nguoi_dung_id) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-        [p.truong.id, nh.id, lopId, hoTen, nd],
+        [p.truong.id, nh.id, lopId, hoTen, ndId],
       );
-      await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "co_do", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: { lopId, hoTen, nguoiDungId: nd } });
-      return String(r.rows[0].id);
+      await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "co_do", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: { lopId, hoTen, nguoiDungId: ndId } });
+      return { id: String(r.rows[0].id), tenDangNhap };
     } catch (e) {
       if ((e as { constraint?: string }).constraint === "co_do_nd_lop_uq") throw new LoiNghiepVu("Tài khoản này đã là cờ đỏ của lớp.");
       throw e;

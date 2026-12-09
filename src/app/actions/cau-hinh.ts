@@ -80,8 +80,15 @@ export const hdHuyDot = async (_: KetQua, f: FormData) =>
   });
 export const hdThemCoDo = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await nh.themCoDo(p, { lopId: s(f, "lopId"), hoTen: s(f, "hoTen"), nguoiDungId: s(f, "nguoiDungId") || null }, ip);
-    return "Đã thêm cờ đỏ.";
+    const moi = s(f, "nguoiDungId") === "__moi__";
+    const kq = await nh.themCoDo(p, {
+      lopId: s(f, "lopId"), hoTen: s(f, "hoTen"),
+      nguoiDungId: moi ? null : s(f, "nguoiDungId") || null,
+      taoMoi: moi ? { tenDangNhap: s(f, "tenDangNhap"), matKhau: s(f, "matKhau") } : null,
+    }, ip);
+    return kq.tenDangNhap
+      ? `Đã thêm cờ đỏ và tạo tài khoản ${kq.tenDangNhap} (mật khẩu ${s(f, "matKhau")}; đổi mật khẩu ở lần đăng nhập đầu).`
+      : "Đã thêm cờ đỏ.";
   });
 export const hdSuaCoDo = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
