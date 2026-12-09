@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { coVaiTro } from "@/lib/services/phan-quyen";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { xepHangTheo, type LoaiXepHang } from "@/lib/services/xep-hang";
 import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
@@ -14,6 +15,7 @@ const LOAI: { ma: LoaiXepHang; ten: string }[] = [
 
 export default async function TrangXepHang({ searchParams }: { searchParams: Promise<{ loai?: string; id?: string }> }) {
   const p = await batBuocDangNhap();
+  if (!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN")) return <p className="the text-sm">Bạn không có quyền xem xếp hạng.</p>;
   if (!p.namHoc) return <p className="the text-sm">Chưa có năm học hiện tại.</p>;
   const sp = await searchParams;
   const loai = (LOAI.find((l) => l.ma === sp.loai)?.ma ?? "TUAN") as LoaiXepHang;
