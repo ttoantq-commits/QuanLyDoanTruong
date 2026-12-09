@@ -8,7 +8,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
   const muc = MENU.filter((m) => !m.vaiTro || p.vaiTro.some((v) => m.vaiTro!.includes(v.vaiTro)));
   return (
     <div className="min-h-dvh">
-      <header className="bg-doan text-white">
+      <header className="bg-doan text-white print:hidden">
         <div className="mx-auto max-w-5xl px-4 pt-3 pb-3 sm:pb-0">
           <div className="flex items-center justify-between gap-3 sm:items-start">
             <MenuTrai muc={muc} tieuDe={p.truong.ten} phuDe={`${p.nguoiDung.hoTen} · ${p.truong.ma}`} />
@@ -26,7 +26,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
           <div className="mt-3 hidden sm:block"><MenuChinh muc={muc} /></div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-5">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 py-5 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

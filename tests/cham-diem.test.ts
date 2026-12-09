@@ -235,7 +235,13 @@ describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
     await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
     const gv = (await dangNhapLai(B.ma, "gvcnB", "MatKhau12345")).phien;
     await bc.luuNhanXetChung(dtB, tuanB, "Tuần này nền nếp tốt.");
+    const chua = await bc.baoCaoTuan(gv, tuanB);
+    expect(chua.chuaGui).toBe(true);
+    expect(chua.dong).toHaveLength(0);
+    await expect(bc.guiBaoCao(gv, tuanB, true)).rejects.toThrow(/quyền/);
+    await bc.guiBaoCao(dtB, tuanB, true);
     const r = await bc.baoCaoTuan(gv, tuanB);
+    expect(r.daGui).not.toBeNull();
     expect(r.nhanXetChung).toBe("Tuần này nền nếp tốt.");
     const l0 = r.dong.find((d) => d.lopId === lopB[0].id)!;
     expect(l0.xemChiTiet).toBe(true);
@@ -291,5 +297,22 @@ describe("Kế hoạch tuần, xếp hạng đợt/kỳ/năm", () => {
     expect(l2.diem).toBe("9.00");
     const hk2 = await xh.xepHangTheo(ptA, "HK2");
     expect(hk2.dong.every((d) => d.hang === null)).toBe(true);
+  });
+});
+
+describe("Tổng quan: tiến độ cờ đỏ", () => {
+  it("quản trị xem tiến độ từng phân công và nhắc cờ đỏ qua tin nhắn riêng", async () => {
+    const { tienDoCoDo, nhacCoDo } = await import("@/lib/services/tien-do");
+    const tn = await import("@/lib/services/tin-nhan");
+    const ds = await tienDoCoDo(ptA, tuanA2);
+    expect(ds).toHaveLength(4);
+    const dong = ds.find((x) => x.lopChamId === lopA[0].id)!;
+    expect(dong.coDo.map((c) => c.id)).toContain(cd1.nguoiDung.id);
+    expect(await nhacCoDo(ptA, { tuanId: tuanA2, lopChamId: lopA[0].id, noiDung: "Nhắc chấm điểm tuần 2" })).toBe(1);
+    await expect(nhacCoDo(cd1, { tuanId: tuanA2, lopChamId: lopA[0].id, noiDung: "x" })).rejects.toThrow(/quyền/);
+    const cua = await tienDoCoDo(cd1, tuanA2);
+    expect(cua.map((x) => x.lopChamId)).toEqual([lopA[0].id]);
+    const rieng = await tn.docRieng(cd1, cd1.nguoiDung.id);
+    expect(JSON.stringify(rieng)).toContain("Nhắc chấm điểm tuần 2");
   });
 });

@@ -8,13 +8,24 @@ import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { ChonTuan } from "@/components/chon-tuan";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { NutIn } from "@/components/nut-in";
-import { hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi } from "@/app/actions/bao-cao";
+import { hdGuiBaoCao, hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Báo cáo tuần" };
 
 const TRANG_THAI: Record<string, string> = { MOI: "Chờ trả lời", DANG_XU_LY: "Đang xử lý", DA_XU_LY: "Đã trả lời", KHONG_CHAP_NHAN: "Không chấp nhận" };
+
+function KhoiGui({ tuanId, daGui, nguoiGui }: { tuanId: string; daGui: string | null; nguoiGui: string | null }) {
+  return (
+    <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
+      <span className="mr-auto">{daGui ? <>Đã gửi cho GVCN lúc <b>{gioVN(daGui)}</b>{nguoiGui ? ` (${nguoiGui})` : ""}. Nội dung sửa sau đó GVCN thấy ngay.</> : "Chưa gửi: GVCN chưa xem được báo cáo tuần này."}</span>
+      <FormHanhDong action={hdGuiBaoCao} className="inline">
+        <input type="hidden" name="tuanId" value={tuanId} /><input type="hidden" name="gui" value={daGui ? "0" : "1"} />
+        <NutGui className={daGui ? "nut-phu" : "nut-chinh"}>{daGui ? "Thu hồi" : "Gửi báo cáo cho GVCN"}</NutGui>
+      </FormHanhDong>
+    </div>
+  );
+}
 
 function KhoiThongKe({ tieuDe, ds, mau }: { tieuDe: string; ds: MucThongKe[]; mau: string }) {
   if (!ds.length) return null;
@@ -37,6 +48,12 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   const { tuan } = await searchParams;
   const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
   const bc = await baoCaoTuan(p, chon.id);
+  if (bc.chuaGui) return (
+    <div className="space-y-4">
+      <div className="the space-y-3"><h1 className="text-lg font-bold">Báo cáo tuần</h1><ChonTuan ds={ds} chon={chon.id} /></div>
+      <p className="the text-sm">Đoàn trường chưa gửi báo cáo {bc.tuan.ten}. Khi báo cáo được gửi, bạn sẽ xem được báo cáo chung và chi tiết lớp chủ nhiệm tại đây.</p>
+    </div>
+  );
   const coDiem = bc.dong.filter((d) => d.tinhTrang === "CO_DIEM").length;
   const xepHang = [...bc.dong].filter((d) => d.hang !== null).sort((a, b) => a.hang! - b.hang!);
   const chiTiet = bc.dong.filter((d) => d.xemChiTiet);
@@ -46,11 +63,12 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         <h1 className="text-lg font-bold">Báo cáo tuần</h1>
         <ChonTuan ds={ds} chon={chon.id} />
         <div className="flex flex-wrap gap-2">
+          <Link className="nut-chinh" href={`/bao-cao/xem-truoc?tuan=${chon.id}`}>Xem trước bản in</Link>
           <a className="nut-phu" href={`/api/bao-cao-tuan?tuan=${chon.id}`}>Tải Excel</a>
-          <NutIn />
           <Link className="nut-phu" href={`/ke-hoach?tuan=${chon.id}`}>Kế hoạch tuần</Link>
           <Link className="nut-phu" href="/xep-hang">Xếp hạng đợt, kỳ, năm</Link>
         </div>
+        {bc.laQuanTri && <KhoiGui tuanId={bc.tuan.id} daGui={bc.daGui} nguoiGui={bc.nguoiGui} />}
       </div>
 
       <section className="the space-y-2">

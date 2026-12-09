@@ -29,3 +29,8 @@ main:has(details[open] > summary.sua) .khoi-tao { display: none; }
 main ul:has(> li details[open] > summary.sua) > li:not(:has(details[open] > summary.sua)),
 main tbody:has(> tr details[open] > summary.sua) > tr:not(:has(details[open] > summary.sua)) { display: none; }
 main section:has(details[open] > summary.sua) ~ section:not(:has(summary.sua)) { display: none; }
+
+@media print {
+  @page { size: A4; margin: 15mm 15mm 15mm 20mm; }
+  body { background: white !important; }
+}

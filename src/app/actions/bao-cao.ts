@@ -5,6 +5,7 @@ import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as bc from "@/lib/services/bao-cao";
 import * as tn from "@/lib/services/tin-nhan";
+import { nhacCoDo } from "@/lib/services/tien-do";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: string | null) => Promise<string>): Promise<KetQua> {
@@ -23,6 +24,12 @@ export const hdLuuNhanXetChung = async (_: KetQua, f: FormData) =>
     await bc.luuNhanXetChung(p, s(f, "tuanId"), { noiDung: s(f, "noiDung"), uuDiem: s(f, "uuDiem"), hanChe: s(f, "hanChe") }, ip);
     return "Đã lưu nhận xét.";
   });
+export const hdGuiBaoCao = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const gui = s(f, "gui") === "1";
+    await bc.guiBaoCao(p, s(f, "tuanId"), gui, ip);
+    return gui ? "Đã gửi báo cáo. GVCN đã xem được." : "Đã thu hồi báo cáo.";
+  });
 export const hdLuuKeHoach = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => { await bc.luuKeHoach(p, s(f, "tuanId"), s(f, "noiDung"), ip); return "Đã lưu kế hoạch tuần."; });
 export const hdGopYKeHoach = async (_: KetQua, f: FormData) =>
@@ -38,3 +45,5 @@ export const hdGuiTinNhan = async (_: KetQua, f: FormData) =>
     else await tn.guiNhom(p, s(f, "noiDung"));
     return "Đã gửi.";
   });
+export const hdNhacCoDo = async (_: KetQua, f: FormData) =>
+  chay(async (p) => `Đã nhắc ${await nhacCoDo(p, { tuanId: s(f, "tuanId"), lopChamId: s(f, "lopChamId"), noiDung: s(f, "noiDung") })} cờ đỏ qua tin nhắn riêng.`);

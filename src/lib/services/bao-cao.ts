@@ -28,6 +28,10 @@ export type PhanHoi = {
 export type BaoCaoTuan = {
   tuan: { id: string; ten: string; tuNgay: string; denNgay: string; trangThai: string };
   nhanXetChung: string; uuDiem: string; hanChe: string; dong: DongBaoCao[]; laQuanTri: boolean; lopGvcn: string[];
+  /** Thời điểm Đoàn trường gửi báo cáo (null = chưa gửi). */
+  daGui: string | null; nguoiGui: string | null;
+  /** true khi người xem chỉ là GVCN và báo cáo chưa được gửi: không có nội dung. */
+  chuaGui: boolean;
 };
 
 function namHoc(p: PhienTruong) {
@@ -51,7 +55,14 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
   return giaoDich(nguCanh(p), async (c) => {
     const t = (await c.query(`SELECT id, ten, tu_ngay, den_ngay, trang_thai FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`, [tuanId, nh.id])).rows[0];
     if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
-    const nx = (await c.query(`SELECT noi_dung, uu_diem, han_che FROM nhan_xet_tuan WHERE tuan_id = $1`, [tuanId])).rows[0];
+    const nx = (await c.query(
+      `SELECT x.noi_dung, x.uu_diem, x.han_che, x.gui_luc, n.ho_ten AS nguoi_gui
+         FROM nhan_xet_tuan x LEFT JOIN nguoi_dung n ON n.id = x.nguoi_gui_id WHERE x.tuan_id = $1`, [tuanId])).rows[0];
+    const tuanTT = { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay, trangThai: t.trang_thai };
+    const daGui = nx?.gui_luc ? new Date(nx.gui_luc).toISOString() : null;
+    if (!laQuanTri && !daGui) {
+      return { tuan: tuanTT, nhanXetChung: "", uuDiem: "", hanChe: "", dong: [], laQuanTri: false, lopGvcn, daGui: null, nguoiGui: null, chuaGui: true };
+    }
     const lop = (await c.query(
       `SELECT l.id, l.ten, d.tinh_trang, d.diem::text, d.uu_diem, d.han_che, d.ly_do_khong_cham
          FROM lop l LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.tuan_id = $2 AND d.huy_luc IS NULL
@@ -94,8 +105,9 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
       };
     });
     return {
-      tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay, trangThai: t.trang_thai },
+      tuan: tuanTT,
       nhanXetChung: nx?.noi_dung ?? "", uuDiem: nx?.uu_diem ?? "", hanChe: nx?.han_che ?? "", dong, laQuanTri: coVaiTro(p, ...QUAN_TRI_BAO_CAO), lopGvcn,
+      daGui, nguoiGui: nx?.nguoi_gui ?? null, chuaGui: false,
     };
   });
 }
@@ -120,6 +132,22 @@ export async function luuNhanXetChung(
          nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now()`,
       [p.truong.id, nh.id, tuanId, nd, uu, han, p.nguoiDung.id]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nhan_xet_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd, uuDiem: uu, hanChe: han } });
+  });
+}
+
+/** Gửi (guiDi = true) hoặc thu hồi báo cáo tuần. Sau khi gửi, GVCN xem được báo cáo chung và chi tiết lớp mình. */
+export async function guiBaoCao(p: PhienTruong, tuanId: string, guiDi: boolean, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
+  kiemTra(ID, tuanId);
+  const nh = namHoc(p);
+  await giaoDich(nguCanh(p), async (c) => {
+    if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    await c.query(
+      `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id, gui_luc, nguoi_gui_id)
+       VALUES ($1,$2,$3,'',$4, CASE WHEN $5 THEN now() END, CASE WHEN $5 THEN $4::bigint END)
+       ON CONFLICT (tuan_id) DO UPDATE SET gui_luc = EXCLUDED.gui_luc, nguoi_gui_id = EXCLUDED.nguoi_gui_id`,
+      [p.truong.id, nh.id, tuanId, p.nguoiDung.id, guiDi]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nhan_xet_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { guiBaoCao: guiDi } });
   });
 }
 
