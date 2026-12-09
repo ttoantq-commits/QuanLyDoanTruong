@@ -39,13 +39,37 @@ async function coDiem(c: PoolClient, cot: "nam_hoc_id" | "tuan_id" | "lop_id", i
 }
 
 // ================= Năm học =================
-export type NamHoc = { id: string; ten: string; tuNgay: string; denNgay: string; hienTai: boolean; cheDoCham: "NHAP_TONG" | "THEO_TIEU_CHI" };
+export type HocKy = { hk1Tu: string; hk1Den: string; hk2Tu: string; hk2Den: string };
+export type NamHoc = { id: string; ten: string; tuNgay: string; denNgay: string; hienTai: boolean; cheDoCham: "NHAP_TONG" | "THEO_TIEU_CHI"; hocKy: HocKy | null };
+
+/** Học kỳ mặc định: HK1 = 18 tuần đầu (tính từ Thứ 2 đầu tiên), HK2 = phần còn lại. */
+export function hocKyMacDinh(tuNgay: string, denNgay: string): HocKy | null {
+  let t2 = thuHaiCuaTuan(tuNgay);
+  if (t2 < tuNgay) t2 = congNgay(t2, 7);
+  const hk2Tu = congNgay(t2, 126);
+  if (hk2Tu > denNgay) return null;
+  return { hk1Tu: tuNgay, hk1Den: congNgay(t2, 125), hk2Tu, hk2Den: denNgay };
+}
+
+function kiemTraHocKy(tuNgay: string, denNgay: string, v: Partial<HocKy> | undefined): HocKy | null {
+  const g = [v?.hk1Tu, v?.hk1Den, v?.hk2Tu, v?.hk2Den].map((x) => (x ?? "").trim());
+  if (g.every((x) => !x)) return hocKyMacDinh(tuNgay, denNgay);
+  if (g.some((x) => !x)) throw new LoiNghiepVu("Nhập đủ ngày bắt đầu và kết thúc của cả hai học kỳ (hoặc để trống hết để tự chia).");
+  const [hk1Tu, hk1Den, hk2Tu, hk2Den] = g.map((x) => kiemTra(NGAY, x));
+  if (hk1Tu < tuNgay || hk2Den > denNgay) throw new LoiNghiepVu("Thời gian học kỳ phải nằm trong năm học.");
+  if (hk1Tu > hk1Den || hk2Tu > hk2Den) throw new LoiNghiepVu("Ngày bắt đầu học kỳ phải trước ngày kết thúc.");
+  if (hk1Den >= hk2Tu) throw new LoiNghiepVu("Học kỳ 2 phải bắt đầu sau khi Học kỳ 1 kết thúc.");
+  return { hk1Tu, hk1Den, hk2Tu, hk2Den };
+}
 
 export async function danhSachNamHoc(p: PhienTruong): Promise<NamHoc[]> {
   batBuocVaiTro(p, ...XEM);
   return giaoDich(nguCanh(p), async (c) => {
-    const r = await c.query(`SELECT id, ten, tu_ngay, den_ngay, hien_tai, che_do_cham FROM nam_hoc ORDER BY ten DESC`);
-    return r.rows.map((x) => ({ id: String(x.id), ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, hienTai: x.hien_tai, cheDoCham: x.che_do_cham }));
+    const r = await c.query(`SELECT id, ten, tu_ngay, den_ngay, hien_tai, che_do_cham, hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc ORDER BY ten DESC`);
+    return r.rows.map((x) => ({
+      id: String(x.id), ten: x.ten, tuNgay: x.tu_ngay, denNgay: x.den_ngay, hienTai: x.hien_tai, cheDoCham: x.che_do_cham,
+      hocKy: x.hk1_tu ? { hk1Tu: x.hk1_tu, hk1Den: x.hk1_den, hk2Tu: x.hk2_tu, hk2Den: x.hk2_den } : null,
+    }));
   });
 }
 
@@ -59,14 +83,18 @@ const NAM_HOC = z
   .refine((v) => Number(v.ten.slice(5)) === Number(v.ten.slice(0, 4)) + 1, "Năm sau phải lớn hơn năm trước 1 (VD 2026-2027).")
   .refine((v) => v.tuNgay < v.denNgay, "Ngày bắt đầu phải trước ngày kết thúc.");
 
-export async function taoNamHoc(p: PhienTruong, v: { ten: string; tuNgay: string; denNgay: string; cheDoCham: string; hienTai?: boolean }, ip?: string | null) {
+export async function taoNamHoc(
+  p: PhienTruong, v: { ten: string; tuNgay: string; denNgay: string; cheDoCham: string; hienTai?: boolean } & Partial<HocKy>, ip?: string | null,
+) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   const d = kiemTra(NAM_HOC, v);
+  const hk = kiemTraHocKy(d.tuNgay, d.denNgay, v);
   return giaoDich(nguCanh(p), async (c) => {
     if (v.hienTai) await c.query(`UPDATE nam_hoc SET hien_tai = false WHERE hien_tai`);
     const r = await c.query(
-      `INSERT INTO nam_hoc (truong_id, ten, tu_ngay, den_ngay, che_do_cham, hien_tai) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-      [p.truong.id, d.ten, d.tuNgay, d.denNgay, d.cheDoCham, !!v.hienTai],
+      `INSERT INTO nam_hoc (truong_id, ten, tu_ngay, den_ngay, che_do_cham, hien_tai, hk1_tu, hk1_den, hk2_tu, hk2_den)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      [p.truong.id, d.ten, d.tuNgay, d.denNgay, d.cheDoCham, !!v.hienTai, hk?.hk1Tu ?? null, hk?.hk1Den ?? null, hk?.hk2Tu ?? null, hk?.hk2Den ?? null],
     );
     const id = String(r.rows[0].id);
     const tuan = await sinhTuanTrong(c, p.truong.id, id);
@@ -75,20 +103,22 @@ export async function taoNamHoc(p: PhienTruong, v: { ten: string; tuNgay: string
   });
 }
 
-export async function suaNamHoc(p: PhienTruong, id: string, v: { tuNgay: string; denNgay: string; cheDoCham: string }, ip?: string | null) {
+export async function suaNamHoc(p: PhienTruong, id: string, v: { tuNgay: string; denNgay: string; cheDoCham: string } & Partial<HocKy>, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   kiemTra(ID, id);
   const tuNgay = kiemTra(NGAY, v.tuNgay);
   const denNgay = kiemTra(NGAY, v.denNgay);
   const cheDoCham = kiemTra(z.enum(["NHAP_TONG", "THEO_TIEU_CHI"]), v.cheDoCham);
   if (tuNgay >= denNgay) throw new LoiNghiepVu("Ngày bắt đầu phải trước ngày kết thúc.");
+  const hk = kiemTraHocKy(tuNgay, denNgay, v);
   await giaoDich(nguCanh(p), async (c) => {
-    const cu = (await c.query(`SELECT tu_ngay, den_ngay, che_do_cham FROM nam_hoc WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+    const cu = (await c.query(`SELECT tu_ngay, den_ngay, che_do_cham, hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc WHERE id = $1 FOR UPDATE`, [id])).rows[0];
     if (!cu) throw new LoiNghiepVu("Không tìm thấy năm học.");
     if (cu.che_do_cham !== cheDoCham && (await coDiem(c, "nam_hoc_id", id)))
       throw new LoiNghiepVu("Năm học đã có điểm nên không đổi được cách chấm.");
-    await c.query(`UPDATE nam_hoc SET tu_ngay = $2, den_ngay = $3, che_do_cham = $4 WHERE id = $1`, [id, tuNgay, denNgay, cheDoCham]);
-    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: id, hanhDong: "SUA", cu, moi: { tuNgay, denNgay, cheDoCham } });
+    await c.query(`UPDATE nam_hoc SET tu_ngay = $2, den_ngay = $3, che_do_cham = $4, hk1_tu = $5, hk1_den = $6, hk2_tu = $7, hk2_den = $8 WHERE id = $1`,
+      [id, tuNgay, denNgay, cheDoCham, hk?.hk1Tu ?? null, hk?.hk1Den ?? null, hk?.hk2Tu ?? null, hk?.hk2Den ?? null]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: id, hanhDong: "SUA", cu, moi: { tuNgay, denNgay, cheDoCham, ...hk } });
   });
 }
 

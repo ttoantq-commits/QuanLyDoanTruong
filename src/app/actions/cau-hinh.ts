@@ -7,6 +7,7 @@ import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as nh from "@/lib/services/nam-hoc";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
+const hocKy = (f: FormData) => ({ hk1Tu: s(f, "hk1Tu"), hk1Den: s(f, "hk1Den"), hk2Tu: s(f, "hk2Tu"), hk2Den: s(f, "hk2Den") });
 
 async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: string | null) => Promise<string>): Promise<KetQua> {
   const p = await batBuocDangNhap();
@@ -21,12 +22,12 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 
 export const hdTaoNamHoc = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await nh.taoNamHoc(p, { ten: s(f, "ten"), tuNgay: s(f, "tuNgay"), denNgay: s(f, "denNgay"), cheDoCham: s(f, "cheDoCham"), hienTai: s(f, "hienTai") === "1" }, ip);
+    await nh.taoNamHoc(p, { ten: s(f, "ten"), tuNgay: s(f, "tuNgay"), denNgay: s(f, "denNgay"), cheDoCham: s(f, "cheDoCham"), hienTai: s(f, "hienTai") === "1", ...hocKy(f) }, ip);
     return `Đã tạo năm học ${s(f, "ten")} và tự sinh các tuần (Thứ Hai – Chủ nhật).`;
   });
 export const hdSuaNamHoc = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await nh.suaNamHoc(p, s(f, "id"), { tuNgay: s(f, "tuNgay"), denNgay: s(f, "denNgay"), cheDoCham: s(f, "cheDoCham") }, ip);
+    await nh.suaNamHoc(p, s(f, "id"), { tuNgay: s(f, "tuNgay"), denNgay: s(f, "denNgay"), cheDoCham: s(f, "cheDoCham"), ...hocKy(f) }, ip);
     return "Đã lưu.";
   });
 export const hdDatNamHienTai = async (_: KetQua, f: FormData) =>

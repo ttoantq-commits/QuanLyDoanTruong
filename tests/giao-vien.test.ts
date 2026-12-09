@@ -102,3 +102,16 @@ describe("Tạo tài khoản cờ đỏ khi thêm thành viên", () => {
     expect(dn.phien.vaiTro.map((v) => v.vaiTro)).toEqual(["CO_DO"]);
   });
 });
+
+describe("Học kỳ", () => {
+  it("mặc định HK1 = 18 tuần đầu; khai báo tay được; phân công HK theo ngày học kỳ", async () => {
+    expect(nh.hocKyMacDinh("2026-09-07", "2027-05-30")).toEqual({ hk1Tu: "2026-09-07", hk1Den: "2027-01-10", hk2Tu: "2027-01-11", hk2Den: "2027-05-30" });
+    const n = (await nh.danhSachNamHoc(ptA))[0];
+    expect(n.hocKy?.hk1Den).toBe("2027-01-10");
+    await expect(nh.suaNamHoc(ptA, n.id, { tuNgay: n.tuNgay, denNgay: n.denNgay, cheDoCham: n.cheDoCham, hk1Tu: "2026-09-07", hk1Den: "2027-01-20", hk2Tu: "2027-01-15", hk2Den: "2027-05-30" }))
+      .rejects.toThrow(/Học kỳ 2 phải bắt đầu sau/);
+    await nh.suaNamHoc(ptA, n.id, { tuNgay: n.tuNgay, denNgay: n.denNgay, cheDoCham: n.cheDoCham, hk1Tu: "2026-09-07", hk1Den: "2026-12-27", hk2Tu: "2026-12-28", hk2Den: "2027-05-30" });
+    const t = await cd.danhSachTuanNhap(ptA);
+    expect((await cd.sinhPhanCongTheoPhamVi(ptA, "HK1", t[0].id)).soTuan).toBe(16);
+  });
+});

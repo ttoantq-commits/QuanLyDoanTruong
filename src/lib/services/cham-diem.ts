@@ -110,7 +110,11 @@ export async function sinhPhanCongTheoPhamVi(p: PhienTruong, phamVi: PhamViPhanC
       if (t.trangThai === "DA_CHOT") throw new LoiNghiepVu("Tuần đã chốt, không đổi phân công được.");
       dsTuan = [{ id: tuanId, soTuan: t.soTuan, ten: t.ten, trangThai: t.trangThai }];
     } else {
-      const dk = phamVi === "HK1" ? `AND so_tuan <= ${SO_TUAN_HK1}` : phamVi === "HK2" ? `AND so_tuan > ${SO_TUAN_HK1}` : "";
+      const hk = (await c.query(`SELECT hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
+      // Tuần thuộc học kỳ khi ngày Thứ 2 của tuần nằm trong học kỳ; năm chưa khai báo học kỳ thì HK1 = tuần 1–18.
+      const dk = phamVi === "NAM" ? ""
+        : hk?.hk1_tu ? (phamVi === "HK1" ? `AND tu_ngay BETWEEN '${hk.hk1_tu}' AND '${hk.hk1_den}'` : `AND tu_ngay BETWEEN '${hk.hk2_tu}' AND '${hk.hk2_den}'`)
+        : phamVi === "HK1" ? `AND so_tuan <= ${SO_TUAN_HK1}` : `AND so_tuan > ${SO_TUAN_HK1}`;
       dsTuan = (await c.query(
         `SELECT id, so_tuan, ten, trang_thai FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy AND trang_thai = 'MO' ${dk} ORDER BY so_tuan`, [nh.id],
       )).rows.map((x) => ({ id: String(x.id), soTuan: x.so_tuan, ten: x.ten, trangThai: x.trang_thai }));

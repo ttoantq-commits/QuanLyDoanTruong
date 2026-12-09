@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { SO_TUAN_HK1, danhSachPhanCong, danhSachTuanNhap, tuanMacDinh } from "@/lib/services/cham-diem";
+import { danhSachPhanCong, danhSachTuanNhap, tuanMacDinh } from "@/lib/services/cham-diem";
 import { danhSachLop } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
@@ -34,8 +34,8 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               <label className="nhan">Phân công cho</label>
               <select name="phamVi" className="o-nhap" defaultValue={pc.length ? "TUAN" : "NAM"}>
                 <option value="TUAN">{chon.ten} (tuần đang chọn)</option>
-                <option value="HK1">Học kỳ 1 (tuần 1 – {SO_TUAN_HK1})</option>
-                <option value="HK2">Học kỳ 2 (từ tuần {SO_TUAN_HK1 + 1})</option>
+                <option value="HK1">Học kỳ 1</option>
+                <option value="HK2">Học kỳ 2</option>
                 <option value="NAM">Cả năm học</option>
               </select>
             </div>

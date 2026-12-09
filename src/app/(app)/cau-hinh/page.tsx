@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ONgay } from "@/components/o-ngay";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { danhSachNamHoc } from "@/lib/services/nam-hoc";
+import { danhSachNamHoc, hocKyMacDinh, type HocKy } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdDatNamHienTai, hdSuaNamHoc, hdTaoNamHoc } from "@/app/actions/cau-hinh";
@@ -10,6 +10,17 @@ import { ngayVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Năm học" };
 const CACH_CHAM = { NHAP_TONG: "Nhập tổng điểm", THEO_TIEU_CHI: "Chấm theo tiêu chí" };
+
+function OHocKy({ hk }: { hk?: HocKy | null }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:col-span-full sm:grid-cols-4">
+      <div><label className="nhan">Học kỳ 1 từ ngày</label><ONgay name="hk1Tu" defaultValue={hk?.hk1Tu} /></div>
+      <div><label className="nhan">HK1 đến ngày</label><ONgay name="hk1Den" defaultValue={hk?.hk1Den} /></div>
+      <div><label className="nhan">Học kỳ 2 từ ngày</label><ONgay name="hk2Tu" defaultValue={hk?.hk2Tu} /></div>
+      <div><label className="nhan">HK2 đến ngày</label><ONgay name="hk2Den" defaultValue={hk?.hk2Den} /></div>
+    </div>
+  );
+}
 
 export default async function TrangNamHoc() {
   const p = await batBuocDangNhap();
@@ -32,6 +43,7 @@ export default async function TrangNamHoc() {
             </div>
             <div><label className="nhan">Từ ngày</label><ONgay name="tuNgay" required defaultValue={`${namGoiY}-09-05`} /></div>
             <div><label className="nhan">Đến ngày</label><ONgay name="denNgay" required defaultValue={`${namGoiY + 1}-05-31`} /></div>
+            <OHocKy hk={hocKyMacDinh(`${namGoiY}-09-05`, `${namGoiY + 1}-05-31`)} />
             <label className="flex items-center gap-3 text-sm"><input type="checkbox" name="hienTai" value="1" defaultChecked={ds.length === 0} /> Đặt làm năm học hiện tại</label>
             <div className="sm:text-right"><NutGui>Tạo năm học</NutGui></div>
           </FormHanhDong>
@@ -45,6 +57,11 @@ export default async function TrangNamHoc() {
                 <span className="font-bold">{n.ten}</span>
                 {n.hienTai && <span className="huy-hieu ml-2 bg-green-100 text-green-800">Năm hiện tại</span>}
                 <div className="text-sm text-slate-500">{ngayVN(n.tuNgay)} – {ngayVN(n.denNgay)} · {CACH_CHAM[n.cheDoCham]}</div>
+                {n.hocKy && (
+                  <div className="text-sm text-slate-500">
+                    HK1: {ngayVN(n.hocKy.hk1Tu)} – {ngayVN(n.hocKy.hk1Den)} · HK2: {ngayVN(n.hocKy.hk2Tu)} – {ngayVN(n.hocKy.hk2Den)}
+                  </div>
+                )}
               </div>
               {sua && !n.hienTai && (
                 <FormHanhDong action={hdDatNamHienTai}><input type="hidden" name="id" value={n.id} /><NutGui className="nut-phu nut-nho">Đặt làm năm hiện tại</NutGui></FormHanhDong>
@@ -63,9 +80,10 @@ export default async function TrangNamHoc() {
                       <option value="NHAP_TONG">Nhập tổng điểm</option><option value="THEO_TIEU_CHI">Chấm theo tiêu chí</option>
                     </select>
                   </div>
+                  <OHocKy hk={n.hocKy ?? hocKyMacDinh(n.tuNgay, n.denNgay)} />
                   <NutGui className="nut-phu">Lưu</NutGui>
                 </FormHanhDong>
-                <p className="mt-1 text-xs text-slate-500">Cách chấm bị khóa khi năm học đã có điểm.</p>
+                <p className="mt-1 text-xs text-slate-500">Cách chấm bị khóa khi năm học đã có điểm. Để trống cả 4 ô học kỳ thì tự chia: HK1 = 18 tuần đầu.</p>
               </details>
             )}
           </div>
