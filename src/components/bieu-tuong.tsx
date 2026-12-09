@@ -2,6 +2,11 @@ import type { BieuTuong } from "@/lib/menu";
 
 // Biểu tượng nét (24×24), tự vẽ để không phụ thuộc thư viện ngoài.
 const DUONG: Record<BieuTuong | "them" | "thoat", string> = {
+  lich: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  lop: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  "hoc-sinh": "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6",
+  co: "M5 21V4M5 4h11l-2 4 2 4H5",
+  barem: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   nha: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   but: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
   xoay: "M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4",

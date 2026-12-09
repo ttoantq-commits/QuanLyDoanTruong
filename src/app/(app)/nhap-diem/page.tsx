@@ -4,11 +4,12 @@ import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { bangNhapDiem, danhSachTuanNhap, tuanMacDinh } from "@/lib/services/cham-diem";
 import { FormNhapDiem } from "@/components/form-nhap-diem";
+import { FormGhiNhan } from "@/components/form-ghi-nhan";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
-import { hdXoaDiem } from "@/app/actions/cham-diem";
-import { diemVN } from "@/lib/dinh-dang";
+import { hdHuyGhiNhan, hdXoaDiem } from "@/app/actions/cham-diem";
+import { diemVN, homNayVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Nhập điểm tuần" };
 
@@ -17,11 +18,14 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
   if (!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "CO_DO", "QUAN_TRI_TRUONG", "BGH")) return <p className="the text-sm">Bạn không có quyền xem điểm tuần.</p>;
   if (!p.namHoc) return <p className="the text-sm">Chưa có năm học hiện tại.</p>;
   const ds = await danhSachTuanNhap(p);
-  if (ds.length === 0) return <p className="the text-sm">Chưa có tuần nào. Phụ trách thi đua tạo tuần ở <Link className="text-doan" href="/cau-hinh/tuan">Cấu hình → Tuần</Link>.</p>;
+  if (ds.length === 0) return <p className="the text-sm">Chưa có tuần nào. Phụ trách thi đua tạo tuần ở <Link className="text-doan" href="/cau-hinh/tuan">Tuần & đợt</Link>.</p>;
   const { tuan } = await searchParams;
   const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
   const b = await bangNhapDiem(p, chon.id);
   const daNhap = b.dong.filter((d) => d.diem).length;
+  const theoTc = b.cheDoCham === "THEO_TIEU_CHI";
+  const homNay = homNayVN();
+  const ddmm = (s: string) => s.slice(8, 10) + "/" + s.slice(5, 7);
   return (
     <div className="space-y-3">
       <div className="the space-y-2">
@@ -58,9 +62,40 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
                     {d.diem.lyDo && <> · Lý do: {d.diem.lyDo}</>}
                   </p>
                 )}
+                {theoTc && (() => {
+                  const gn = b.ghiNhan.filter((g) => g.lopId === d.lopId);
+                  return (
+                    <div className="space-y-2">
+                      <div className="text-sm font-semibold">Ghi nhận trong tuần ({gn.length})</div>
+                      {gn.length > 0 && (
+                        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                          {gn.map((g) => (
+                            <li key={g.id} className="flex items-start gap-2 px-3 py-2 text-sm">
+                              <span className={`w-12 shrink-0 font-semibold ${Number(g.diem) < 0 ? "text-red-700" : "text-green-700"}`}>{Number(g.diem) > 0 ? "+" : ""}{diemVN(g.diem)}</span>
+                              <span className="flex-1">
+                                <b>{g.tenHocSinh ?? "Cả lớp"}</b> · {g.tenTieuChi}
+                                <span className="block text-xs text-slate-500">{ddmm(g.ngay)} · {g.nguoiGhi}{g.ghiChu && ` · ${g.ghiChu}`}</span>
+                              </span>
+                              {d.duocNhap && (
+                                <FormHanhDong action={hdHuyGhiNhan} xacNhan={`Hủy ghi nhận "${g.tenTieuChi}" của ${g.tenHocSinh ?? "cả lớp"}?`}>
+                                  <input type="hidden" name="id" value={g.id} />
+                                  <NutGui className="nut-phu nut-nho">Hủy</NutGui>
+                                </FormHanhDong>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {d.duocNhap && d.diem?.tinhTrang !== "KHONG_CHAM" && (
+                        <FormGhiNhan tuanId={chon.id} lopId={d.lopId} hocSinh={b.hocSinh[d.lopId] ?? []} tieuChi={b.tieuChi}
+                          tuNgay={b.tuan.tuNgay} denNgay={b.tuan.denNgay} homNay={homNay} />
+                      )}
+                    </div>
+                  );
+                })()}
                 {d.duocNhap ? (
                   <>
-                    <FormNhapDiem tuanId={chon.id} dong={d} cheDoCham={b.cheDoCham} tieuChi={b.tieuChi} diemGoc={b.diemGoc} />
+                    <FormNhapDiem tuanId={chon.id} dong={d} cheDoCham={b.cheDoCham} diemGoc={b.diemGoc} />
                     {d.diem && (
                       <FormHanhDong action={hdXoaDiem} xacNhan={`Xóa điểm của lớp ${d.tenLop}? Lớp sẽ trở về "chưa nhập".`}>
                         <input type="hidden" name="tuanId" value={chon.id} /><input type="hidden" name="lopId" value={d.lopId} />
@@ -70,7 +105,6 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
                   </>
                 ) : d.diem ? (
                   <div className="text-sm">
-                    {d.diem.chiTiet.map((x) => <div key={x.tieuChiId}>{x.soLan} × {x.ten} ({diemVN(x.diem)})</div>)}
                     {d.diem.uuDiem && <div><b>Ưu điểm:</b> {d.diem.uuDiem}</div>}
                     {d.diem.hanChe && <div><b>Hạn chế:</b> {d.diem.hanChe}</div>}
                   </div>

@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { MucMenu } from "@/lib/menu";
+import { mucDangMo, type MucMenu } from "@/lib/menu";
 import { BieuTuongIcon } from "@/components/bieu-tuong";
 import { hanhDongDangXuat } from "@/app/actions/xac-thuc";
 
-const dangMo = (d: string, href: string) => d === href || d.startsWith(href + "/");
 
 export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: string; phuDe: string }) {
   const d = usePathname();
   const [mo, setMo] = useState(false);
+  const hienTai = mucDangMo(muc, d);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMo(false), [d]);
   useEffect(() => {
@@ -39,11 +39,17 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
             </div>
           </div>
           <nav className="flex-1 overflow-y-auto p-2">
-            {muc.map((m) => (
-              <Link key={m.href} href={m.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium ${dangMo(d, m.href) ? "bg-blue-50 text-doan" : "hover:bg-slate-50"}`}>
-                <BieuTuongIcon ten={m.bieuTuong} />{m.ten}
-              </Link>
+            {muc.map((m, i) => (
+              <div key={m.href}>
+                {!m.nhom && muc[i - 1]?.nhom && <hr className="my-2 border-slate-200" />}
+                {m.nhom && m.nhom !== muc[i - 1]?.nhom && (
+                  <div className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{m.nhom}</div>
+                )}
+                <Link href={m.href}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium ${hienTai === m.href ? "bg-blue-50 text-doan" : "hover:bg-slate-50"}`}>
+                  <BieuTuongIcon ten={m.bieuTuong} />{m.ten}
+                </Link>
+              </div>
             ))}
           </nav>
           <form action={hanhDongDangXuat} className="border-t border-slate-200 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">

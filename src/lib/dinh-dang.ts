@@ -8,3 +8,8 @@ export function ngayVN(s: string | null | undefined): string {
 export function diemVN(s: string | null | undefined): string {
   return s == null ? "" : s.replace(".", ",");
 }
+
+/** Ngày hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD. */
+export function homNayVN(): string {
+  return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+}

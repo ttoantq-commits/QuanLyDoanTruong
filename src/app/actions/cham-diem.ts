@@ -45,3 +45,13 @@ export const hdLuuDiemGoc = async (_: KetQua, f: FormData) =>
     await cd.luuDiemGoc(p, s(f, "diemGoc"), ip);
     return "Đã lưu điểm gốc.";
   });
+export const hdGhiNhan = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const d = await cd.ghiNhan(p, { tuanId: s(f, "tuanId"), lopId: s(f, "lopId"), hocSinhId: s(f, "hocSinhId"), tieuChiId: s(f, "tieuChiId"), ngay: s(f, "ngay"), ghiChu: s(f, "ghiChu") }, ip);
+    return `Đã ghi nhận. Điểm lớp: ${d.replace(".", ",")}.`;
+  });
+export const hdHuyGhiNhan = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const d = await cd.huyGhiNhan(p, s(f, "id"), ip);
+    return `Đã hủy ghi nhận. Điểm lớp: ${d.replace(".", ",")}.`;
+  });

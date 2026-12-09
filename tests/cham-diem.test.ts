@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dongPool } from "@/lib/db";
 import * as nh from "@/lib/services/nam-hoc";
 import * as cd from "@/lib/services/cham-diem";
+import * as hs from "@/lib/services/hoc-sinh";
 import { taoTaiKhoan } from "@/lib/services/tai-khoan";
 import { doiMatKhau, type PhienTruong } from "@/lib/services/xac-thuc";
 import { admin, dangNhapLai, taoQtht, taoTruongVaQtt } from "./tien-ich";
@@ -147,27 +148,58 @@ describe("Nhập điểm tổng", () => {
   });
 });
 
-describe("Chấm theo tiêu chí", () => {
-  it("điểm = điểm gốc + Σ số lần × điểm tiêu chí; điểm tiêu chí được chụp lại", async () => {
-    const t1 = await nh.luuTieuChi(dtB, { stt: "1", ten: "Đi trễ", noiDung: "", diem: "-2", ghiChu: "" });
-    const t2 = await nh.luuTieuChi(dtB, { stt: "2", ten: "Việc tốt", noiDung: "", diem: "1,5", ghiChu: "" });
+describe("Chấm theo tiêu chí: ghi lỗi / việc tốt cho từng học sinh", () => {
+  it("điểm lớp = điểm gốc + Σ điểm ghi nhận; hủy ghi nhận thì tính lại; điểm tiêu chí được chụp lại", async () => {
+    const t1 = await nh.luuTieuChi(dtB, { stt: "1", ten: "Đi học muộn", noiDung: "", diem: "-2", ghiChu: "" });
+    const t2 = await nh.luuTieuChi(dtB, { stt: "2", ten: "Nhặt được của rơi", noiDung: "", diem: "1,5", ghiChu: "" });
     await cd.luuDiemGoc(dtB, "100");
-    const kq = await cd.luuDiem(dtB, {
-      tuanId: tuanB, lopId: lopB[0].id, tinhTrang: "CO_DIEM",
-      chiTiet: [{ tieuChiId: t1, soLan: "3" }, { tieuChiId: t2, soLan: "1" }, { tieuChiId: t2.replace(/\d$/, "9"), soLan: "" }],
-    });
-    expect(kq).toBe("95.5");
-    // Không vi phạm gì = đúng điểm gốc
-    expect(await cd.luuDiem(dtB, { tuanId: tuanB, lopId: lopB[1].id, tinhTrang: "CO_DIEM", chiTiet: [] })).toBe("100");
+    expect(await hs.themNhieuHocSinh(ptB, lopB[0].id, "1\tNguyễn An\n2. Trần Bình\nLê Chi")).toBe(3);
+    const ds = await hs.danhSachHocSinh(ptB, lopB[0].id);
+    expect(ds.map((x) => [x.stt, x.hoTen])).toEqual([[1, "Nguyễn An"], [2, "Trần Bình"], [3, "Lê Chi"]]);
+    const an = ds[0].id;
+
+    // Chưa có ghi nhận: lớp vẫn "chưa nhập"
+    expect((await cd.bangNhapDiem(ptB, tuanB)).dong.find((d) => d.lopId === lopB[0].id)?.diem).toBeNull();
+    expect(await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: an, tieuChiId: t1, ngay: "2026-09-08" })).toBe("98");
+    expect(await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: an, tieuChiId: t1 })).toBe("96");
+    const g3 = await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[1].id, tieuChiId: t2, ghiChu: "Trả ví" });
+    expect(g3).toBe("97.5");
+    // Ghi cho cả lớp (không chọn học sinh)
+    expect(await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: "", tieuChiId: t1 })).toBe("95.5");
+    // Học sinh lớp khác, ngày ngoài tuần bị từ chối
+    await expect(cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[1].id, hocSinhId: an, tieuChiId: t1 })).rejects.toThrow(/không thuộc lớp/);
+    await expect(cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: an, tieuChiId: t1, ngay: "2026-10-01" })).rejects.toThrow(/nằm trong/);
+
+    // Sửa điểm tiêu chí sau đó không đổi điểm đã ghi
     await nh.luuTieuChi(dtB, { id: t1, stt: "1", ten: "Đi học trễ", noiDung: "", diem: "-5", ghiChu: "" });
-    const b = await cd.bangNhapDiem(ptB, tuanB);
-    expect(b.cheDoCham).toBe("THEO_TIEU_CHI");
-    const d = b.dong.find((x) => x.lopId === lopB[0].id)!;
+    let b = await cd.bangNhapDiem(ptB, tuanB);
+    let d = b.dong.find((x) => x.lopId === lopB[0].id)!;
     expect(d.diem?.diem).toBe("95.5");
     expect(d.diem?.chiTiet).toEqual([
-      { tieuChiId: t1, ten: "Đi trễ", soLan: 3, diem: "-2" },
-      { tieuChiId: t2, ten: "Việc tốt", soLan: 1, diem: "1.5" },
+      { tieuChiId: t1, ten: "Đi học muộn", soLan: 3, diem: "-2" },
+      { tieuChiId: t2, ten: "Nhặt được của rơi", soLan: 1, diem: "1.5" },
     ]);
-    await expect(cd.luuDiem(dtB, { tuanId: tuanB, lopId: lopB[2].id, tinhTrang: "CO_DIEM", chiTiet: [{ tieuChiId: t1, soLan: "1.5" }] })).rejects.toThrow(/nguyên/);
+    const cuaAn = b.ghiNhan.filter((g) => g.hocSinhId === an);
+    expect(cuaAn.length).toBe(2);
+    expect(b.ghiNhan.find((g) => g.hocSinhId === null)?.tenHocSinh).toBeNull();
+
+    // Hủy một lỗi → cộng lại 2 điểm
+    expect(await cd.huyGhiNhan(dtB, cuaAn[0].id)).toBe("97.5");
+    b = await cd.bangNhapDiem(ptB, tuanB);
+    d = b.dong.find((x) => x.lopId === lopB[0].id)!;
+    expect(d.diem?.diem).toBe("97.5");
+    await expect(cd.huyGhiNhan(dtB, cuaAn[0].id)).rejects.toThrow(/đã hủy/);
+
+    // Lớp không có lỗi nào: bấm lưu = điểm gốc
+    expect(await cd.luuDiem(dtB, { tuanId: tuanB, lopId: lopB[1].id, tinhTrang: "CO_DIEM" })).toBe("100");
+    // Lớp đánh dấu không chấm thì không ghi nhận được
+    await cd.luuDiem(dtB, { tuanId: tuanB, lopId: lopB[2].id, tinhTrang: "KHONG_CHAM", lyDo: "Đi trải nghiệm" });
+    await expect(cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[2].id, hocSinhId: "", tieuChiId: t2 })).rejects.toThrow(/không chấm/);
+  });
+  it("năm học nhập tổng điểm thì không ghi lỗi/việc tốt; GVCN chỉ sửa danh sách lớp mình", async () => {
+    await expect(cd.ghiNhan(ptA, { tuanId: tuanA2, lopId: lopA[0].id, hocSinhId: "", tieuChiId: "1" })).rejects.toThrow();
+    await expect(hs.themNhieuHocSinh(cd1, lopA[0].id, "Ai đó")).rejects.toThrow(/quyền/);
+    expect(await hs.themNhieuHocSinh(ptA, lopA[0].id, "Phạm Dũng")).toBe(1);
+    expect((await hs.danhSachHocSinh(cd1, lopA[0].id)).length).toBe(1);
   });
 });

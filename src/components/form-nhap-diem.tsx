@@ -1,5 +1,5 @@
 "use client";
-// Biểu mẫu nhập điểm một lớp: nhập tổng hoặc theo tiêu chí (tự cộng), "không chấm" có lý do,
+// Biểu mẫu điểm một lớp: nhập tổng điểm, hoặc (chấm theo tiêu chí) xác nhận điểm tự tính; "không chấm" có lý do,
 // điểm ngoài ngưỡng thì hỏi xác nhận lần 2 rồi gửi lại.
 import { useActionState, useState, useRef } from "react";
 import type { KetQua } from "@/lib/ket-qua";
@@ -7,19 +7,14 @@ import type { DongDiem } from "@/lib/services/cham-diem";
 import { hdLuuDiem } from "@/app/actions/cham-diem";
 import { guiKhongXoa } from "@/components/dung-form";
 
-type TieuChi = { id: string; stt: number; ten: string; diem: string };
-const xu = (s: string) => Math.round(Number(s.replace(",", ".")) * 100);
-const vn = (v: number) => (v / 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 
-export function FormNhapDiem({ tuanId, dong, cheDoCham, tieuChi, diemGoc }: {
-  tuanId: string; dong: DongDiem; cheDoCham: "NHAP_TONG" | "THEO_TIEU_CHI"; tieuChi: TieuChi[]; diemGoc: string;
+export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
+  tuanId: string; dong: DongDiem; cheDoCham: "NHAP_TONG" | "THEO_TIEU_CHI"; diemGoc: string;
 }) {
   const [kq, guiDi, dangGui] = useActionState(hdLuuDiem, null as KetQua);
   const d = dong.diem;
   const [tinhTrang, setTinhTrang] = useState<string>(d?.tinhTrang ?? "CO_DIEM");
-  const [soLan, setSoLan] = useState<Record<string, string>>(() => Object.fromEntries((d?.chiTiet ?? []).map((x) => [x.tieuChiId, String(x.soLan)])));
   const ref = useRef<HTMLFormElement>(null);
-  const tong = xu(diemGoc) + tieuChi.reduce((s, t) => s + (Number(soLan[t.id]) || 0) * xu(t.diem), 0);
 
   function guiLai() {
     const f = new FormData(ref.current!);
@@ -42,18 +37,10 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, tieuChi, diemGoc }: {
             <input name="diem" className="o-nhap text-lg font-semibold" inputMode="decimal" required placeholder="VD 9,5" defaultValue={d?.diem ? d.diem.replace(".", ",") : ""} />
           </div>
         ) : (
-          <div className="space-y-1">
-            {tieuChi.length === 0 && <p className="text-sm text-amber-700">Chưa có tiêu chí. Đoàn trường cần nhập tiêu chí trước.</p>}
-            {tieuChi.map((t) => (
-              <div key={t.id} className="flex items-center gap-2 text-sm">
-                <input name={`sl_${t.id}`} className="o-nhap w-16 py-1.5 text-center" inputMode="numeric" placeholder="0"
-                  value={soLan[t.id] ?? ""} onChange={(e) => setSoLan({ ...soLan, [t.id]: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-                <span className="flex-1">{t.stt}. {t.ten}</span>
-                <span className={Number(t.diem) < 0 ? "text-red-700" : "text-green-700"}>{Number(t.diem) > 0 ? "+" : ""}{t.diem.replace(".", ",")}</span>
-              </div>
-            ))}
-            <p className="text-sm">Điểm gốc {diemGoc.replace(".", ",")} → <b className="text-lg">{vn(tong)}</b> điểm</p>
-          </div>
+          <p className="text-sm">
+            {d?.diem ? <>Điểm hiện tại: <b className="text-lg">{d.diem.replace(".", ",")}</b> (tự tính từ các ghi nhận ở trên)</>
+              : <>Chưa có ghi nhận nào. Bấm lưu để xác nhận lớp không có lỗi: <b>{diemGoc.replace(".", ",")}</b> điểm (điểm gốc).</>}
+          </p>
         )}
         <details className="text-sm" open={!!(d?.uuDiem || d?.hanChe)}>
           <summary className="cursor-pointer text-doan">Nhận xét (ưu điểm, hạn chế)</summary>
@@ -62,7 +49,7 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, tieuChi, diemGoc }: {
             <textarea name="hanChe" rows={2} className="o-nhap" placeholder="Hạn chế" maxLength={2000} defaultValue={d?.hanChe ?? ""} />
           </div>
         </details>
-        <button type="submit" className="nut-chinh w-full sm:w-auto">{dangGui ? "Đang lưu…" : "Lưu điểm"}</button>
+        <button type="submit" className="nut-chinh w-full sm:w-auto">{dangGui ? "Đang lưu…" : cheDoCham === "THEO_TIEU_CHI" ? "Lưu" : "Lưu điểm"}</button>
       </fieldset>
       {kq?.canXacNhan && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">

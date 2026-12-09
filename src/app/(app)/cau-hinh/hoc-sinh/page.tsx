@@ -1,0 +1,63 @@
+import type { Metadata } from "next";
+import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
+import { danhSachLop } from "@/lib/services/nam-hoc";
+import { coTheSuaHocSinh, danhSachHocSinh } from "@/lib/services/hoc-sinh";
+import { FormHanhDong } from "@/components/form-hanh-dong";
+import { NutGui } from "@/components/nut-gui";
+import { ChonLop } from "@/components/chon-lop";
+import { hdSuaHocSinh, hdThemHocSinh } from "@/app/actions/hoc-sinh";
+
+export const metadata: Metadata = { title: "Học sinh" };
+
+export default async function TrangHocSinh({ searchParams }: { searchParams: Promise<{ lop?: string }> }) {
+  const p = await batBuocDangNhap();
+  if (!p.namHoc) return null;
+  const lop = await danhSachLop(p, true);
+  if (lop.length === 0) return <p className="the text-sm">Chưa có lớp. Hãy khai báo lớp trước.</p>;
+  const { lop: lopId } = await searchParams;
+  const chon = lop.find((l) => l.id === lopId) ?? lop[0];
+  const ds = await danhSachHocSinh(p, chon.id);
+  const sua = coTheSuaHocSinh(p, chon.id);
+  return (
+    <div className="space-y-4">
+      <section className="the space-y-2">
+        <label className="nhan">Lớp</label>
+        <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} />
+        <p className="text-sm text-slate-500">Lớp {chon.ten}: {ds.filter((x) => x.dangDung).length} học sinh</p>
+      </section>
+      {sua && (
+        <section className="the">
+          <h2 className="mb-1 font-bold">Thêm học sinh lớp {chon.ten}</h2>
+          <p className="mb-2 text-xs text-slate-500">Dán danh sách từ Excel: mỗi dòng một em, có thể kèm cột STT ở đầu. Ví dụ: <code>1⇥Nguyễn Văn An</code></p>
+          <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-2">
+            <input type="hidden" name="lopId" value={chon.id} />
+            <textarea name="danhSach" rows={6} className="o-nhap font-mono text-sm" required placeholder={"1\tNguyễn Văn An\n2\tTrần Thị Bình"} />
+            <NutGui>Thêm</NutGui>
+          </FormHanhDong>
+        </section>
+      )}
+      <section className="the p-0">
+        <ul className="divide-y divide-slate-100">
+          {ds.map((h) => (
+            <li key={h.id} className="px-4 py-2">
+              <div className={`text-sm ${h.dangDung ? "" : "text-slate-400 line-through"}`}><span className="inline-block w-8 text-slate-400">{h.stt ?? ""}</span>{h.hoTen}</div>
+              {sua && (
+                <details>
+                  <summary className="cursor-pointer text-xs text-doan">Sửa</summary>
+                  <FormHanhDong action={hdSuaHocSinh} className="mt-1 grid grid-cols-[4rem_1fr] gap-2 sm:grid-cols-[4rem_1fr_auto_auto] sm:items-center">
+                    <input type="hidden" name="id" value={h.id} />
+                    <input name="stt" className="o-nhap" inputMode="numeric" defaultValue={h.stt ?? ""} />
+                    <input name="hoTen" className="o-nhap" required defaultValue={h.hoTen} />
+                    <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={h.dangDung} /> Còn học</label>
+                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
+                  </FormHanhDong>
+                </details>
+              )}
+            </li>
+          ))}
+          {ds.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Chưa có học sinh.</li>}
+        </ul>
+      </section>
+    </div>
+  );
+}

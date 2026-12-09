@@ -65,7 +65,7 @@ export async function dangKyTruong(v: DangKy, may: ThongTinMay = {}): Promise<{ 
     await c.query(`SELECT set_config('app.nguoi_dung_id',$1,true)`, [ndId]);
     await c.query(`INSERT INTO vai_tro_nguoi_dung (truong_id, nguoi_dung_id, vai_tro) VALUES ($1,$2,'QUAN_TRI_TRUONG'), ($1,$2,'PHU_TRACH')`, [truongId, ndId]);
     const namHocId = String((await c.query(
-      `INSERT INTO nam_hoc (truong_id, ten, tu_ngay, den_ngay, hien_tai) VALUES ($1,$2,$3,$4,true) RETURNING id`,
+      `INSERT INTO nam_hoc (truong_id, ten, tu_ngay, den_ngay, hien_tai, che_do_cham) VALUES ($1,$2,$3,$4,true,'THEO_TIEU_CHI') RETURNING id`,
       [truongId, nh.ten, nh.tuNgay, nh.denNgay],
     )).rows[0].id);
     await c.query(
