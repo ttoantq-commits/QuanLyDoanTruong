@@ -141,10 +141,11 @@ export async function luuNhanXetChung(
     const t = (await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rows[0];
     if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
     await c.query(
-      `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, uu_diem, han_che, nguoi_sua_id, chu_thich, tu_dong)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, uu_diem, han_che, nguoi_sua_id, chu_thich, tu_dong, gui_luc, nguoi_gui_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now(), $7)
        ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, uu_diem = EXCLUDED.uu_diem, han_che = EXCLUDED.han_che,
          nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now(),
+         gui_luc = coalesce(nhan_xet_tuan.gui_luc, now()), nguoi_gui_id = coalesce(nhan_xet_tuan.nguoi_gui_id, EXCLUDED.nguoi_sua_id),
          chu_thich = CASE WHEN $10 THEN EXCLUDED.chu_thich ELSE nhan_xet_tuan.chu_thich END,
          tu_dong = coalesce(EXCLUDED.tu_dong, nhan_xet_tuan.tu_dong)`,
       [p.truong.id, nh.id, tuanId, nd, uu, han, p.nguoiDung.id, ct ?? null, v.tuDong === undefined ? null : JSON.stringify(v.tuDong), ct !== undefined]);
@@ -152,7 +153,7 @@ export async function luuNhanXetChung(
   });
 }
 
-/** Gửi (guiDi = true) hoặc thu hồi báo cáo tuần. Sau khi gửi, GVCN xem được báo cáo chung và chi tiết lớp mình. */
+/** Báo cáo tuần được công bố cho GVCN ngay khi Đoàn trường lưu/tự điền nhận xét. Hàm này gửi (guiDi = true) hoặc thu hồi thủ công. Sau khi gửi, GVCN xem được báo cáo chung và chi tiết lớp mình. */
 export async function guiBaoCao(p: PhienTruong, tuanId: string, guiDi: boolean, ip?: string | null) {
   const vt = batBuocVaiTro(p, ...QUAN_TRI_BAO_CAO);
   kiemTra(ID, tuanId);

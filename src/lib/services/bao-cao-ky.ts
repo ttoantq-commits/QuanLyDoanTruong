@@ -56,7 +56,8 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
     const g = await thoiDiemGui(c, p, loai, id);
     const daGui = g.luc;
     const rong = { loai, id, tieuDe, soTuan: tuanIds.length, daGui, nguoiGui: g.ten, laQuanTri, lopGvcn, dong: [], viPham: [], tot: [] };
-    if (!xemHet && !daGui) return { ...rong, chuaGui: true };
+    // Báo cáo đợt/kỳ/năm tính từ điểm đã chấm: GVCN mặc định xem được (chỉ thấy DS học sinh lớp mình).
+    if (!xemHet && loai === "TUAN" && !daGui) return { ...rong, chuaGui: true };
 
     const lop = (await c.query(
       `SELECT l.id, l.ten, count(d.id)::int AS so_tuan, round(avg(d.diem), 2)::text AS tb

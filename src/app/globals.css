@@ -61,5 +61,8 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .chuong-rung { animation: none; } }
 
 /* Màn hình rộng: nội dung chừa chỗ cho menu trái (18rem) để không bị che, và không dịch chuyển khi ẩn/hiện menu */
-@media (min-width: 1024px) and (max-width: 1599px) { main.noi-dung { margin-left: max(calc((100% - 64rem) / 2), 18rem); max-width: min(64rem, calc(100% - 18rem)); } }
+@media (min-width: 1024px) and (max-width: 1663px) { main.noi-dung { margin-left: max(calc((100% - 64rem) / 2), 20rem); max-width: min(64rem, calc(100% - 20rem)); } }
 @media print { main.noi-dung { margin-left: 0 !important; max-width: none !important; } }
+
+/* Điện thoại: khi menu trượt ra, ẩn tên trường/☰ ở thanh trên để chỉ còn một lớp chữ (menu phủ đúng vị trí) */
+html:has(.menu-mo) :is(.ten-dau, .nut-menu-dau) { visibility: hidden; }

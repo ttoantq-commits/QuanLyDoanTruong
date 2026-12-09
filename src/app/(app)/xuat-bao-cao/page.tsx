@@ -5,13 +5,10 @@ import { coVaiTro } from "@/lib/services/phan-quyen";
 import { baoCaoKy, TEN_LOAI_KY, type LoaiKy, type MucHocSinh } from "@/lib/services/bao-cao-ky";
 import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
-import { FormHanhDong } from "@/components/form-hanh-dong";
-import { NutGui } from "@/components/nut-gui";
 import { NutIn } from "@/components/nut-in";
 import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
 import { thongTinKyBaoCao } from "@/lib/services/thong-tin-truong";
-import { hdGuiBaoCaoKy } from "@/app/actions/bao-cao";
-import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
+import { diemVN, ngayVN } from "@/lib/dinh-dang";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 
 export const metadata: Metadata = { title: "Xuất báo cáo" };
@@ -83,13 +80,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           </div>
         )}
         {bc?.laQuanTri && (
-          <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${bc.daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
-            <span className="mr-auto">{bc.daGui ? <>Đã gửi cho GVCN lúc <b>{gioVN(bc.daGui)}</b>. GVCN xem, tải Excel và in được.</> : "Chưa gửi: GVCN chưa xem được báo cáo này."}</span>
-            <FormHanhDong action={hdGuiBaoCaoKy} className="inline">
-              <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} /><input type="hidden" name="gui" value={bc.daGui ? "0" : "1"} />
-              <NutGui className={bc.daGui ? "nut-phu" : "nut-chinh"}>{bc.daGui ? "Thu hồi" : "Gửi cho GVCN"}</NutGui>
-            </FormHanhDong>
-          </div>
+          <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">✓ GVCN mặc định xem, tải Excel và in được báo cáo này (danh sách học sinh chỉ thấy lớp mình).</p>
         )}
       </div>
 

@@ -234,10 +234,11 @@ describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
     const p1 = await dangNhapLai(B.ma, "gvcnB", matKhauTam);
     await doiMatKhau(p1.phien, { matKhauCu: matKhauTam, matKhauMoi: "MatKhau12345" });
     const gv = (await dangNhapLai(B.ma, "gvcnB", "MatKhau12345")).phien;
-    await bc.luuNhanXetChung(dtB, tuanB, "Tuần này nền nếp tốt.");
-    const chua = await bc.baoCaoTuan(gv, tuanB);
+    const chua = await bc.baoCaoTuan(gv, tuanB); // Đoàn chưa tạo (chưa lưu nhận xét) → GVCN chưa xem
     expect(chua.chuaGui).toBe(true);
     expect(chua.dong).toHaveLength(0);
+    await bc.luuNhanXetChung(dtB, tuanB, "Tuần này nền nếp tốt.");
+    expect((await bc.baoCaoTuan(gv, tuanB)).chuaGui).toBe(false); // lưu xong là GVCN xem được ngay
     await expect(bc.guiBaoCao(gv, tuanB, true)).rejects.toThrow(/quyền/);
     await bc.guiBaoCao(dtB, tuanB, true);
     const r = await bc.baoCaoTuan(gv, tuanB);
@@ -329,7 +330,7 @@ describe("Xuất báo cáo theo kỳ", () => {
     expect(ql.chuaGui).toBe(false);
     expect(ql.dong.length).toBeGreaterThan(0);
     expect(ql.viPham.length).toBeGreaterThan(0);
-    expect((await k.baoCaoKy(gv, "NAM", null)).chuaGui).toBe(true);
+    expect((await k.baoCaoKy(gv, "NAM", null)).chuaGui).toBe(false); // mặc định GVCN xem được
     await expect(k.guiBaoCaoKy(gv, "NAM", null, true)).rejects.toThrow(/quyền/);
     await k.guiBaoCaoKy(dtB, "NAM", null, true);
     const r = await k.baoCaoKy(gv, "NAM", null);
@@ -338,7 +339,6 @@ describe("Xuất báo cáo theo kỳ", () => {
     expect(r.viPham.every((x) => x.lopId === lopB[1].id)).toBe(true);
     expect((await k.xuatExcelKy(gv, "NAM", null)).buf.length).toBeGreaterThan(1000);
     await k.guiBaoCaoKy(dtB, "NAM", null, false);
-    await expect(k.xuatExcelKy(gv, "NAM", null)).rejects.toThrow(/chưa gửi/);
     expect((await k.baoCaoKy(ptA, "HK1", null)).tieuDe).toBe("Học kỳ 1");
   });
 });

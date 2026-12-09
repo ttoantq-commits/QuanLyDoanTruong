@@ -17,11 +17,13 @@ export const metadata: Metadata = { title: "Báo cáo tuần" };
 function KhoiGui({ tuanId, daGui, nguoiGui }: { tuanId: string; daGui: string | null; nguoiGui: string | null }) {
   return (
     <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
-      <span className="mr-auto">{daGui ? <>Đã gửi cho GVCN lúc <b>{gioVN(daGui)}</b>{nguoiGui ? ` (${nguoiGui})` : ""}. Nội dung sửa sau đó GVCN thấy ngay.</> : "Chưa gửi: GVCN chưa xem được báo cáo tuần này."}</span>
-      <FormHanhDong action={hdGuiBaoCao} className="inline">
-        <input type="hidden" name="tuanId" value={tuanId} /><input type="hidden" name="gui" value={daGui ? "0" : "1"} />
-        <NutGui className={daGui ? "nut-phu" : "nut-chinh"}>{daGui ? "Thu hồi" : "Gửi báo cáo cho GVCN"}</NutGui>
-      </FormHanhDong>
+      <span className="mr-auto">{daGui ? <>✓ GVCN đã xem được từ <b>{gioVN(daGui)}</b>{nguoiGui ? ` (${nguoiGui})` : ""}. Nội dung sửa sau đó GVCN thấy ngay.</> : "Lưu nhận xét (hoặc Tự điền) là GVCN xem được báo cáo tuần này."}</span>
+      {!daGui && (
+        <FormHanhDong action={hdGuiBaoCao} className="inline">
+          <input type="hidden" name="tuanId" value={tuanId} /><input type="hidden" name="gui" value="1" />
+          <NutGui className="nut-phu">Cho GVCN xem ngay</NutGui>
+        </FormHanhDong>
+      )}
     </div>
   );
 }
