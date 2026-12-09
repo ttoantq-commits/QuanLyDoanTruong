@@ -255,8 +255,8 @@ export async function tuDienNhanXetKy(p: PhienTruong, loai: LoaiKy, id: string |
   const bc = await baoCaoKy(p, loai, id);
   const truoc = await giaoDich(nguCanh(p), async (c) =>
     (await c.query(`SELECT tu_dong FROM nhan_xet_ky WHERE nam_hoc_id = $1 AND khoa = $2`, [p.namHoc!.id, khoaKy(loai, id)])).rows[0]?.tu_dong ?? null);
-  const { tuDienBaoCaoKy } = await import("@/lib/services/bao-cao-tu-dien");
+  const { tuDienBaoCaoKy, gopTuDong } = await import("@/lib/services/bao-cao-tu-dien");
   const kq = tuDienBaoCaoKy(bc, truoc);
   const may = tuDienBaoCaoKy({ ...bc, nhanXet: { noiDung: "", uuDiem: "", hanChe: "", chuThich: "" } }, null);
-  await luuNhanXetKy(p, loai, id, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: may }, ip);
+  await luuNhanXetKy(p, loai, id, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: gopTuDong(truoc, may) }, ip);
 }

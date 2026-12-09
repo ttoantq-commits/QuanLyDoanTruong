@@ -29,10 +29,28 @@ function gomTheoNoiDung(ds: Muc[]): Nhom[] {
   return [...m.values()].sort((a, b) => b.soLan - a.soLan || a.noiDung.localeCompare(b.noiDung, "vi"));
 }
 
-/** Giữ các dòng người dùng tự nhập: dòng hiện có mà không nằm trong bản máy viết lần trước. */
+const chuan = (s: string) => s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "").replace(/\s+/g, " ").trim();
+/** Dạng các dòng do máy viết (kể cả của phiên bản cũ) — luôn được thay bằng bản mới, không bị coi là dòng tự nhập. */
+const DONG_MAY = [
+  /^Trong (tuần|đợt|học kỳ|năm học|\S+ \d+).*(đội cờ đỏ|được chấm điểm thi đua)/i,
+  /^- Còn \d+ lớp chưa có điểm/, /^- (Lớp|Các chi đoàn|Chi đoàn) (tiêu biểu|cần cố gắng)/,
+  /^- (Ba tập thể|Ba chi đoàn) (dẫn đầu|xếp cuối)/, /^- Lớp thực hiện tốt nền nếp, không có vi phạm/,
+  /^- Lớp \S+ \([\d,]+ điểm, hạng \d+\):$/, /^- Lớp \S+:$/, /^\+ (Nền nếp|Học tập)/,
+  /^- Lớp \S+: (\d{2} |không có vi phạm)/, /^- Trong .*chưa được chấm điểm/, /^- Cờ đỏ chưa chấm điểm/,
+  /^- Chi đoàn (có nhiều|không có vi phạm|còn tuần chưa có điểm|xếp cuối nhiều nhất|trong 3 vị trí cuối)/,
+  /^- (Học tập|Nền nếp, việc tốt|Nền nếp): \d{2} .*\(nhiều nhất:/, /^- Có \d{2} học sinh có thành tích nổi bật/,
+];
+/** Giữ các dòng người dùng tự nhập: dòng hiện có không nằm trong các bản máy viết trước (so sánh bỏ dấu chú thích) và không có dạng dòng máy viết. */
 function dongTuNhap(hienTai: string, mayVietTruoc: string | undefined): string[] {
-  const cu = new Set((mayVietTruoc ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean));
-  return hienTai.split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !cu.has(s));
+  const cu = new Set((mayVietTruoc ?? "").split(/\r?\n/).map(chuan).filter(Boolean));
+  return hienTai.split(/\r?\n/).map((s) => s.trim())
+    .filter((s) => s && !cu.has(chuan(s)) && !DONG_MAY.some((r) => r.test(chuan(s))));
+}
+
+/** Gộp bản máy viết mới vào các bản cũ đã lưu (để nhận ra dòng máy viết của mọi lần trước). */
+export function gopTuDong(cu: Partial<BanTuDien> | null | undefined, moi: BanTuDien): BanTuDien {
+  const g = (a: string | undefined, b: string) => [...new Set([...b.split("\n"), ...(a ?? "").split("\n")].map(chuan).filter(Boolean))].slice(0, 400).join("\n");
+  return { nhanXetChung: g(cu?.nhanXetChung, moi.nhanXetChung), uuDiem: g(cu?.uuDiem, moi.uuDiem), hanChe: g(cu?.hanChe, moi.hanChe), chuThich: moi.chuThich };
 }
 
 export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null): BanTuDien {

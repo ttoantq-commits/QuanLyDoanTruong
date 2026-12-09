@@ -39,6 +39,13 @@ describe("Tự điền báo cáo tuần", () => {
     expect(k.hanChe).not.toMatch(/Tự điền|bấm/);
     expect(k.hanChe).not.toMatch(/10A1/);
   });
+  it("không lặp dòng máy viết cũ (kể cả khi số chú thích đã đổi hoặc bản cũ không còn lưu)", () => {
+    const cu = "- Còn 21 lớp chưa có điểm: 10A1, 10A2.\n- Lớp 10A1: 03 điểm 10⁴.\n- Đoàn trường tổ chức tốt chào cờ.";
+    const k = tuDienBaoCao(bc({ hanChe: cu, uuDiem: cu }), null);
+    expect(k.hanChe.match(/lớp chưa có điểm/g)).toHaveLength(1);
+    expect(k.uuDiem).not.toMatch(/10⁴/);
+    expect(k.uuDiem.split("\n").at(-1)).toBe("- Đoàn trường tổ chức tốt chào cờ.");
+  });
   it("giữ dòng Đoàn tự nhập, thay phần máy viết lần trước", () => {
     const lan1 = tuDienBaoCao(bc());
     const sua = bc({ uuDiem: `${lan1.uuDiem}\n- Đoàn trường tổ chức tốt buổi chào cờ.`, nhanXetChung: lan1.nhanXetChung, hanChe: lan1.hanChe });

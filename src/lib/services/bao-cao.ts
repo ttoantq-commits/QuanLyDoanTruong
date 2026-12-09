@@ -321,10 +321,10 @@ export async function tuDienNhanXet(p: PhienTruong, tuanId: string, ip?: string 
   const bc = await baoCaoTuan(p, tuanId);
   const truoc = await giaoDich(nguCanh(p), async (c) =>
     (await c.query(`SELECT tu_dong FROM nhan_xet_tuan WHERE tuan_id = $1`, [tuanId])).rows[0]?.tu_dong ?? null);
-  const { tuDienBaoCao } = await import("@/lib/services/bao-cao-tu-dien");
+  const { tuDienBaoCao, gopTuDong } = await import("@/lib/services/bao-cao-tu-dien");
   const kq = tuDienBaoCao(bc, truoc);
   // Bản máy viết (không gồm dòng tự nhập) để lần sau nhận ra dòng nào là của người dùng.
   const may = tuDienBaoCao({ ...bc, nhanXetChung: "", uuDiem: "", hanChe: "" }, null);
-  await luuNhanXetChung(p, tuanId, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: may, congBo: false }, ip);
+  await luuNhanXetChung(p, tuanId, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: gopTuDong(truoc, may), congBo: false }, ip);
   return kq;
 }
