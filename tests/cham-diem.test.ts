@@ -250,6 +250,19 @@ describe("Cờ đỏ vi phạm trừ điểm gấp đôi", () => {
   });
 });
 
+describe("Kiểm tra số liệu thiếu trước khi tạo báo cáo", () => {
+  it("liệt kê lớp chưa có điểm và chưa có báo cáo cờ đỏ; cờ đỏ không được gọi", async () => {
+    const { kiemTraThieu, cauHoiThieu } = await import("@/lib/services/thieu-so-lieu");
+    await expect(kiemTraThieu(cd1, "TUAN", tuanA)).rejects.toThrow();
+    const ds = await kiemTraThieu(dtB, "NAM");
+    const t = ds.find((x) => x.tuanId === tuanB)!;
+    expect(t.chuaCoDiem).not.toContain(lopB[0].ten);       // lớp đã có điểm
+    expect(t.chuaCoBaoCao).toContain(lopB[0].ten);         // chưa gửi báo cáo cờ đỏ
+    expect(cauHoiThieu(ds, "gửi báo cáo")).toMatch(/SỐ LIỆU CHƯA ĐỦ[\s\S]*chưa có báo cáo cờ đỏ/);
+    expect(cauHoiThieu([], "gửi")).toBeUndefined();
+  });
+});
+
 describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
   it("xếp hạng dense rank", async () => {
     const { xepHang } = await import("@/lib/services/bao-cao");

@@ -1,3 +1,5 @@
+import { KhungThieu } from "@/components/khung-thieu";
+import { cauHoiThieu, kiemTraThieu } from "@/lib/services/thieu-so-lieu";
 import { TopCuoi } from "@/components/top-cuoi";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -110,6 +112,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
   const id = loai === "TUAN" ? (tuan.find((t) => t.id === sp.id) ?? tuanMacDinh(tuan))?.id ?? null
     : loai === "DOT" ? (dot.find((d) => d.id === sp.id) ?? dot[0])?.id ?? null : null;
   const bc = (loai === "TUAN" || loai === "DOT") && !id ? null : await baoCaoKy(p, loai, id);
+  const thieu = bc && coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await kiemTraThieu(p, loai, id) : [];
   const url = (o: { loai?: string; id?: string | null; xem?: string }) => {
     const q = new URLSearchParams({ loai: o.loai ?? loai, xem: o.xem ?? xem });
     const i = o.id === undefined ? id : o.id;
@@ -141,10 +144,11 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             {loai === "TUAN" && id && <Link className="nut-phu" href={`/bao-cao/xem-truoc?tuan=${id}`}>Báo cáo tuần đầy đủ</Link>}
           </div>
         )}
+        {bc?.laQuanTri && <KhungThieu ds={thieu} />}
         {bc?.laQuanTri && (
           <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${bc.daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
             <span className="mr-auto">{bc.daGui ? <>✓ Đã gửi cho GVCN lúc <b>{gioVN(bc.daGui)}</b>. GVCN xem, tải Excel và in được (DS học sinh chỉ lớp mình).</> : "Chưa gửi: GVCN chưa xem được báo cáo này."}</span>
-            <FormHanhDong action={hdGuiBaoCaoKy} className="inline">
+            <FormHanhDong action={hdGuiBaoCaoKy} className="inline" xacNhan={bc.daGui ? undefined : cauHoiThieu(thieu, "gửi báo cáo cho GVCN")}>
               <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} /><input type="hidden" name="gui" value={bc.daGui ? "0" : "1"} />
               <NutGui className={bc.daGui ? "nut-phu" : "nut-chinh"}>{bc.daGui ? "Thu hồi" : "Gửi cho GVCN"}</NutGui>
             </FormHanhDong>
@@ -158,7 +162,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
         <section className="the space-y-3 print:hidden">
           <h2 className="font-bold">Nhận xét {bc.tieuDe.toLowerCase()}</h2>
           <FormHanhDong action={hdTuDienNhanXetKy}
-            xacNhan="Viết lại nhận xét chung, ưu điểm, hạn chế theo số liệu các chi đoàn trong kỳ. Dòng bạn tự nhập thêm được giữ lại. Tiếp tục?">
+            xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế theo số liệu các chi đoàn trong kỳ. Dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
             <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} />
             <NutGui className="nut-phu">✨ Tự điền từ số liệu {TEN_LOAI_KY[loai].toLowerCase()}</NutGui>
           </FormHanhDong>

@@ -1,3 +1,5 @@
+import { KhungThieu } from "@/components/khung-thieu";
+import { cauHoiThieu, kiemTraThieu } from "@/lib/services/thieu-so-lieu";
 import { TopCuoi } from "@/components/top-cuoi";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,11 +17,11 @@ import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 export const metadata: Metadata = { title: "Báo cáo tuần" };
 
 
-function KhoiGui({ tuanId, daGui, nguoiGui }: { tuanId: string; daGui: string | null; nguoiGui: string | null }) {
+function KhoiGui({ tuanId, daGui, nguoiGui, xacNhan }: { tuanId: string; daGui: string | null; nguoiGui: string | null; xacNhan?: string }) {
   return (
     <div className={`flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${daGui ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>
       <span className="mr-auto">{daGui ? <>✓ Đã gửi cho GVCN lúc <b>{gioVN(daGui)}</b>{nguoiGui ? ` (${nguoiGui})` : ""}. Nội dung sửa sau đó GVCN thấy ngay.</> : "Chưa gửi: GVCN chưa xem được báo cáo tuần này. Lưu nhận xét xong thì bấm Gửi."}</span>
-      <FormHanhDong action={hdGuiBaoCao} className="inline">
+      <FormHanhDong action={hdGuiBaoCao} className="inline" xacNhan={daGui ? undefined : xacNhan}>
         <input type="hidden" name="tuanId" value={tuanId} /><input type="hidden" name="gui" value={daGui ? "0" : "1"} />
         <NutGui className={daGui ? "nut-phu" : "nut-chinh"}>{daGui ? "Thu hồi" : "Gửi báo cáo cho GVCN"}</NutGui>
       </FormHanhDong>
@@ -48,6 +50,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   const { tuan } = await searchParams;
   const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
   const bc = await baoCaoTuan(p, chon.id);
+  const thieu = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await kiemTraThieu(p, "TUAN", chon.id) : [];
   if (bc.chuaGui) return (
     <div className="space-y-4">
       <div className="the space-y-3"><h1 className="text-lg font-bold">Báo cáo tuần</h1><ChonTuan ds={ds} chon={chon.id} /></div>
@@ -68,7 +71,8 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           <Link className="nut-phu" href={`/ke-hoach?tuan=${chon.id}`}>Kế hoạch tuần</Link>
           <Link className="nut-phu" href="/xep-hang">Xếp hạng đợt, kỳ, năm</Link>
         </div>
-        {bc.laQuanTri && <KhoiGui tuanId={bc.tuan.id} daGui={bc.daGui} nguoiGui={bc.nguoiGui} />}
+        {bc.laQuanTri && <KhungThieu ds={thieu} />}
+        {bc.laQuanTri && <KhoiGui tuanId={bc.tuan.id} daGui={bc.daGui} nguoiGui={bc.nguoiGui} xacNhan={cauHoiThieu(thieu, "gửi báo cáo cho GVCN")} />}
       </div>
 
       <section className="the an-khi-gop-y space-y-2">
@@ -77,7 +81,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         <h3 className="pt-2 font-semibold">I. Nhận xét chung · II. Nhận xét các hoạt động trong tuần</h3>
         {bc.laQuanTri && (
           <FormHanhDong action={hdTuDienNhanXet} className="print:hidden"
-            xacNhan="Viết lại nhận xét chung, ưu điểm, hạn chế và chú thích từ số liệu chấm của tuần. Các dòng bạn tự nhập thêm được giữ lại. Tiếp tục?">
+            xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế và chú thích từ số liệu chấm của tuần. Các dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
             <NutGui className="nut-phu">✨ Tự điền từ số liệu tuần</NutGui>
             <p className="mt-1 text-xs text-slate-500">Lấy từ điểm, xếp hạng, việc tốt, vi phạm, điểm học tập (vd 03 điểm 10¹) do cờ đỏ ghi nhận; họ tên – lớp ghi ở phần chú thích cuối báo cáo. Có thể nhập thêm ý rồi bấm lại: máy sẽ sắp xếp lại phần số liệu và giữ ý bạn nhập.</p>
