@@ -7,10 +7,7 @@ export function KhungGapDoi({ bat, children }: { bat: boolean; children?: React.
         <h2 className="font-bold">Cờ đỏ vi phạm trừ điểm gấp đôi</h2>
       </div>
       <p className="text-sm text-slate-700">
-        {bat
-          ? "Học sinh là thành viên đội cờ đỏ mắc lỗi trừ điểm sẽ bị trừ ×2 (ví dụ lỗi −2 thành −4). Việc tốt vẫn cộng như bình thường."
-          : "Cờ đỏ vi phạm bị trừ điểm như học sinh bình thường."}
-        {" "}Chỉ áp dụng cho ghi nhận mới; ghi nhận đã lưu giữ nguyên.
+        {!bat && "Cờ đỏ vi phạm bị trừ điểm như học sinh bình thường. "}Chỉ áp dụng cho ghi nhận mới; ghi nhận đã lưu giữ nguyên.
       </p>
       {children}
     </section>
