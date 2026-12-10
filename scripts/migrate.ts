@@ -86,6 +86,17 @@ export async function chayMigration(adminUrl: string, appPassword: string, log =
         throw new Error(`Lỗi khi chạy ${f}: ${(e as Error).message}`);
       }
     }
+    // 4. Cho vai trò sao lưu (thành viên pg_read_all_data, ví dụ "sao_luu") ĐỌC được mọi dòng qua RLS.
+    //    Chạy mỗi lần để bảng mới cũng có. Chỉ SELECT, không ghi; ứng dụng (qldt_app) không thuộc vai trò này.
+    await db.query("SET ROLE qldt_owner");
+    await db.query(`DO $$DECLARE r record; BEGIN
+      FOR r IN SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE c.relrowsecurity AND n.nspname = 'qldt'
+          AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'sao_luu_doc')
+      LOOP
+        EXECUTE format('CREATE POLICY sao_luu_doc ON %I.%I FOR SELECT TO pg_read_all_data USING (true)', r.nspname, r.relname);
+      END LOOP; END$$`);
+    await db.query("RESET ROLE");
     log("CSDL đã cập nhật xong.");
   } finally {
     await db.end();
