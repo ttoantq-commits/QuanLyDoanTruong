@@ -8,8 +8,8 @@ export function ChonCheDoNhap({ cheDo, tuanId }: { cheDo: "THUONG" | "TONG_KET";
       nhan="Chế độ nhập"
       chon={cheDo === "THUONG" ? `/nhap-diem${q}` : `/nhap-diem/tong-ket${q}`}
       ds={[
-        { href: `/nhap-diem${q}`, ten: "Hằng tuần" },
-        { href: `/nhap-diem/tong-ket${q}`, ten: "Tổng kết trực tiếp" },
+        { href: `/nhap-diem${q}`, ten: "Chi tiết" },
+        { href: `/nhap-diem/tong-ket${q}`, ten: "Điểm tổng kết" },
       ]}
     />
   );
