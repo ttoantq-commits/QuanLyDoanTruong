@@ -8,7 +8,7 @@ import { BieuTuongIcon } from "@/components/bieu-tuong";
 import { hanhDongDangXuat } from "@/app/actions/xac-thuc";
 
 
-export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: string; phuDe: string }) {
+export function MenuTrai({ muc, tieuDe, phuDe, coQtht = false }: { muc: MucMenu[]; tieuDe: string; phuDe: string; coQtht?: boolean }) {
   const d = usePathname();
   const [mo, setMo] = useState(false);
   const hienTai = mucDangMo(muc, d);
@@ -63,6 +63,11 @@ export function MenuTrai({ muc, tieuDe, phuDe }: { muc: MucMenu[]; tieuDe: strin
             ))}
           </nav>
           <form action={hanhDongDangXuat} className="border-t border-slate-200 p-2 lg:border-r pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+            {coQtht && (
+              <Link href="/he-thong" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-slate-800 hover:bg-slate-50">
+                <BieuTuongIcon ten="khoa" />Quản trị hệ thống
+              </Link>
+            )}
             <Link href="/doi-mat-khau"
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium ${d === "/doi-mat-khau" ? "bg-blue-50 text-doan" : "hover:bg-slate-50"}`}>
               <BieuTuongIcon ten="khoa" />Đổi mật khẩu

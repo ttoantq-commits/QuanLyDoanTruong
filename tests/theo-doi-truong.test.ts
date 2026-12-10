@@ -19,3 +19,35 @@ describe("QTHT theo dõi các trường", () => {
     expect(t.moi30Ngay).toBe(true);
   });
 });
+
+describe("Quản trị hệ thống đăng nhập bằng email", () => {
+  it("đăng nhập bằng email, Google, và quên mật khẩu qua email", async () => {
+    const { dangNhapQtht, dangNhapQthtGoogle, docPhien, laEmailQtht } = await import("@/lib/services/xac-thuc");
+    const { yeuCauDatLaiMatKhau, kiemTraLienKetDatLai, datLaiBangLienKet } = await import("@/lib/services/email-tai-khoan");
+    const { admin } = await import("./tien-ich");
+    process.env.SMTP_USER = "x"; process.env.SMTP_PASS = "y"; process.env.SMTP_GIA = "1";
+    const hop: { den: string; noiDung: string }[] = [];
+    (globalThis as { __emailDaGui?: unknown[] }).__emailDaGui = hop;
+    const { tenDangNhap, matKhau } = await taoQtht();
+    const email = `qt${Date.now()}@vidu.vn`;
+    const db = await admin();
+    await db.query(`UPDATE qldt.quan_tri_he_thong SET email = $2 WHERE ten_dang_nhap = $1`, [tenDangNhap, email]);
+    await db.end();
+    expect(await laEmailQtht(email.toUpperCase())).toBe(true);
+    expect(await laEmailQtht("khongco@vidu.vn")).toBe(false);
+    const r = await dangNhapQtht({ tenDangNhap: email, matKhau });
+    expect((await docPhien(r.token))?.loai).toBe("HE_THONG");
+    expect(await dangNhapQthtGoogle({ email, emailDaXacMinh: false })).toBeNull();
+    expect((await dangNhapQthtGoogle({ email, emailDaXacMinh: true }))?.token).toBeTruthy();
+
+    await yeuCauDatLaiMatKhau({ tenHoacEmail: email, goc: "http://x" });
+    expect(hop.at(-1)?.den).toBe(email);
+    const token = hop.at(-1)!.noiDung.match(/t=([\w-]+)/)![1];
+    expect(token.startsWith("q-")).toBe(true);
+    expect(await kiemTraLienKetDatLai(token)).toBe(email);
+    await datLaiBangLienKet({ token, matKhauMoi: "MatKhauMoiQt789" });
+    expect(await docPhien(r.token)).toBeNull();
+    expect((await dangNhapQtht({ tenDangNhap: email, matKhau: "MatKhauMoiQt789" })).phaiDoiMk).toBe(false);
+    await expect(datLaiBangLienKet({ token, matKhauMoi: "MatKhauKhac123" })).rejects.toThrow(/hết hạn|đã được dùng/);
+  });
+});

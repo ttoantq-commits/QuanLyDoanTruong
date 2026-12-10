@@ -136,7 +136,8 @@ export async function dangNhapQtht(
 
   const q = await giaoDich({ cheDo: "KHONG" }, async (c) => {
     const r = await c.query(
-      `SELECT id, mat_khau_bam, kich_hoat, phai_doi_mk, phien_ban FROM quan_tri_he_thong WHERE lower(ten_dang_nhap) = lower($1)`,
+      `SELECT id, mat_khau_bam, kich_hoat, phai_doi_mk, phien_ban FROM quan_tri_he_thong
+        WHERE lower(ten_dang_nhap) = lower($1) OR lower(email) = lower($1) ORDER BY (lower(email) = lower($1)) DESC NULLS LAST LIMIT 1`,
       [ten],
     );
     return r.rows[0] as { id: string; mat_khau_bam: string; kich_hoat: boolean; phai_doi_mk: boolean; phien_ban: number } | undefined;
@@ -146,16 +147,38 @@ export async function dangNhapQtht(
     await ghiSai(null, ten, v.ip);
     throw new LoiNghiepVu(LOI_DANG_NHAP);
   }
+  const token = await taoPhienQtht(q, v);
+  return { token, phaiDoiMk: q.phai_doi_mk };
+}
+
+async function taoPhienQtht(q: { id: string; phien_ban: number }, may: ThongTinMay & { lyDo?: string }): Promise<string> {
   const token = taoToken();
   await giaoDich({ cheDo: "HE_THONG", qthtId: String(q.id) }, async (c) => {
     await c.query(
       `INSERT INTO phien_dang_nhap (ma_bam_token, qtht_id, phien_ban_tk, het_han_luc, ip, thiet_bi)
        VALUES ($1,$2,$3, now() + make_interval(days => $4), $5, $6)`,
-      [bamToken(token), q.id, q.phien_ban, CAU_HINH.phienQtht.toiDaNgay, v.ip || null, v.thietBi?.slice(0, 300) ?? null],
+      [bamToken(token), q.id, q.phien_ban, CAU_HINH.phienQtht.toiDaNgay, may.ip || null, may.thietBi?.slice(0, 300) ?? null],
     );
-    await ghiNhatKyHeThong(c, { qthtId: String(q.id), hanhDong: "DANG_NHAP", ip: v.ip });
+    await ghiNhatKyHeThong(c, { qthtId: String(q.id), hanhDong: "DANG_NHAP", chiTiet: may.lyDo ? { cach: may.lyDo } : undefined, ip: may.ip });
   });
-  return { token, phaiDoiMk: q.phai_doi_mk };
+  return token;
+}
+
+/** Email này có phải của một Quản trị hệ thống (đang dùng) không. */
+export async function laEmailQtht(email: string): Promise<boolean> {
+  const e = email.trim().toLowerCase();
+  if (!e.includes("@")) return false;
+  return giaoDich({ cheDo: "KHONG" }, async (c) =>
+    !!(await c.query(`SELECT 1 FROM quan_tri_he_thong WHERE lower(email) = $1 AND kich_hoat`, [e])).rowCount);
+}
+
+/** Đăng nhập Quản trị hệ thống bằng Google (email đã được Google xác minh). Trả null nếu email không phải của QTHT. */
+export async function dangNhapQthtGoogle(g: { email: string; emailDaXacMinh: boolean }, may: ThongTinMay = {}) {
+  if (!g.emailDaXacMinh) return null;
+  const q = await giaoDich({ cheDo: "KHONG" }, async (c) =>
+    (await c.query(`SELECT id, phien_ban, phai_doi_mk FROM quan_tri_he_thong WHERE lower(email) = lower($1) AND kich_hoat`, [g.email.trim()])).rows[0]);
+  if (!q) return null;
+  return { token: await taoPhienQtht(q, { ...may, lyDo: "Google" }), phaiDoiMk: q.phai_doi_mk as boolean };
 }
 
 /** Đọc phiên từ mã phiên trong cookie. Trả null nếu phiên không còn hợp lệ (hết hạn, thu hồi, trường/tài khoản bị khóa). */

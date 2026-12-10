@@ -98,6 +98,11 @@ async function timTheoEmail(email: string) {
   });
 }
 
+/** Email có gắn với một tài khoản trường không. */
+export async function coEmailTruong(email: string): Promise<boolean> {
+  return !!(await timTheoEmail(email.trim().toLowerCase()));
+}
+
 async function tenDangNhapCua(truongId: string, nguoiDungId: string) {
   return giaoDich({ cheDo: "TRUONG", truongId: String(truongId), nguoiDungId: String(nguoiDungId) }, async (c) => {
     const r = await c.query(`SELECT id, ten_dang_nhap, ho_ten, kich_hoat, phien_ban FROM nguoi_dung WHERE id = $1`, [nguoiDungId]);

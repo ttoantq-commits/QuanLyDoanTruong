@@ -2,8 +2,8 @@
 import { redirect } from "next/navigation";
 import { thongDiepLoi } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
-import { dangNhapQtht, dangNhapTruong, dangXuat, doiMatKhau } from "@/lib/services/xac-thuc";
-import { dangNhapEmail } from "@/lib/services/dang-ky";
+import { dangNhapQtht, dangNhapTruong, dangXuat, doiMatKhau, laEmailQtht } from "@/lib/services/xac-thuc";
+import { coEmailTruong, dangNhapEmail } from "@/lib/services/dang-ky";
 import {
   batBuocDangNhap, batBuocQtht, datCookiePhien, layIp, layThietBi, layToken, xoaCookiePhien,
 } from "@/lib/auth/phien-hien-tai";
@@ -12,6 +12,24 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 export async function hanhDongDangNhap(_: KetQua, f: FormData): Promise<KetQua> {
   let phaiDoiMk = false;
+  let den = "";
+  try {
+    const ten = s(f, "tenDangNhap").trim();
+    const may = { ip: await layIp(), thietBi: await layThietBi() };
+    // Email của Quản trị hệ thống: vào quyền quản trị (và cả trường nếu email đó cũng gắn tài khoản trường)
+    if (ten.includes("@") && (await laEmailQtht(ten))) {
+      const q = await dangNhapQtht({ tenDangNhap: ten, matKhau: s(f, "matKhau"), ...may });
+      await datCookiePhien("HE_THONG", q.token);
+      if (await coEmailTruong(ten)) {
+        const r = await dangNhapEmail({ email: ten, matKhau: s(f, "matKhau"), ...may }).catch(() => null);
+        if (r) await datCookiePhien("TRUONG", r.token);
+      }
+      den = q.phaiDoiMk ? "/he-thong/doi-mat-khau" : "/he-thong";
+    }
+  } catch (e) {
+    return { loi: thongDiepLoi(e) };
+  }
+  if (den) redirect(den);
   try {
     const ten = s(f, "tenDangNhap").trim();
     const may = { ip: await layIp(), thietBi: await layThietBi() };

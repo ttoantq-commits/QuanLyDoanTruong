@@ -9,7 +9,8 @@ import type { PoolClient } from "pg";
 import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { kiemTra } from "@/lib/services/kiem-tra";
-import { thuHoiPhienNguoiDung, type PhienTruong } from "@/lib/services/xac-thuc";
+import { laEmailQtht, thuHoiPhienNguoiDung, type PhienTruong } from "@/lib/services/xac-thuc";
+import { ghiNhatKyHeThong } from "@/lib/services/nhat-ky";
 
 const EMAIL = z.string().trim().toLowerCase().max(254, "Email quá dài.").regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Email không hợp lệ.");
 const PHUT_HET_HAN = 30;
@@ -49,6 +50,7 @@ const THONG_BAO_CHUNG = `Nếu tài khoản có gắn email, liên kết đặt 
 export async function yeuCauDatLaiMatKhau(v: { tenHoacEmail: string; goc: string }, ip?: string | null): Promise<string> {
   const vao = v.tenHoacEmail.trim().toLowerCase();
   if (!vao) throw new LoiNghiepVu("Vui lòng nhập tên đăng nhập hoặc email.");
+  if (vao.includes("@") && (await laEmailQtht(vao))) return yeuCauDatLaiQtht(vao, v.goc, ip);
   const tim = await giaoDich({ cheDo: "KHONG" }, async (c) => {
     if (ip) {
       const n = (await c.query(`SELECT count(*)::int AS n FROM dat_lai_mat_khau WHERE ip = $1 AND tao_luc > now() - interval '1 hour'`, [ip])).rows[0].n;
@@ -109,6 +111,7 @@ async function layYeuCau(token: string) {
 
 /** Liên kết còn dùng được không; trả về tên đăng nhập để hiển thị. */
 export async function kiemTraLienKetDatLai(token: string): Promise<string | null> {
+  if (token.startsWith(TIEN_TO_QTHT)) return (await layYeuCauQtht(token))?.ten_dang_nhap ?? null;
   const y = await layYeuCau(token);
   if (!y) return null;
   return giaoDich({ cheDo: "TRUONG", truongId: String(y.truong_id), nguoiDungId: "" }, async (c) =>
@@ -116,6 +119,7 @@ export async function kiemTraLienKetDatLai(token: string): Promise<string | null
 }
 
 export async function datLaiBangLienKet(v: { token: string; matKhauMoi: string }, ip?: string | null) {
+  if (v.token.startsWith(TIEN_TO_QTHT)) return datLaiQtht(v, ip);
   const y = await layYeuCau(v.token);
   if (!y) throw new LoiNghiepVu("Liên kết đã hết hạn hoặc đã được dùng. Hãy yêu cầu lại.");
   const truongId = String(y.truong_id), id = String(y.nguoi_dung_id);
@@ -130,6 +134,71 @@ export async function datLaiBangLienKet(v: { token: string; matKhauMoi: string }
     await thuHoiPhienNguoiDung(c, truongId, id);
     await ghiLichSu(c, { truongId, nguoiDungId: id, hoTen: nd.ho_ten, ip },
       { bang: "nguoi_dung", banGhiId: id, hanhDong: "DAT_LAI_MAT_KHAU", lyDo: "Quên mật khẩu, đặt lại qua email" });
+  });
+}
+
+// ================= Quên mật khẩu của Quản trị hệ thống =================
+const TIEN_TO_QTHT = "q-";
+
+/** Hộp thư gửi cho QTHT: biến môi trường SMTP nếu có, không thì Gmail của trường đầu tiên đã gửi thử thành công. */
+async function cauHinhGuiHeThong(): Promise<CauHinhGui | null> {
+  if (coGuiEmailMacDinh()) return null; // guiEmail tự dùng SMTP_USER/SMTP_PASS
+  const ds = await giaoDich({ cheDo: "KHONG" }, async (c) =>
+    (await c.query(`SELECT truong_id FROM email_gui WHERE da_kiem_tra_luc IS NOT NULL ORDER BY da_kiem_tra_luc, truong_id`)).rows);
+  for (const r of ds) {
+    const ch = await giaoDich({ cheDo: "KHONG" }, (c) => layCauHinhGui(c, String(r.truong_id)));
+    if (ch) return ch;
+  }
+  throw new LoiNghiepVu("Hệ thống chưa có hộp thư nào để gửi email. Hãy cài Tài khoản Gmail Đoàn trường ở một trường trước.");
+}
+
+async function yeuCauDatLaiQtht(email: string, goc: string, ip?: string | null): Promise<string> {
+  const kq = await giaoDich({ cheDo: "KHONG" }, async (c) => {
+    const q = (await c.query(`SELECT id, ten_dang_nhap, ho_ten, email FROM quan_tri_he_thong WHERE lower(email) = $1 AND kich_hoat`, [email])).rows[0];
+    if (!q) return null;
+    const n = (await c.query(`SELECT count(*)::int AS n FROM dat_lai_mk_qtht WHERE (qtht_id = $1 OR ($2::inet IS NOT NULL AND ip = $2::inet))
+                               AND tao_luc > now() - interval '1 hour'`, [q.id, ip || null])).rows[0].n;
+    if (n >= 3) return null;
+    const token = TIEN_TO_QTHT + randomBytes(32).toString("base64url");
+    await c.query(`INSERT INTO dat_lai_mk_qtht (ma_bam_token, qtht_id, email, het_han_luc, ip) VALUES ($1,$2,$3, now() + make_interval(mins => $4), $5)`,
+      [bam(token), q.id, q.email, PHUT_HET_HAN, ip || null]);
+    return { token, email: q.email as string, ten: q.ten_dang_nhap as string, hoTen: q.ho_ten as string };
+  });
+  if (!kq) return THONG_BAO_CHUNG;
+  const ch = await cauHinhGuiHeThong();
+  const link = `${goc.replace(/\/$/, "")}/dat-lai-mat-khau?t=${kq.token}`;
+  await guiEmail({
+    den: kq.email,
+    tieuDe: "Đặt lại mật khẩu Quản trị hệ thống – Thi đua Đoàn trường",
+    noiDung: `Có yêu cầu đặt lại mật khẩu cho tài khoản Quản trị hệ thống ${kq.email}.\nBấm liên kết sau để đặt mật khẩu mới (hiệu lực ${PHUT_HET_HAN} phút, dùng một lần):\n${link}\n\nNếu không phải bạn yêu cầu, hãy bỏ qua email này.`,
+    html: `<p>Có yêu cầu đặt lại mật khẩu cho tài khoản <b>Quản trị hệ thống</b> ${esc(kq.email)}.</p>
+      <p><a href="${link}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Đặt mật khẩu mới</a></p>
+      <p style="color:#64748b">Liên kết có hiệu lực ${PHUT_HET_HAN} phút và chỉ dùng được một lần. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.</p>`,
+  }, ch).catch((e) => {
+    console.error("Gửi email đặt lại mật khẩu QTHT lỗi:", (e as Error).message);
+    throw new LoiNghiepVu("Không gửi được email. Kiểm tra lại Tài khoản Gmail Đoàn trường.");
+  });
+  return THONG_BAO_CHUNG;
+}
+
+async function layYeuCauQtht(token: string) {
+  return giaoDich({ cheDo: "KHONG" }, async (c) =>
+    (await c.query(`SELECT y.id, y.qtht_id, q.email AS ten_dang_nhap FROM dat_lai_mk_qtht y JOIN quan_tri_he_thong q ON q.id = y.qtht_id
+                     WHERE y.ma_bam_token = $1 AND y.dung_luc IS NULL AND y.het_han_luc > now() AND q.kich_hoat`, [bam(token)])).rows[0] as
+      { id: string; qtht_id: string; ten_dang_nhap: string } | undefined);
+}
+
+async function datLaiQtht(v: { token: string; matKhauMoi: string }, ip?: string | null) {
+  const y = await layYeuCauQtht(v.token);
+  if (!y) throw new LoiNghiepVu("Liên kết đã hết hạn hoặc đã được dùng. Hãy yêu cầu lại.");
+  kiemTraMatKhauMoi(v.matKhauMoi, y.ten_dang_nhap);
+  const moi = await bamMatKhau(v.matKhauMoi);
+  await giaoDich({ cheDo: "HE_THONG", qthtId: String(y.qtht_id) }, async (c) => {
+    const k = await c.query(`UPDATE dat_lai_mk_qtht SET dung_luc = now() WHERE id = $1 AND dung_luc IS NULL RETURNING id`, [y.id]);
+    if (!k.rowCount) throw new LoiNghiepVu("Liên kết đã được dùng. Hãy yêu cầu lại.");
+    await c.query(`UPDATE quan_tri_he_thong SET mat_khau_bam = $2, phai_doi_mk = false, phien_ban = phien_ban + 1 WHERE id = $1`, [y.qtht_id, moi]);
+    await c.query(`UPDATE phien_dang_nhap SET thu_hoi_luc = now() WHERE qtht_id = $1 AND thu_hoi_luc IS NULL`, [y.qtht_id]);
+    await ghiNhatKyHeThong(c, { qthtId: String(y.qtht_id), hanhDong: "DAT_LAI_MAT_KHAU", chiTiet: { cach: "email" }, ip });
   });
 }
 
