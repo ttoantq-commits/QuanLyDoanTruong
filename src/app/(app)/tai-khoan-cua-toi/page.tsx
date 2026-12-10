@@ -8,12 +8,16 @@ import { NutGui } from "@/components/nut-gui";
 import { hanhDongSuaHoTenCuaToi } from "@/app/actions/tai-khoan";
 import { hdDatEmail } from "@/app/actions/email";
 import { emailCuaToi } from "@/lib/services/email-tai-khoan";
+import { emailGoogleCuaToi } from "@/lib/services/dong-bo-sheet";
+import { googleBat } from "@/lib/auth/google";
+import { coVaiTro } from "@/lib/services/phan-quyen";
 
 export const metadata: Metadata = { title: "Cá nhân" };
 
 export default async function TaiKhoanCuaToi() {
   const p = await batBuocDangNhap();
   const email = await emailCuaToi(p);
+  const eg = coVaiTro(p, "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await emailGoogleCuaToi(p) : null;
   return (
     <div className="mx-auto max-w-md space-y-4">
       <section className="the space-y-1 text-sm">
@@ -39,6 +43,13 @@ export default async function TaiKhoanCuaToi() {
           <p className="text-xs text-slate-500">Để trống ô email rồi lưu nếu muốn gỡ email.</p>
         </FormHanhDong>
       </section>
+      {coVaiTro(p, "DOAN_TRUONG", "QUAN_TRI_TRUONG") && googleBat() && (
+        <section className="the space-y-1 text-sm">
+          <div className="font-semibold">Email Google (kết nối Google Sheets)</div>
+          {eg ? <p>{eg.email} · {eg.daXacMinh ? <span className="text-green-700">✓ đã xác minh</span> : <span className="text-amber-700">chưa xác minh</span>}</p> : <p className="text-slate-500">Chưa khai báo.</p>}
+          <Link className="text-doan" href="/bo-sung-email?ve=/tai-khoan-cua-toi">{eg ? "Đổi / xác minh email Google" : "Khai báo email Google"}</Link>
+        </section>
+      )}
       <section className="the flex flex-col gap-3">
         <Link href="/doi-mat-khau" className="nut-phu">Đổi mật khẩu</Link>
         <form action={hanhDongDangXuat}><button className="nut-phu w-full">Đăng xuất</button></form>

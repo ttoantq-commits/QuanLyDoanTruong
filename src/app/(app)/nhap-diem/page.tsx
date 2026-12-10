@@ -28,7 +28,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
   const daNhap = b.dong.filter((d) => d.diem).length;
   const theoTc = b.cheDoCham === "THEO_TIEU_CHI";
   const homNay = homNayVN();
-  const chot = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG") ? await trangThaiChot(p, chon.id) : null;
+  const chot = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await trangThaiChot(p, chon.id) : null;
   return (
     <div className="space-y-3">
       <div className="the space-y-3">

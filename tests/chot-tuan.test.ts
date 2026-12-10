@@ -44,7 +44,7 @@ afterAll(async () => { await dongPool(); });
 
 describe("Chốt / mở chốt tuần", () => {
   it("cờ đỏ không chốt được; thiếu điểm thì báo rõ lớp nào", async () => {
-    await expect(ct.chotTuan(coDo, tuan)).rejects.toThrow(/Phụ trách thi đua hoặc Đoàn trường/);
+    await expect(ct.chotTuan(coDo, tuan)).rejects.toThrow(/Phụ trách thi đua, Đoàn trường/);
     await cd.luuDiem(pt, { tuanId: tuan, lopId: lop[0].id, tinhTrang: "CO_DIEM", diem: "9" });
     await cd.luuDiem(pt, { tuanId: tuan, lopId: lop[1].id, tinhTrang: "CO_DIEM", diem: "9" });
     await expect(ct.chotTuan(pt, tuan)).rejects.toThrow(/2 lớp chưa có điểm \(11A1, 12A1\)/);
@@ -70,56 +70,36 @@ describe("Chốt / mở chốt tuần", () => {
     expect((await ct.trangThaiChot(dt, tuan)).phienBan).toMatchObject({ so: 1, nguoiChot: "PTCHOT" });
   });
 
-  it("mở chốt: phải có lý do, người cùng vai trò hoặc chính người đề nghị không xác nhận được", async () => {
-    await expect(ct.deNghiMoChot(pt, { tuanId: tuan, lyDo: "sai" })).rejects.toThrow(/5 ký tự/);
-    await ct.deNghiMoChot(pt, { tuanId: tuan, lyDo: "Nhập nhầm điểm lớp 11A1" });
-    await expect(ct.deNghiMoChot(dt, { tuanId: tuan, lyDo: "Đề nghị thứ hai" })).rejects.toThrow(/đang chờ/);
-    const yc = (await ct.trangThaiChot(dt, tuan)).yeuCau!;
-    expect(yc).toMatchObject({ toiXacNhanDuoc: true, laCuaToi: false });
-    expect((await ct.trangThaiChot(pt2, tuan)).yeuCau!.toiXacNhanDuoc).toBe(false);
-    await expect(ct.xuLyMoChot(pt, { id: yc.id, dongY: true })).rejects.toThrow(/tự xác nhận/);
-    await expect(ct.xuLyMoChot(pt2, { id: yc.id, dongY: true })).rejects.toThrow(/vai trò khác/);
-    await expect(ct.xuLyMoChot(ptB, { id: yc.id, dongY: true })).rejects.toThrow(/không còn chờ/);
-    expect((await thongBao(dt)).ds.some((x) => x.loai === "Đề nghị mở chốt")).toBe(true);
-    expect((await ct.deNghiChoToi(dt)).map((x) => x.id)).toEqual([yc.id]);
-    expect(await ct.deNghiChoToi(pt2)).toEqual([]);
+  it("mở chốt: một người quản trị mở ngay, bắt buộc lý do; cờ đỏ không mở được", async () => {
+    await expect(ct.moChot(pt, { tuanId: tuan, lyDo: "sai" })).rejects.toThrow(/5 ký tự/);
+    await expect(ct.moChot(coDo, { tuanId: tuan, lyDo: "Nhập nhầm điểm" })).rejects.toThrow(/Phụ trách thi đua/);
+    expect(await ct.moChot(pt, { tuanId: tuan, lyDo: "Nhập nhầm điểm lớp 11A1" })).toMatch(/Đã mở chốt/);
+    await expect(ct.moChot(pt, { tuanId: tuan, lyDo: "Mở lần nữa" })).rejects.toThrow(/đang mở/);
+    const tt = await ct.trangThaiChot(dt, tuan);
+    expect(tt).toMatchObject({ trangThai: "MO", phienBan: null });
+    expect(tt.lanMoGanNhat).toMatchObject({ lyDo: "Nhập nhầm điểm lớp 11A1", nguoi: "PTCHOT" });
   });
 
-  it("Đoàn trường đồng ý thì tuần mở, sửa được; chốt lại thành phiên bản 2, phiên bản 1 vẫn giữ", async () => {
-    const yc = (await ct.trangThaiChot(dt, tuan)).yeuCau!;
-    expect(await ct.xuLyMoChot(dt, { id: yc.id, dongY: true })).toMatch(/Đã mở chốt/);
-    expect((await thongBao(pt)).ds.some((x) => x.loai === "Mở chốt")).toBe(true);
-    const tt = await ct.trangThaiChot(pt, tuan);
-    expect(tt).toMatchObject({ trangThai: "MO", phienBan: null, yeuCau: null });
-    expect(tt.lanMoGanNhat?.lyDo).toBe("Nhập nhầm điểm lớp 11A1");
+  it("sửa sau khi mở; chốt lại thành phiên bản 2, phiên bản 1 vẫn giữ; nhật ký đủ", async () => {
     await cd.luuDiem(pt, { tuanId: tuan, lopId: lop[2].id, tinhTrang: "CO_DIEM", diem: "9.5" });
     expect(await ct.chotTuan(dt, tuan)).toMatchObject({ phienBan: 2 });
     const a = await admin();
     const pb = await a.query(`SELECT phien_ban, hien_hanh, chot_vai_tro FROM ket_qua_tuan_phien_ban WHERE tuan_id = $1 ORDER BY phien_ban`, [tuan]);
-    const ls = await a.query(`SELECT hanh_dong FROM lich_su_thay_doi WHERE bang IN ('tuan','mo_chot') AND truong_id = $1 ORDER BY id`, [A.phien.truong.id]);
+    const ls = await a.query(`SELECT hanh_dong, ly_do FROM lich_su_thay_doi WHERE bang IN ('tuan','mo_chot') AND truong_id = $1 ORDER BY id`, [A.phien.truong.id]);
     await a.end();
     expect(pb.rows).toEqual([
       { phien_ban: 1, hien_hanh: false, chot_vai_tro: "PHU_TRACH" }, { phien_ban: 2, hien_hanh: true, chot_vai_tro: "DOAN_TRUONG" },
     ]);
-    expect(ls.rows.map((r) => r.hanh_dong)).toEqual(expect.arrayContaining(["CHOT", "DE_NGHI_MO_CHOT", "XAC_NHAN_MO_CHOT"]));
+    expect(ls.rows.map((r) => r.hanh_dong)).toEqual(["CHOT", "XAC_NHAN_MO_CHOT", "CHOT"]);
+    expect(ls.rows[1].ly_do).toBe("Nhập nhầm điểm lớp 11A1");
   });
 
-  it("từ chối / rút lại thì tuần vẫn chốt", async () => {
-    await ct.deNghiMoChot(dt, { tuanId: tuan, lyDo: "Kiểm tra lại điểm" });
-    const id1 = (await ct.trangThaiChot(pt, tuan)).yeuCau!.id;
-    await ct.xuLyMoChot(pt2, { id: id1, dongY: false, ghiChu: "Điểm đúng" });
-    await ct.deNghiMoChot(dt, { tuanId: tuan, lyDo: "Kiểm tra lại lần 2" });
-    const id2 = (await ct.trangThaiChot(pt, tuan)).yeuCau!.id;
-    await expect(ct.rutDeNghiMoChot(pt, id2)).rejects.toThrow(/không phải của bạn/);
-    await ct.rutDeNghiMoChot(dt, id2);
-    expect(await ct.trangThaiChot(pt, tuan)).toMatchObject({ trangThai: "DA_CHOT", yeuCau: null });
-  });
-
-  it("trường không có người giữ vai trò còn lại thì báo cần tạo tài khoản", async () => {
-    await cd.luuDiem(ptB, { tuanId: tuanB, lopId: (await nh.danhSachLop(ptB))[0].id, tinhTrang: "CO_DIEM", diem: "9" });
-    await cd.luuDiem(ptB, { tuanId: tuanB, lopId: (await nh.danhSachLop(ptB))[1].id, tinhTrang: "CO_DIEM", diem: "8" });
-    await ct.chotTuan(ptB, tuanB);
-    await expect(ct.deNghiMoChot(ptB, { tuanId: tuanB, lyDo: "Nhập nhầm điểm" })).rejects.toThrow(/chưa có tài khoản nào/);
+  it("Quản trị trường cũng chốt / mở được; trường khác không thấy tuần", async () => {
+    const qtt = (await dangNhapLai(A.ma, A.phien.nguoiDung.tenDangNhap, A.matKhau)).phien;
+    await ct.moChot(qtt, { tuanId: tuan, lyDo: "Quản trị kiểm tra" });
+    expect(await ct.chotTuan(qtt, tuan)).toMatchObject({ phienBan: 3 });
     await expect(ct.trangThaiChot(ptB, tuan)).rejects.toThrow(/Không tìm thấy tuần/);
+    await expect(ct.moChot(ptB, { tuanId: tuan, lyDo: "Trường khác" })).rejects.toThrow(/Không tìm thấy tuần/);
+    void tuanB;
   });
 });

@@ -5,6 +5,9 @@ import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as cd from "@/lib/services/cham-diem";
 import * as ct from "@/lib/services/chot-tuan";
+import * as dbs from "@/lib/services/dong-bo-sheet";
+import { after } from "next/server";
+import { nguCanh } from "@/lib/services/phan-quyen";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -97,17 +100,15 @@ export const hdNhapExcelTongKet = async (_: KetQua, f: FormData) =>
 export const hdChotTuan = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     const kq = await ct.chotTuan(p, s(f, "tuanId"), ip);
-    return `Đã chốt kết quả thi đua ${kq.ten} (${kq.soLop} lớp${kq.phienBan > 1 ? `, lần chốt thứ ${kq.phienBan}` : ""}).`;
+    const chot = `Đã chốt kết quả thi đua ${kq.ten} (${kq.soLop} lớp${kq.phienBan > 1 ? `, lần chốt thứ ${kq.phienBan}` : ""}).`;
+    // Kết quả đã chốt nằm an toàn trong PostgreSQL; Google Sheets đồng bộ sau, lỗi Google không ảnh hưởng.
+    const yc = await dbs.yeuCauDongBo(p, { tuanId: s(f, "tuanId"), loai: "SAU_CHOT" }).catch(() => null);
+    if (!yc) return chot;
+    const nc = nguCanh(p) as Parameters<typeof dbs.chayCoThuLai>[0];
+    const ln1 = await dbs.chayYeuCau(nc).catch((e: unknown) => ({ ok: false, loi: e instanceof Error ? e.message : "lỗi", thuLai: true }));
+    if (ln1.ok) return `${chot} Google Sheets: đồng bộ thành công.`;
+    if (ln1.thuLai !== false) after(() => dbs.chayCoThuLai(nc).then(() => undefined).catch(() => undefined));
+    return `${chot} Google Sheets: chưa đồng bộ được (${ln1.loi}). Hệ thống sẽ tự thử lại.`;
   });
-export const hdDeNghiMoChot = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => {
-    await ct.deNghiMoChot(p, { tuanId: s(f, "tuanId"), lyDo: s(f, "lyDo") }, ip);
-    return "Đã gửi đề nghị mở chốt. Chờ người có vai trò còn lại xác nhận.";
-  });
-export const hdXuLyMoChot = async (_: KetQua, f: FormData) =>
-  chay((p, ip) => ct.xuLyMoChot(p, { id: s(f, "id"), dongY: s(f, "dongY") === "1", ghiChu: s(f, "ghiChu") }, ip));
-export const hdRutMoChot = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => {
-    await ct.rutDeNghiMoChot(p, s(f, "id"), ip);
-    return "Đã rút lại đề nghị mở chốt.";
-  });
+export const hdMoChot = async (_: KetQua, f: FormData) =>
+  chay((p, ip) => ct.moChot(p, { tuanId: s(f, "tuanId"), lyDo: s(f, "lyDo") }, ip));

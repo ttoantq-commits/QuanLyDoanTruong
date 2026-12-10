@@ -4,9 +4,12 @@ import { MENU } from "@/lib/menu";
 import { MenuTrai } from "@/components/menu-trai";
 import { ChuongThongBao } from "@/components/chuong-thong-bao";
 import { tenDonViDoan } from "@/lib/services/thong-tin-truong";
+import { canBoSungEmail } from "@/lib/services/dong-bo-sheet";
+import { redirect } from "next/navigation";
 
 export default async function BoCucUngDung({ children }: { children: React.ReactNode }) {
   const p = await batBuocDangNhap();
+  if (await canBoSungEmail(p)) redirect("/bo-sung-email");
   const tenDoan = await tenDonViDoan(p);
   const muc = MENU.filter((m) => (!m.vaiTro || p.vaiTro.some((v) => m.vaiTro!.includes(v.vaiTro))) && !(m.anVoi && p.vaiTro.some((v) => m.anVoi!.includes(v.vaiTro))));
   return (

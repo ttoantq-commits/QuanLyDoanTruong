@@ -112,20 +112,16 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
       (r) => ({ loai: "Kế hoạch", noiDung: `Kế hoạch ${String(r.ten).toLowerCase()} đã được cập nhật`, href: `/ke-hoach?tuan=${r.tuan_id}` }));
     }
 
-    // Chốt / mở chốt tuần (cho PT, ĐT)
-    if (coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG")) {
-      const vtToi = (["PHU_TRACH", "DOAN_TRUONG"] as const).filter((v) => coVaiTro(p, v));
+    // Google Sheets: cần kết nối lại / đồng bộ chưa thành công
+    if (qt) {
       them((await c.query(
-        `SELECT n.ho_ten, t.ten, m.tuan_id, m.ly_do, m.de_nghi_luc AS luc FROM mo_chot m JOIN tuan t ON t.id = m.tuan_id JOIN nguoi_dung n ON n.id = m.nguoi_de_nghi_id
-          WHERE m.loai = 'TUAN' AND m.trang_thai = 'CHO_XAC_NHAN' AND m.nguoi_de_nghi_id <> $1
-            AND EXISTS (SELECT 1 FROM unnest($2::text[]) v WHERE v <> m.vai_tro_de_nghi)
-          ORDER BY m.de_nghi_luc DESC LIMIT 10`, [toi, vtToi])).rows,
-      (r) => ({ loai: "Đề nghị mở chốt", noiDung: `${r.ho_ten} đề nghị mở chốt ${r.ten}: ${rutGon(String(r.ly_do))}`, href: `/nhap-diem?tuan=${r.tuan_id}#chot-tuan` }));
+        `SELECT email, coalesce(kiem_tra_luc, ket_noi_luc) AS luc FROM ket_noi_google WHERE trang_thai = 'CAN_KET_NOI_LAI'`)).rows,
+      (r) => ({ loai: "Google Sheets", noiDung: `Kết nối ${r.email} đã hết hạn hoặc bị thu hồi. Cần kết nối lại.`, href: "/quan-tri/google-sheets" }));
       them((await c.query(
-        `SELECT n.ho_ten, t.ten, m.tuan_id, m.trang_thai, m.xac_nhan_luc AS luc FROM mo_chot m JOIN tuan t ON t.id = m.tuan_id JOIN nguoi_dung n ON n.id = m.nguoi_xac_nhan_id
-          WHERE m.loai = 'TUAN' AND m.nguoi_de_nghi_id = $1 AND m.trang_thai IN ('DA_MO','TU_CHOI') AND m.xac_nhan_luc > ${tu}
-          ORDER BY m.xac_nhan_luc DESC LIMIT 10`, [toi])).rows,
-      (r) => ({ loai: "Mở chốt", noiDung: `${r.ho_ten} đã ${r.trang_thai === "DA_MO" ? "đồng ý mở chốt" : "từ chối mở chốt"} ${r.ten}`, href: `/nhap-diem?tuan=${r.tuan_id}#chot-tuan` }));
+        `SELECT d.trang_thai, d.loi, t.ten, coalesce(d.xong_luc, d.tao_luc) AS luc FROM dong_bo_sheet d LEFT JOIN tuan t ON t.id = d.tuan_id
+          WHERE d.trang_thai IN ('THAT_BAI','CHO_LAI') AND coalesce(d.xong_luc, d.tao_luc) > ${tu}
+          ORDER BY d.id DESC LIMIT 3`)).rows,
+      (r) => ({ loai: "Google Sheets", noiDung: `Đồng bộ ${r.ten ? String(r.ten).toLowerCase() : "toàn bộ"} chưa thành công: ${rutGon(String(r.loi ?? ""))}`, href: "/quan-tri/google-sheets" }));
     }
 
     ds.sort((a, b) => b.luc.localeCompare(a.luc));

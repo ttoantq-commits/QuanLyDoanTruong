@@ -26,6 +26,7 @@ export const MENU: MucMenu[] = [
   { href: "/quan-tri/truong", ten: "Thiết đặt trường", bieuTuong: "truong", vaiTro: ["QUAN_TRI_TRUONG"], nhom: "Quản trị" },
   { href: "/to-chuc-doan", ten: "Tổ chức Đoàn", bieuTuong: "doan", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"], nhom: "Quản trị" },
   { href: "/quan-tri/tai-khoan", ten: "Tài khoản", bieuTuong: "nguoi", vaiTro: ["QUAN_TRI_TRUONG"], nhom: "Quản trị" },
+  { href: "/quan-tri/google-sheets", ten: "Google Sheets", bieuTuong: "xuat", vaiTro: ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG"], nhom: "Quản trị" },
   { href: "/nhat-ky", ten: "Nhật ký", bieuTuong: "so", vaiTro: ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG"], nhom: "Quản trị" },
   { href: "/tai-khoan-cua-toi", ten: "Cá nhân", bieuTuong: "ca-nhan" },
   { href: "/gioi-thieu", ten: "Giới thiệu", bieuTuong: "thong-tin" },
