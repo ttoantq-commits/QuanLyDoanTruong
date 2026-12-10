@@ -25,6 +25,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/qldt_kiem_thu
+      KHOA_MA_HOA: khoa-chi-dung-cho-kiem-thu-ci-khong-phai-bi-mat
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
