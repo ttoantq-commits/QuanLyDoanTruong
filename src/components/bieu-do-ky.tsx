@@ -31,7 +31,7 @@ function Khung({ tieuDe, phu, children }: { tieuDe: string; phu?: string; childr
   );
 }
 
-/** 1. Điểm trung bình từng lớp (biểu đồ chấm, sắp xếp theo điểm) + đường điểm TB toàn trường. */
+/** 1. Tổng điểm từng lớp (biểu đồ chấm, sắp xếp theo điểm) + đường điểm TB toàn trường. */
 export function BieuDoDiemLop({ dong }: { dong: { tenLop: string; diem: string | null; hang: number | null }[] }) {
   const ds = dong.filter((d) => d.diem !== null).map((d) => ({ ...d, v: Number(d.diem) })).sort((a, b) => b.v - a.v);
   if (ds.length < 2) return null;
@@ -42,8 +42,8 @@ export function BieuDoDiemLop({ dong }: { dong: { tenLop: string; diem: string |
   const H = tren + ds.length * hang + 8;
   const x = (v: number) => trai + ((v - lo) / (hi - lo || 1)) * (W - trai - phai);
   return (
-    <Khung tieuDe="Biểu đồ 1. Điểm trung bình các lớp" phu={`Sắp xếp từ cao xuống thấp; đường đứt nét là điểm TB toàn trường (${so(tb)}).`}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Điểm trung bình các lớp" fontFamily="inherit">
+    <Khung tieuDe="Biểu đồ 1. Tổng điểm các lớp" phu={`Sắp xếp từ cao xuống thấp; đường đứt nét là tổng điểm bình quân một lớp (${so(tb)}).`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Tổng điểm các lớp" fontFamily="inherit">
         {m.map((t) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={tren - 4} y2={H - 8} stroke={LUOI} />

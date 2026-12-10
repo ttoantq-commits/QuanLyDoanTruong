@@ -1,5 +1,5 @@
 // Xếp hạng theo tuần, đợt thi đua, học kỳ, năm học.
-// Điểm của một khoảng = trung bình các tuần lớp có điểm (làm tròn 2 chữ số, nửa lên); xếp hạng dense rank (1, 2, 2, 3).
+// Điểm của một khoảng (đợt/HK/năm) = TỔNG điểm các tuần lớp có điểm; xếp hạng dense rank (1, 2, 2, 3).
 import type { PoolClient } from "pg";
 import { giaoDich } from "@/lib/db";
 import { LoiNghiepVu } from "@/lib/loi";
@@ -51,10 +51,11 @@ export async function xepHangTheo(p: PhienTruong, loai: LoaiXepHang, id?: string
          LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.huy_luc IS NULL AND d.tinh_trang = 'CO_DIEM' AND d.tuan_id = ANY($2::bigint[])
         WHERE l.nam_hoc_id = $1 AND l.dang_dung
         GROUP BY l.id ORDER BY l.khoi NULLS LAST, length(l.ten), l.ten`, [nh.id, tuanIds]);
-    const hang = xepHang(r.rows.map((x) => (x.tb === null ? null : Number(x.tb))));
+    // Quy định trường: xếp hạng kỳ theo TỔNG điểm các tuần có điểm (không dùng trung bình).
+    const hang = xepHang(r.rows.map((x) => (x.tong === null ? null : Number(x.tong))));
     return {
       tieuDe, soTuanTrongKhoang: tuanIds.length,
-      dong: r.rows.map((x, i) => ({ lopId: String(x.id), tenLop: x.ten, soTuan: x.so_tuan, tong: x.tong, diem: x.tb, hang: hang[i] })),
+      dong: r.rows.map((x, i) => ({ lopId: String(x.id), tenLop: x.ten, soTuan: x.so_tuan, tong: x.tong, diem: x.tong, hang: hang[i] })),
     };
   });
 }

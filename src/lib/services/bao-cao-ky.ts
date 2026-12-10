@@ -74,7 +74,7 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
     if (!xemHet && !daGui) return { ...rong, chuaGui: true };
 
     const lop = (await c.query(
-      `SELECT l.id, l.ten, count(d.id)::int AS so_tuan, round(avg(d.diem), 2)::text AS tb
+      `SELECT l.id, l.ten, count(d.id)::int AS so_tuan, sum(d.diem)::text AS tb
          FROM lop l
          LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.huy_luc IS NULL AND d.tinh_trang = 'CO_DIEM' AND d.tuan_id = ANY($2::bigint[])
         WHERE l.nam_hoc_id = $1 AND l.dang_dung
@@ -174,7 +174,7 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
     ws.addRow([]);
     ws.addRow(["III. BẢNG XẾP HẠNG THI ĐUA"]).font = { bold: true };
   }
-  ws.addRow(["Hạng", "Lớp", "Điểm TB", "Số tuần chấm", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém", "Điểm cộng", "Điểm trừ"]).font = { bold: true };
+  ws.addRow(["Hạng", "Lớp", "Tổng điểm", "Số tuần chấm", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém", "Điểm cộng", "Điểm trừ"]).font = { bold: true };
   for (const d of [...bc.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999))) {
     ws.addRow([d.hang ?? "", d.tenLop, d.diem === null ? "Chưa có điểm" : Number(d.diem), d.soTuan, d.viecTot, d.viPham, d.hocTapTot, d.hocTapKem, d.diemCong, d.diemTru]);
   }
@@ -199,7 +199,7 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
     th.addRow([]);
     for (const x of noiBatThuHang(bc.dong)) th.addRow([`${x.ten} nhiều nhất: ${x.soTuan ? `${x.lop.join(", ")} (${String(x.soTuan).padStart(2, "0")} tuần)` : "không có"}`]);
     th.addRow([]);
-    th.addRow(["Hạng kỳ", "Lớp", "Điểm TB", "Số tuần chấm", "Số tuần thứ 1", "Số tuần top 3", "Số tuần xếp cuối", "Số tuần 3 vị trí cuối", "Hạng tuần cao nhất", "Hạng tuần thấp nhất"])
+    th.addRow(["Hạng kỳ", "Lớp", "Tổng điểm", "Số tuần chấm", "Số tuần thứ 1", "Số tuần top 3", "Số tuần xếp cuối", "Số tuần 3 vị trí cuối", "Hạng tuần cao nhất", "Hạng tuần thấp nhất"])
       .eachCell((o) => { o.font = { bold: true }; o.alignment = { wrapText: true, vertical: "middle", horizontal: "center" }; });
     for (const d of [...bc.dong].filter((d) => d.thuHang.hangCao !== null).sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999))) {
       th.addRow([d.hang ?? "", d.tenLop, d.diem === null ? "" : Number(d.diem), d.soTuan, d.thuHang.hang1, d.thuHang.top3, d.thuHang.cuoi, d.thuHang.cuoi3, d.thuHang.hangCao, d.thuHang.hangThap]);

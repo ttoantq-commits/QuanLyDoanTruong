@@ -311,7 +311,7 @@ describe("Kế hoạch tuần, xếp hạng đợt/kỳ/năm", () => {
     await bc.luuNhanXetChung(ptA, tuanA, { noiDung: "Chung", uuDiem: "Tốt", hanChe: "Muộn" });
     expect((await bc.baoCaoTuan(ptA, tuanA))).toMatchObject({ uuDiem: "Tốt", hanChe: "Muộn" });
   });
-  it("xếp hạng năm = trung bình các tuần có điểm, dense rank", async () => {
+  it("xếp hạng năm = tổng điểm các tuần có điểm, dense rank", async () => {
     const xh = await import("@/lib/services/xep-hang");
     const a = await admin();
     const t = (await nh.danhSachTuan(ptA))[1].id;
@@ -323,7 +323,7 @@ describe("Kế hoạch tuần, xếp hạng đợt/kỳ/năm", () => {
     const nam = await xh.xepHangTheo(ptA, "NAM");
     const l2 = nam.dong.find((d) => d.lopId === lopA[2].id)!;
     expect(l2.soTuan).toBe(2);
-    expect(l2.diem).toBe("9.00");
+    expect(Number(l2.diem)).toBe(18);
     const hk2 = await xh.xepHangTheo(ptA, "HK2");
     expect(hk2.dong.every((d) => d.hang === null)).toBe(true);
   });
@@ -567,12 +567,12 @@ describe("An toàn và toàn vẹn dữ liệu (rà soát 2026-12)", () => {
     expect(con).toBe(0);
   });
 
-  it("xếp hạng kỳ khớp dữ liệu chi tiết (trung bình các tuần có điểm, làm tròn 2 chữ số)", async () => {
+  it("xếp hạng kỳ khớp dữ liệu chi tiết (tổng điểm các tuần có điểm)", async () => {
     const { xepHangTheo } = await import("@/lib/services/xep-hang");
     const kq = await xepHangTheo(dtB, "NAM");
     const { giaoDich } = await import("@/lib/db");
     const tb = await giaoDich({ cheDo: "TRUONG", truongId: B.phien.truong.id, nguoiDungId: dtB.nguoiDung.id }, async (c) =>
-      (await c.query(`SELECT lop_id, round(avg(diem), 2)::text AS tb FROM diem_tuan WHERE huy_luc IS NULL AND tinh_trang = 'CO_DIEM' GROUP BY lop_id`)).rows);
+      (await c.query(`SELECT lop_id, sum(diem)::text AS tb FROM diem_tuan WHERE huy_luc IS NULL AND tinh_trang = 'CO_DIEM' GROUP BY lop_id`)).rows);
     for (const d of kq.dong.filter((x) => x.diem !== null)) {
       expect(Number(d.diem)).toBe(Number(tb.find((r) => String(r.lop_id) === d.lopId)!.tb));
     }

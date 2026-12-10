@@ -205,7 +205,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             <div className="overflow-x-auto">
               <table className="bang-in">
                 <thead>
-                  <tr><th rowSpan={2}>Hạng</th><th rowSpan={2}>Lớp</th><th rowSpan={2}>Điểm TB</th><th colSpan={2}>Nền nếp</th><th colSpan={2}>Học tập</th><th rowSpan={2}>Điểm cộng / trừ</th></tr>
+                  <tr><th rowSpan={2}>Hạng</th><th rowSpan={2}>Lớp</th><th rowSpan={2}>{loai === "TUAN" ? "Điểm" : "Tổng điểm"}</th><th colSpan={2}>Nền nếp</th><th colSpan={2}>Học tập</th><th rowSpan={2}>Điểm cộng / trừ</th></tr>
                   <tr><th>Việc tốt</th><th>Vi phạm</th><th>Tốt</th><th>Kém</th></tr>
                 </thead>
                 <tbody>
@@ -221,7 +221,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
                 </tbody>
               </table>
               <TopCuoi dong={bc.dong} className="mt-1" />
-              {loai !== "TUAN" && <p className="mt-1 text-[13pt] italic">Điểm TB = trung bình các tuần lớp có điểm, làm tròn 2 chữ số; bằng điểm thì cùng hạng.</p>}
+              {loai !== "TUAN" && <p className="mt-1 text-[13pt] italic">Tổng điểm = cộng điểm các tuần lớp có điểm; bằng điểm thì cùng hạng.</p>}
             </div>
           )}
           {xem === "tong-hop" && loai !== "TUAN" && (

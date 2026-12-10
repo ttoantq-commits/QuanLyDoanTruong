@@ -184,7 +184,7 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
     .map((x) => `${hai(x.n)} ${thuong(x.nd)} (nhiều nhất: ${x.lop.slice(0, 3).map((l) => `${l.lop} – ${hai(l.n)}`).join(", ")})`).join("; ")
     + (ds.length > toiDa ? "; …" : "");
 
-  const nx = [`Trong ${bc.tieuDe.toLowerCase()} (${bc.soTuan} tuần), toàn trường có ${coDiem.length}/${bc.dong.length} lớp được chấm điểm thi đua${tb !== null ? `; điểm trung bình toàn trường đạt ${diemVN(tb)} điểm` : ""}.`];
+  const nx = [`Trong ${bc.tieuDe.toLowerCase()} (${bc.soTuan} tuần), toàn trường có ${coDiem.length}/${bc.dong.length} lớp được chấm điểm thi đua${tb !== null ? `; tổng điểm bình quân mỗi lớp đạt ${diemVN(Math.round(tb * 100) / 100)} điểm` : ""}.`];
   const tt = [tot ? `${hai(tot)} lượt việc tốt, thành tích học tập` : "", xau ? `${hai(xau)} lượt vi phạm nền nếp, học tập` : ""].filter(Boolean);
   if (tt.length) nx.push(`Các chi đoàn có ${tt.join(" và ")}.`);
   const tcKy = topVaCuoi(bc.dong);

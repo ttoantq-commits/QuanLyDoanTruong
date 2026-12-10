@@ -41,11 +41,11 @@ export default async function TrangXepHang({ searchParams }: { searchParams: Pro
         <section className="the p-0">
           <div className="px-4 pt-3 font-bold">{kq.tieuDe}</div>
           <p className="px-4 text-xs text-slate-500">
-            {loai === "TUAN" ? "Điểm tuần của lớp." : `Điểm = trung bình các tuần lớp có điểm (${kq.soTuanTrongKhoang} tuần trong khoảng), làm tròn 2 chữ số.`} Bằng điểm thì cùng hạng.
+            {loai === "TUAN" ? "Điểm tuần của lớp." : `Điểm = tổng điểm các tuần lớp có điểm (${kq.soTuanTrongKhoang} tuần trong khoảng).`} Bằng điểm thì cùng hạng.
           </p>
           <div className="overflow-x-auto">
             <table className="bang">
-              <thead><tr><th>Hạng</th><th>Lớp</th><th className="text-right">Điểm</th>{loai !== "TUAN" && <th className="text-right">Số tuần chấm</th>}</tr></thead>
+              <thead><tr><th>Hạng</th><th>Lớp</th><th className="text-right">{loai === "TUAN" ? "Điểm" : "Tổng điểm"}</th>{loai !== "TUAN" && <th className="text-right">Số tuần chấm</th>}</tr></thead>
               <tbody>
                 {ds.map((d) => (
                   <tr key={d.lopId} className={d.hang === null ? "text-slate-400" : ""}>
