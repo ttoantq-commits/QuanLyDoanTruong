@@ -1,3 +1,4 @@
+import { GiuGiua } from "@/components/giu-giua";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { DangKySW } from "@/components/dang-ky-sw";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full">
         {children}
         <DangKySW />
+        <GiuGiua />
       </body>
     </html>
   );

@@ -11,7 +11,7 @@ const TINH_NANG: [string, string][] = [
   ["Báo cáo", "Báo cáo tuần, đợt, học kỳ, năm học tự điền nhận xét từ số liệu; in và xuất Excel đúng thể thức."],
   ["Xếp hạng", "Xếp hạng tuần, đợt, học kỳ, năm theo tổng điểm; phân tích thứ hạng và biểu đồ."],
   ["Phối hợp", "GVCN, Ban Giám hiệu xem báo cáo và góp ý; tin nhắn giữa Đoàn trường và cờ đỏ; giao nhiệm vụ."],
-  ["An toàn dữ liệu", "Mỗi trường một vùng dữ liệu riêng; mọi thay đổi điểm đều ghi nhật ký."],
+  ["Bảo mật và toàn vẹn dữ liệu", "Dữ liệu từng trường được phân tách độc lập; phân quyền theo vai trò; mọi thao tác chỉnh sửa điểm đều được lưu vết, truy xuất được người thực hiện và thời điểm."],
 ];
 
 // Trang công khai: mở được cả khi chưa đăng nhập.
