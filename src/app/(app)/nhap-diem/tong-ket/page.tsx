@@ -6,10 +6,11 @@ import { bangTongKet } from "@/lib/services/diem-tong-ket";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
+import { ChonCheDoNhap } from "@/components/chon-che-do-nhap";
 import { hdLuuTongKet, hdNhapExcelTongKet } from "@/app/actions/cham-diem";
 import { diemVN } from "@/lib/dinh-dang";
 
-export const metadata: Metadata = { title: "Nhập điểm tổng kết" };
+export const metadata: Metadata = { title: "Nhập điểm tuần" };
 
 export default async function TrangTongKet({ searchParams }: { searchParams: Promise<{ tuan?: string }> }) {
   const p = await batBuocDangNhap();
@@ -24,7 +25,11 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-4">
       <section className="the space-y-2">
-        <h1 className="text-lg font-bold">Nhập điểm tổng kết</h1>
+        <h1 className="text-lg font-bold">Nhập điểm tuần</h1>
+        <div className="flex flex-wrap gap-3">
+          <ChonCheDoNhap cheDo="TONG_KET" tuanId={chon.id} />
+          <div className="min-w-0 flex-1"><span className="nhan">Tuần</span><ChonTuan ds={ds} chon={chon.id} /></div>
+        </div>
         <p className="text-sm text-slate-600">
           Dùng cho các tuần đã tổng kết trên giấy: nhập thẳng điểm tuần của từng lớp, cờ đỏ không phải ghi nhận lại.
           Điểm nhập ở đây được đánh dấu <b>nhập trực tiếp</b>, thay cho điểm tính từ ghi nhận, và dùng cho xếp hạng, báo cáo như điểm bình thường.
@@ -32,8 +37,7 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
       </section>
 
       <section className="the space-y-3">
-        <h2 className="font-bold">Nhập theo tuần</h2>
-        <ChonTuan ds={ds} chon={chon.id} />
+        <h2 className="font-bold">Điểm tổng kết {b.tuan.ten}</h2>
         <p className="text-sm text-slate-600">
           Đã có điểm {coDiem}/{b.dong.length} lớp. Ô để trống: giữ nguyên điểm đang có.
           {b.tuan.daChot && <span className="huy-hieu ml-2 bg-slate-800 text-white">Đã chốt</span>}

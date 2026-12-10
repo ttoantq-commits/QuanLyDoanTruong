@@ -8,6 +8,7 @@ import { FormGhiNhan } from "@/components/form-ghi-nhan";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
+import { ChonCheDoNhap } from "@/components/chon-che-do-nhap";
 import { hdHuyGhiNhan, hdXoaDiem } from "@/app/actions/cham-diem";
 import { diemVN, gioVN, homNayVN, ngayThuVN } from "@/lib/dinh-dang";
 
@@ -29,10 +30,10 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
     <div className="space-y-3">
       <div className="the space-y-3">
         <h1 className="text-lg font-bold">Nhập điểm tuần</h1>
-        <ChonTuan ds={ds} chon={chon.id} />
-        {coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") && (
-          <p className="text-sm">Tuần đã tổng kết trên giấy? <Link className="font-semibold text-doan" href={`/nhap-diem/tong-ket?tuan=${chon.id}`}>Nhập điểm tổng kết trực tiếp →</Link></p>
-        )}
+        <div className="flex flex-wrap gap-3">
+          {coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") && <ChonCheDoNhap cheDo="THUONG" tuanId={chon.id} />}
+          <div className="min-w-0 flex-1"><span className="nhan">Tuần</span><ChonTuan ds={ds} chon={chon.id} /></div>
+        </div>
         <p className="text-sm text-slate-600">
           Đã nhập {daNhap}/{b.dong.length} lớp · {b.cheDoCham === "THEO_TIEU_CHI" ? "chấm theo tiêu chí" : "nhập tổng điểm"}
           {(b.nguong.toiThieu || b.nguong.toiDa) && <> · ngưỡng {b.nguong.toiThieu ? diemVN(b.nguong.toiThieu) : "…"}–{b.nguong.toiDa ? diemVN(b.nguong.toiDa) : "…"}</>}
