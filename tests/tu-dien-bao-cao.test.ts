@@ -24,13 +24,14 @@ describe("Tự điền báo cáo tuần", () => {
   it("đếm điểm 10 kèm chú thích họ tên – lớp, nêu lớp dẫn đầu, vi phạm, lớp chưa chấm", () => {
     const k = tuDienBaoCao(bc());
     expect(k.nhanXetChung).toMatch(/2\/3 lớp/);
-    expect(k.nhanXetChung).toMatch(/Ba tập thể dẫn đầu: 10A1 \(hạng 1, 98,5 điểm\), 10A2 \(hạng 2, 90 điểm\)\./);
-    expect(k.nhanXetChung).toMatch(/Nổi bật: 03 điểm 10¹\./);
-    expect(k.nhanXetChung).toMatch(/Vi phạm chủ yếu: 01 đi học muộn²\./);
+    expect(k.nhanXetChung).toMatch(/Lớp xếp thứ nhất: 10A1 \(98,5 điểm\); xếp thứ nhì: 10A2 \(90 điểm\)\./);
+    expect(k.nhanXetChung).not.toMatch(/Nổi bật|Vi phạm chủ yếu|dẫn đầu|xếp cuối|Chưa có điểm/);
+    expect(k.uuDiem).not.toMatch(/dẫn đầu|top 3/);
+    expect(k.hanChe).not.toMatch(/xếp cuối/);
     expect(k.uuDiem).toMatch(/- Lớp 10A1 \(98,5 điểm, hạng 1\):\n  \+ Học tập: 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
     expect(k.hanChe).toMatch(/- Lớp 10A2 \(90 điểm, hạng 2\):\n  \+ Nền nếp: 01 đi học muộn \(Trần Cường\)\./);
     expect(k.uuDiem).not.toMatch(/Lớp sạch đẹp/);
-    expect(k.chuThich).toBe("¹ Điểm 10: Nguyễn Văn An – 10A1 (02 lần); Lê Thị Bình – 10A1.\n² Đi học muộn: Trần Cường – 10A2.");
+    expect(k.chuThich).toBe("");
     expect(k.hanChe).toMatch(/chưa có điểm: 11A1/);
   });
   it("tuần chưa có điểm, ghi nhận: báo rõ, không liệt kê từng lớp", () => {
@@ -51,7 +52,7 @@ describe("Tự điền báo cáo tuần", () => {
     const sua = bc({ uuDiem: `${lan1.uuDiem}\n- Đoàn trường tổ chức tốt buổi chào cờ.`, nhanXetChung: lan1.nhanXetChung, hanChe: lan1.hanChe });
     const lan2 = tuDienBaoCao(sua, lan1);
     expect(lan2.uuDiem.split("\n").at(-1)).toBe("- Đoàn trường tổ chức tốt buổi chào cờ.");
-    expect(lan2.uuDiem.match(/Ba tập thể dẫn đầu/g)).toHaveLength(1);
+    expect(lan2.uuDiem.match(/- Lớp 10A1/g)).toHaveLength(1);
     expect(lan2.nhanXetChung).toBe(lan1.nhanXetChung);
   });
 });
@@ -83,7 +84,7 @@ describe("Tự điền báo cáo tổng hợp kỳ", () => {
       hsNoiBat: [{ hoTen: "Nguyễn Văn An", lopId: "10A1", tenLop: "10A1", soLan: 3, tongDiem: 6, chiTiet: "Điểm 10 ×3" }],
       nhanXet: { noiDung: "", uuDiem: "", hanChe: "", chuThich: "" }, dienBien: [],
     });
-    expect(k.nhanXetChung).toMatch(/xếp thứ 1 nhiều nhất là lớp 10A1 \(06 tuần\)/);
+    expect(k.nhanXetChung).toMatch(/Lớp xếp thứ nhất: 10A1 \(95 điểm\); xếp thứ nhì: 10A2 \(90 điểm\)\.$/);
     expect(k.hanChe).toMatch(/xếp cuối nhiều nhất: 10A2 \(05 tuần\)/);
     expect(k.uuDiem).toMatch(/05 điểm 10 \(nhiều nhất: 10A1 – 05\)/);
     expect(k.hanChe).toMatch(/04 đi học muộn \(nhiều nhất: 10A2 – 04\)/);

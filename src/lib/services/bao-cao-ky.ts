@@ -179,8 +179,8 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
     ws.addRow([d.hang ?? "", d.tenLop, d.diem === null ? "Chưa có điểm" : Number(d.diem), d.soTuan, d.viecTot, d.viPham, d.hocTapTot, d.hocTapKem, d.diemCong, d.diemTru]);
   }
   const tc = topVaCuoi(bc.dong);
-  if (tc.top.length) ws.addRow([`Ba tập thể dẫn đầu (top 3): ${moTaLop(tc.top)}.`]);
-  if (tc.cuoi.length) ws.addRow([`Ba tập thể xếp cuối: ${moTaLop(tc.cuoi)}.`]);
+  if (tc.top.length) ws.addRow([`Ba lớp xếp đầu: ${moTaLop(tc.top)}.`]);
+  if (tc.cuoi.length) ws.addRow([`Ba lớp xếp cuối: ${moTaLop(tc.cuoi)}.`]);
   ws.columns = [7, 10, 10, 12, 10, 10, 12, 12, 11, 11].map((w) => ({ width: w }));
   if (loai !== "TUAN") {
     const w = wb.addWorksheet("Theo chi đoàn");

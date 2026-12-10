@@ -273,8 +273,8 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
     r.alignment = { wrapText: true, vertical: "top" };
   }
   const tc = topVaCuoi(bc.dong);
-  if (tc.top.length) ws.addRow([`Ba tập thể dẫn đầu (top 3): ${moTaLop(tc.top)}.`]);
-  if (tc.cuoi.length) ws.addRow([`Ba tập thể xếp cuối: ${moTaLop(tc.cuoi)}.`]);
+  if (tc.top.length) ws.addRow([`Ba lớp xếp đầu: ${moTaLop(tc.top)}.`]);
+  if (tc.cuoi.length) ws.addRow([`Ba lớp xếp cuối: ${moTaLop(tc.cuoi)}.`]);
   ws.addRow([]);
   ws.addRow([`IV. KẾ HOẠCH TUẦN${bc.keHoach ? ` (${bc.keHoach.tenTuan}: ${ngayVN(bc.keHoach.tuNgay)} – ${ngayVN(bc.keHoach.denNgay)})` : ""}`]).font = { bold: true };
   for (const d of (bc.keHoach?.noiDung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
