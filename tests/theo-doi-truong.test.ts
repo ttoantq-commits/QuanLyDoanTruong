@@ -38,7 +38,17 @@ describe("Quản trị hệ thống đăng nhập bằng email", () => {
     const r = await dangNhapQtht({ tenDangNhap: email, matKhau });
     expect((await docPhien(r.token))?.loai).toBe("HE_THONG");
     expect(await dangNhapQthtGoogle({ email, emailDaXacMinh: false })).toBeNull();
-    expect((await dangNhapQthtGoogle({ email, emailDaXacMinh: true }))?.token).toBeTruthy();
+    // Mật khẩu mặc định (phải đổi): đăng nhập Google không bị bắt đổi, đăng nhập lại nhiều lần vẫn được
+    const db2 = await admin();
+    await db2.query(`UPDATE qldt.quan_tri_he_thong SET phai_doi_mk = true WHERE lower(email) = $1`, [email]);
+    await db2.end();
+    for (let i = 0; i < 2; i++) {
+      const g = await dangNhapQthtGoogle({ email, emailDaXacMinh: true });
+      expect(g?.phaiDoiMk).toBe(false);
+      const pg = await docPhien(g!.token);
+      expect(pg?.loai === "HE_THONG" && pg.qtht.phaiDoiMk).toBe(false);
+    }
+    expect((await dangNhapQtht({ tenDangNhap: email, matKhau })).phaiDoiMk).toBe(true);
 
     await yeuCauDatLaiMatKhau({ tenHoacEmail: email, goc: "http://x" });
     expect(hop.at(-1)?.den).toBe(email);

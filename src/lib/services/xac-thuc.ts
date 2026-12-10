@@ -116,9 +116,9 @@ export async function taoPhienTruong(
   const token = taoToken();
   await giaoDich({ cheDo: "TRUONG", truongId, nguoiDungId: String(nd.id) }, async (c) => {
     await c.query(
-      `INSERT INTO phien_dang_nhap (ma_bam_token, truong_id, nguoi_dung_id, phien_ban_tk, het_han_luc, ip, thiet_bi)
-       VALUES ($1,$2,$3,$4, now() + make_interval(days => $5), $6, $7)`,
-      [bamToken(token), truongId, nd.id, nd.phien_ban, CAU_HINH.phien.toiDaNgay, may.ip || null, may.thietBi?.slice(0, 300) ?? null],
+      `INSERT INTO phien_dang_nhap (ma_bam_token, truong_id, nguoi_dung_id, phien_ban_tk, het_han_luc, ip, thiet_bi, qua_google)
+       VALUES ($1,$2,$3,$4, now() + make_interval(days => $5), $6, $7, $8)`,
+      [bamToken(token), truongId, nd.id, nd.phien_ban, CAU_HINH.phien.toiDaNgay, may.ip || null, may.thietBi?.slice(0, 300) ?? null, may.lyDo === "Google"],
     );
     await ghiLichSu(c, { truongId, nguoiDungId: String(nd.id), hoTen: nd.ho_ten, ip: may.ip },
       { bang: "nguoi_dung", banGhiId: nd.id, hanhDong: "DANG_NHAP", lyDo: may.lyDo ?? null });
@@ -155,9 +155,9 @@ async function taoPhienQtht(q: { id: string; phien_ban: number }, may: ThongTinM
   const token = taoToken();
   await giaoDich({ cheDo: "HE_THONG", qthtId: String(q.id) }, async (c) => {
     await c.query(
-      `INSERT INTO phien_dang_nhap (ma_bam_token, qtht_id, phien_ban_tk, het_han_luc, ip, thiet_bi)
-       VALUES ($1,$2,$3, now() + make_interval(days => $4), $5, $6)`,
-      [bamToken(token), q.id, q.phien_ban, CAU_HINH.phienQtht.toiDaNgay, may.ip || null, may.thietBi?.slice(0, 300) ?? null],
+      `INSERT INTO phien_dang_nhap (ma_bam_token, qtht_id, phien_ban_tk, het_han_luc, ip, thiet_bi, qua_google)
+       VALUES ($1,$2,$3, now() + make_interval(days => $4), $5, $6, $7)`,
+      [bamToken(token), q.id, q.phien_ban, CAU_HINH.phienQtht.toiDaNgay, may.ip || null, may.thietBi?.slice(0, 300) ?? null, may.lyDo === "Google"],
     );
     await ghiNhatKyHeThong(c, { qthtId: String(q.id), hanhDong: "DANG_NHAP", chiTiet: may.lyDo ? { cach: may.lyDo } : undefined, ip: may.ip });
   });
@@ -178,7 +178,8 @@ export async function dangNhapQthtGoogle(g: { email: string; emailDaXacMinh: boo
   const q = await giaoDich({ cheDo: "KHONG" }, async (c) =>
     (await c.query(`SELECT id, phien_ban, phai_doi_mk FROM quan_tri_he_thong WHERE lower(email) = lower($1) AND kich_hoat`, [g.email.trim()])).rows[0]);
   if (!q) return null;
-  return { token: await taoPhienQtht(q, { ...may, lyDo: "Google" }), phaiDoiMk: q.phai_doi_mk as boolean };
+  // Đã xác thực bằng Google: không bắt đổi mật khẩu
+  return { token: await taoPhienQtht(q, { ...may, lyDo: "Google" }), phaiDoiMk: false };
 }
 
 /** Đọc phiên từ mã phiên trong cookie. Trả null nếu phiên không còn hợp lệ (hết hạn, thu hồi, trường/tài khoản bị khóa). */
@@ -194,11 +195,11 @@ export async function docPhien(token: string | undefined | null): Promise<PhienT
                         CASE WHEN p2.qtht_id IS NULL THEN $2::int ELSE $3::int END)
                   AND (p2.qtht_id IS NOT NULL OR t.trang_thai = 'HOAT_DONG')) x
         WHERE p.id = x.id
-       RETURNING p.id, p.truong_id, p.nguoi_dung_id, p.qtht_id, p.phien_ban_tk`,
+       RETURNING p.id, p.truong_id, p.nguoi_dung_id, p.qtht_id, p.phien_ban_tk, p.qua_google`,
       [bamToken(token), CAU_HINH.phien.khongHoatDongGio, CAU_HINH.phienQtht.khongHoatDongGio],
     );
     return r.rows[0] as
-      | { id: string; truong_id: string | null; nguoi_dung_id: string | null; qtht_id: string | null; phien_ban_tk: number }
+      | { id: string; truong_id: string | null; nguoi_dung_id: string | null; qtht_id: string | null; phien_ban_tk: number; qua_google: boolean }
       | undefined;
   });
   if (!p) return null;
@@ -214,7 +215,7 @@ export async function docPhien(token: string | undefined | null): Promise<PhienT
       return {
         loai: "HE_THONG" as const,
         phienId: String(p.id),
-        qtht: { id: String(q.id), tenDangNhap: q.ten_dang_nhap, hoTen: q.ho_ten, phaiDoiMk: q.phai_doi_mk },
+        qtht: { id: String(q.id), tenDangNhap: q.ten_dang_nhap, hoTen: q.ho_ten, phaiDoiMk: q.phai_doi_mk && !p.qua_google },
       };
     });
   }
@@ -239,7 +240,7 @@ export async function docPhien(token: string | undefined | null): Promise<PhienT
       loai: "TRUONG" as const,
       phienId: String(p.id),
       truong: { id: String(n.truong_id), ma: n.ma, ten: n.ten_truong, laGiaLap: n.la_gia_lap },
-      nguoiDung: { id: String(n.id), tenDangNhap: n.ten_dang_nhap, hoTen: n.ho_ten, phaiDoiMk: n.phai_doi_mk },
+      nguoiDung: { id: String(n.id), tenDangNhap: n.ten_dang_nhap, hoTen: n.ho_ten, phaiDoiMk: n.phai_doi_mk && !p.qua_google },
       vaiTro: vt.rows.map((x) => ({ vaiTro: x.vai_tro, lopId: x.lop_id ? String(x.lop_id) : null, tenLop: x.ten_lop })),
       namHoc: nh.rows[0] ? { id: String(nh.rows[0].id), ten: nh.rows[0].ten, cheDoCham: nh.rows[0].che_do_cham } : null,
     };

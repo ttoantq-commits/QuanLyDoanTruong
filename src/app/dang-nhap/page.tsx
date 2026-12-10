@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { layPhienTruong } from "@/lib/auth/phien-hien-tai";
+import { layPhienQtht, layPhienTruong } from "@/lib/auth/phien-hien-tai";
 import { googleBat } from "@/lib/auth/google";
 import { FormDangNhap } from "./form";
 import { Hoac, NutGoogle, TheDangNhap } from "./the";
@@ -9,6 +9,7 @@ import { Hoac, NutGoogle, TheDangNhap } from "./the";
 export const metadata: Metadata = { title: "Đăng nhập" };
 
 export default async function TrangDangNhap({ searchParams }: { searchParams: Promise<{ loi?: string; "da-dat-lai"?: string }> }) {
+  if (await layPhienQtht()) redirect("/he-thong");
   if (await layPhienTruong()) redirect("/tong-quan");
   const sp = await searchParams;
   const loi = sp.loi;
