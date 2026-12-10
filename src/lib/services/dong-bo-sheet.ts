@@ -48,12 +48,19 @@ export async function khaiBaoEmail(p: PhienTruong, emailNhap: string, ip?: strin
   return giaoDich(nguCanh(p), async (c) => {
     const khac = (await c.query(`SELECT 1 FROM tai_khoan_chu WHERE lower(email) = $1 AND NOT (truong_id = $2 AND nguoi_dung_id = $3)`,
       [email, p.truong.id, p.nguoiDung.id])).rowCount;
-    const khac2 = (await c.query(`SELECT 1 FROM xac_minh_email WHERE email = $1 AND nguoi_dung_id <> $2`, [email, p.nguoiDung.id])).rowCount;
-    if (khac || khac2) throw new LoiNghiepVu("Email này đang gắn với tài khoản khác.");
+    if (khac) throw new LoiNghiepVu("Email này đang gắn với tài khoản khác.");
     const cu = (await c.query(`SELECT email, xac_minh_luc FROM xac_minh_email WHERE nguoi_dung_id = $1`, [p.nguoiDung.id])).rows[0];
     if (cu?.email === email) return email;
-    if (cu) await c.query(`UPDATE xac_minh_email SET email = $2, google_sub = NULL, khai_bao_luc = now(), xac_minh_luc = NULL WHERE nguoi_dung_id = $1`, [p.nguoiDung.id, email]);
-    else await c.query(`INSERT INTO xac_minh_email (truong_id, nguoi_dung_id, email) VALUES ($1,$2,$3)`, [p.truong.id, p.nguoiDung.id, email]);
+    // Chỉ mục duy nhất trên email (mọi trường) chặn một email Google gắn với hai tài khoản, kể cả khác trường.
+    await c.query("SAVEPOINT email_g");
+    try {
+      if (cu) await c.query(`UPDATE xac_minh_email SET email = $2, google_sub = NULL, khai_bao_luc = now(), xac_minh_luc = NULL WHERE nguoi_dung_id = $1`, [p.nguoiDung.id, email]);
+      else await c.query(`INSERT INTO xac_minh_email (truong_id, nguoi_dung_id, email) VALUES ($1,$2,$3)`, [p.truong.id, p.nguoiDung.id, email]);
+    } catch (e) {
+      if ((e as { code?: string }).code !== "23505") throw e;
+      await c.query("ROLLBACK TO SAVEPOINT email_g");
+      throw new LoiNghiepVu("Email này đang gắn với tài khoản khác.");
+    }
     await ghiLichSu(c, nguoiThucHien(p, p.vaiTro[0]?.vaiTro ?? "", ip), { bang: "xac_minh_email", banGhiId: p.nguoiDung.id, hanhDong: cu ? "SUA" : "THEM", cu: cu ? { email: cu.email } : undefined, moi: { email } });
     return email;
   });
@@ -175,8 +182,9 @@ async function chuyenFileCu(p: PhienTruong, cu: { id: string; email: string; tok
     try {
       const at = await layAccessToken(cu.token);
       const files = await giaoDich(nguCanh(p), async (c) => (await c.query(`SELECT spreadsheet_id FROM google_sheet WHERE ket_noi_id = $1`, [cu.id])).rows);
-      for (const f of files) await gs.chiaSe(at, f.spreadsheet_id, emailMoi);
-      ghi.push(`Đã chia sẻ ${files.length} file cũ cho ${emailMoi}.`);
+      let so = 0;
+      for (const f of files) { try { await gs.chiaSe(at, f.spreadsheet_id, emailMoi); so++; } catch { /* file đã bị xóa trên Drive: bỏ qua */ } }
+      ghi.push(`Đã chia sẻ ${so}/${files.length} file cũ cho ${emailMoi}.`);
       if (fileMoiOk) { await thuHoiToken(cu.token); ghi.push("Đã thu hồi quyền của email cũ."); }
     } catch (e) {
       ghi.push(`Không chia sẻ được file cũ (${e instanceof Error ? e.message : "lỗi"}); token cũ có thể đã hết hạn.`);
