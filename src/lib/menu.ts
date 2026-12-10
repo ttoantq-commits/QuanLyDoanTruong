@@ -1,6 +1,6 @@
 import type { VaiTro } from "@/lib/vai-tro";
 
-export type BieuTuong = "nha" | "but" | "xoay" | "nguoi" | "truong" | "banh-rang" | "so" | "ca-nhan" | "lich" | "lop" | "hoc-sinh" | "co" | "barem" | "giao-vien" | "doan" | "bao-cao" | "chat" | "cup" | "ke-hoach" | "xuat";
+export type BieuTuong = "nha" | "but" | "xoay" | "nguoi" | "truong" | "banh-rang" | "so" | "ca-nhan" | "lich" | "lop" | "hoc-sinh" | "co" | "barem" | "giao-vien" | "doan" | "bao-cao" | "chat" | "cup" | "ke-hoach" | "xuat" | "thong-tin";
 export type MucMenu = { href: string; ten: string; tenNgan?: string; bieuTuong: BieuTuong; vaiTro?: VaiTro[]; noiBat?: VaiTro[] | "tat-ca"; nhom?: string; anVoi?: VaiTro[] /* ẩn nếu người dùng có một trong các vai trò này (đã có mục tương đương) */ };
 
 // Menu theo vai trò. Ẩn mục chỉ để dễ dùng; quyền thật được kiểm tra ở máy chủ cho từng thao tác.
@@ -28,6 +28,7 @@ export const MENU: MucMenu[] = [
   { href: "/quan-tri/tai-khoan", ten: "Tài khoản", bieuTuong: "nguoi", vaiTro: ["QUAN_TRI_TRUONG"], nhom: "Quản trị" },
   { href: "/nhat-ky", ten: "Nhật ký", bieuTuong: "so", vaiTro: ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG"], nhom: "Quản trị" },
   { href: "/tai-khoan-cua-toi", ten: "Cá nhân", bieuTuong: "ca-nhan" },
+  { href: "/gioi-thieu", ten: "Giới thiệu", bieuTuong: "thong-tin" },
 ];
 
 /** Mục đang mở: mục có đường dẫn dài nhất khớp với trang hiện tại. */

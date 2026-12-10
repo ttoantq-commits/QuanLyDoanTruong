@@ -26,6 +26,7 @@ export default async function TrangDangNhap({ searchParams }: { searchParams: Pr
         <FormDangNhap />
       </div>
       <Link href="/quen-mat-khau" className="mt-4 text-center text-sm text-doan">Quên mật khẩu?</Link>
+      <Link href="/gioi-thieu" className="mt-6 text-center text-xs text-slate-500">Giới thiệu phần mềm · Team Cối xay – THPT Minh Quang</Link>
     </main>
   );
 }
