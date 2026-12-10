@@ -56,6 +56,12 @@ export const hdLuuDiemGoc = async (_: KetQua, f: FormData) =>
     await cd.luuDiemGoc(p, s(f, "diemGoc"), ip);
     return "Đã lưu điểm gốc.";
   });
+export const hdLuuCoDoGapDoi = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const bat = s(f, "bat") === "1";
+    await cd.luuCoDoGapDoi(p, bat, ip);
+    return bat ? "Đã BẬT: cờ đỏ vi phạm bị trừ điểm gấp đôi." : "Đã TẮT: cờ đỏ vi phạm bị trừ như học sinh bình thường.";
+  });
 export const hdGhiNhan = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     const hs = f.getAll("hocSinhId").map(String).filter(Boolean);

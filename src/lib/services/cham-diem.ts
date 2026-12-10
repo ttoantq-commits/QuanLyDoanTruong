@@ -475,7 +475,7 @@ async function dongBoDiemLop(c: PoolClient, p: PhienTruong, namHocId: string, tu
   return t.diem;
 }
 
-export type GhiNhan = { id: string; lopId: string; hocSinhId: string | null; tenHocSinh: string | null; tieuChiId: string; tenTieuChi: string; diem: string; ngay: string; ghiChu: string | null; nguoiGhi: string };
+export type GhiNhan = { id: string; lopId: string; hocSinhId: string | null; tenHocSinh: string | null; tieuChiId: string; tenTieuChi: string; diem: string; ngay: string; ghiChu: string | null; nguoiGhi: string; gapDoi: boolean };
 
 export async function ghiNhan(
   p: PhienTruong,
@@ -495,19 +495,24 @@ export async function ghiNhan(
     const tuan = await layTuan(c, nh.id, v.tuanId);
     if (tuan.trangThai === "DA_CHOT") throw new LoiNghiepVu("Tuần đã chốt, không ghi nhận được.");
     const vt = await vaiTroNhap(c, p, nh.id, v.tuanId, v.lopId);
-    const nhr = (await c.query(`SELECT che_do_cham FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
+    const nhr = (await c.query(`SELECT che_do_cham, co_do_tru_gap_doi FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
     if (nhr.che_do_cham !== "THEO_TIEU_CHI") throw new LoiNghiepVu("Năm học đang “nhập tổng điểm”. Phụ trách thi đua đổi sang “chấm theo tiêu chí” ở Cấu hình → Năm học để ghi lỗi/việc tốt.");
     const lop = (await c.query(`SELECT ten FROM lop WHERE id = $1 AND nam_hoc_id = $2`, [v.lopId, nh.id])).rows[0];
     if (!lop) throw new LoiNghiepVu("Không tìm thấy lớp.");
     const tc = (await c.query(`SELECT ten, diem::text FROM tieu_chi WHERE id = $1 AND nam_hoc_id = $2 AND dang_dung`, [v.tieuChiId, nh.id])).rows[0];
     if (!tc) throw new LoiNghiepVu("Tiêu chí không còn dùng. Hãy tải lại trang.");
-    const nguoi: { id: string | null; ten: string | null }[] = [];
+    const nguoi: { id: string | null; ten: string | null; gapDoi: boolean }[] = [];
+    // Năm học bật "cờ đỏ vi phạm trừ gấp đôi": học sinh là thành viên đội cờ đỏ (đang hoạt động) bị trừ ×2 với lỗi điểm âm.
+    const xetGapDoi = nhr.co_do_tru_gap_doi === true && Number(tc.diem) < 0;
     for (const hsId of dsHs) {
       const hs = (await c.query(`SELECT ho_ten, lop_id FROM hoc_sinh WHERE id = $1 AND dang_dung`, [hsId])).rows[0];
       if (!hs || String(hs.lop_id) !== v.lopId) throw new LoiNghiepVu("Học sinh không thuộc lớp này.");
-      nguoi.push({ id: hsId, ten: hs.ho_ten });
+      const laCoDo = xetGapDoi && (await c.query(
+        `SELECT 1 FROM co_do WHERE nam_hoc_id = $1 AND lop_id = $2 AND dang_dung AND lower(btrim(ho_ten)) = lower(btrim($3)) LIMIT 1`,
+        [nh.id, v.lopId, hs.ho_ten])).rowCount! > 0;
+      nguoi.push({ id: hsId, ten: hs.ho_ten, gapDoi: laCoDo });
     }
-    if (!nguoi.length) nguoi.push({ id: null, ten: null });
+    if (!nguoi.length) nguoi.push({ id: null, ten: null, gapDoi: false });
     let ngay = v.ngay?.trim() || ngayVN();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) throw new LoiNghiepVu("Ngày không hợp lệ.");
     if (ngay < tuan.tuNgay || ngay > tuan.denNgay) {
@@ -529,16 +534,16 @@ export async function ghiNhan(
     const ids: string[] = [];
     for (const n of nguoi) {
       ids.push(String((await c.query(
-        `INSERT INTO ghi_nhan (truong_id, nam_hoc_id, tuan_id, lop_id, hoc_sinh_id, tieu_chi_id, diem_chup, ten_chup, ten_hs_chup, ngay, ghi_chu, nguoi_ghi_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
-        [p.truong.id, nh.id, v.tuanId, v.lopId, n.id, v.tieuChiId, tc.diem, tc.ten, n.ten, ngay, ghiChu, p.nguoiDung.id],
+        `INSERT INTO ghi_nhan (truong_id, nam_hoc_id, tuan_id, lop_id, hoc_sinh_id, tieu_chi_id, diem_chup, ten_chup, ten_hs_chup, ngay, ghi_chu, nguoi_ghi_id, gap_doi)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+        [p.truong.id, nh.id, v.tuanId, v.lopId, n.id, v.tieuChiId, n.gapDoi ? tuXu(sangXu(tc.diem) * 2) : tc.diem, tc.ten, n.ten, ngay, ghiChu, p.nguoiDung.id, n.gapDoi],
       )).rows[0].id));
     }
     const diem = await dongBoDiemLop(c, p, nh.id, v.tuanId, v.lopId);
     for (const [i, n] of nguoi.entries()) {
       await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
         bang: "ghi_nhan", banGhiId: ids[i], hanhDong: "THEM",
-        moi: { tuan: tuan.ten, lop: lop.ten, hocSinh: n.ten ?? "(cả lớp)", tieuChi: tc.ten, diem: tc.diem, ngay, ghiChu, diemLop: diem },
+        moi: { tuan: tuan.ten, lop: lop.ten, hocSinh: n.ten ?? "(cả lớp)", tieuChi: tc.ten, diem: n.gapDoi ? tuXu(sangXu(tc.diem) * 2) : tc.diem, ...(n.gapDoi ? { coDoTruGapDoi: true } : {}), ngay, ghiChu, diemLop: diem },
       });
     }
     return diem;
@@ -567,12 +572,12 @@ export async function huyGhiNhan(p: PhienTruong, id: string, ip?: string | null)
 
 async function docGhiNhan(c: PoolClient, tuanId: string): Promise<GhiNhan[]> {
   const r = await c.query(
-    `SELECT g.id, g.lop_id, g.hoc_sinh_id, g.ten_hs_chup, g.tieu_chi_id, g.ten_chup, g.diem_chup::text, g.ngay, g.ghi_chu, n.ho_ten
+    `SELECT g.id, g.lop_id, g.hoc_sinh_id, g.ten_hs_chup, g.tieu_chi_id, g.ten_chup, g.diem_chup::text, g.ngay, g.ghi_chu, n.ho_ten, g.gap_doi
        FROM ghi_nhan g JOIN nguoi_dung n ON n.id = g.nguoi_ghi_id
       WHERE g.tuan_id = $1 AND g.huy_luc IS NULL ORDER BY g.ngay, g.id`, [tuanId]);
   return r.rows.map((x) => ({
     id: String(x.id), lopId: String(x.lop_id), hocSinhId: x.hoc_sinh_id ? String(x.hoc_sinh_id) : null, tenHocSinh: x.ten_hs_chup,
-    tieuChiId: String(x.tieu_chi_id), tenTieuChi: x.ten_chup, diem: x.diem_chup, ngay: x.ngay, ghiChu: x.ghi_chu, nguoiGhi: x.ho_ten,
+    tieuChiId: String(x.tieu_chi_id), tenTieuChi: x.ten_chup, diem: x.diem_chup, ngay: x.ngay, ghiChu: x.ghi_chu, nguoiGhi: x.ho_ten, gapDoi: x.gap_doi === true,
   }));
 }
 
@@ -583,6 +588,22 @@ export async function layDiemGoc(p: PhienTruong): Promise<string> {
   return giaoDich(nguCanh(p), async (c) => (await c.query(`SELECT diem_goc::text FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0].diem_goc);
 }
 
+export async function layCoDoGapDoi(p: PhienTruong): Promise<boolean> {
+  batBuocVaiTro(p, ...XEM, "GVCN");
+  const nh = namHocHienTai(p);
+  return giaoDich(nguCanh(p), async (c) => (await c.query(`SELECT co_do_tru_gap_doi FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0].co_do_tru_gap_doi === true);
+}
+/** Bật/tắt "cờ đỏ vi phạm trừ điểm gấp đôi" cho năm học hiện tại. Chỉ áp dụng cho ghi nhận MỚI; ghi nhận đã lưu giữ nguyên điểm. */
+export async function luuCoDoGapDoi(p: PhienTruong, bat: boolean, ip?: string | null) {
+  const vt = batBuocVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
+  const nh = namHocHienTai(p);
+  await giaoDich(nguCanh(p), async (c) => {
+    const cu = (await c.query(`SELECT co_do_tru_gap_doi FROM nam_hoc WHERE id = $1 FOR UPDATE`, [nh.id])).rows[0];
+    if (cu.co_do_tru_gap_doi === bat) return;
+    await c.query(`UPDATE nam_hoc SET co_do_tru_gap_doi = $2 WHERE id = $1`, [nh.id, bat]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: nh.id, hanhDong: "SUA", cu: { coDoTruGapDoi: cu.co_do_tru_gap_doi }, moi: { coDoTruGapDoi: bat } });
+  });
+}
 export async function luuDiemGoc(p: PhienTruong, giaTri: string, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
   const d = tuXu(sangXu(kiemTra(DIEM, giaTri)));

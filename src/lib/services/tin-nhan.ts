@@ -152,3 +152,10 @@ export async function docTep(p: PhienTruong, id: string): Promise<{ ten: string;
     return { ten: r.ten, loai: r.loai, duLieu: r.du_lieu };
   });
 }
+
+/** Cờ đỏ góp ý về barem chấm: gửi vào tin nhắn riêng của chính cờ đỏ đó với quản trị (Phụ trách / Đoàn trường / Quản trị trường). */
+export async function gopYBarem(p: PhienTruong, tieuChi: string | null, noiDung: string) {
+  const nd = noiDung.trim();
+  if (nd.length < 3) throw new LoiNghiepVu("Hãy viết nội dung góp ý.");
+  await guiRieng(p, p.nguoiDung.id, `[Góp ý barem${tieuChi ? ` – ${tieuChi}` : ""}]\n${nd}`);
+}

@@ -8,7 +8,7 @@ import { tenDonViDoan } from "@/lib/services/thong-tin-truong";
 export default async function BoCucUngDung({ children }: { children: React.ReactNode }) {
   const p = await batBuocDangNhap();
   const tenDoan = await tenDonViDoan(p);
-  const muc = MENU.filter((m) => !m.vaiTro || p.vaiTro.some((v) => m.vaiTro!.includes(v.vaiTro)));
+  const muc = MENU.filter((m) => (!m.vaiTro || p.vaiTro.some((v) => m.vaiTro!.includes(v.vaiTro))) && !(m.anVoi && p.vaiTro.some((v) => m.anVoi!.includes(v.vaiTro))));
   return (
     <div className="khung-app min-h-dvh">
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("an-menu")==="1")document.documentElement.classList.add("an-menu")}catch(e){}` }} />

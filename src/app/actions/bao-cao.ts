@@ -99,3 +99,8 @@ export const hdHuyNhiemVu = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => { const nv = await import("@/lib/services/nhiem-vu"); await nv.huyNhiemVu(p, s(f, "id"), ip); return "Đã hủy nhiệm vụ."; });
 export const hdXongNhiemVu = async (_: KetQua, f: FormData) =>
   chay(async (p) => { const nv = await import("@/lib/services/nhiem-vu"); await nv.danhDauXong(p, s(f, "id"), s(f, "xong") === "1"); return s(f, "xong") === "1" ? "Đã đánh dấu xong." : "Đã bỏ đánh dấu."; });
+export const hdGopYBarem = async (_: KetQua, f: FormData) =>
+  chay(async (p) => {
+    await tn.gopYBarem(p, s(f, "tieuChi") || null, s(f, "noiDung"));
+    return "Đã gửi góp ý tới Đoàn trường. Câu trả lời sẽ hiện trong Tin nhắn › Riêng.";
+  });

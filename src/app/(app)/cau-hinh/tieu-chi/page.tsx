@@ -6,8 +6,9 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdDungTieuChi, hdLuuTieuChi, hdNhapNhieuTieuChi } from "@/app/actions/cau-hinh";
 import { diemVN } from "@/lib/dinh-dang";
-import { layDiemGoc } from "@/lib/services/cham-diem";
-import { hdLuuDiemGoc } from "@/app/actions/cham-diem";
+import { layCoDoGapDoi, layDiemGoc } from "@/lib/services/cham-diem";
+import { hdLuuCoDoGapDoi, hdLuuDiemGoc } from "@/app/actions/cham-diem";
+import { KhungGapDoi } from "@/components/khung-gap-doi";
 import { TEN_PHAN, type TieuChi } from "@/lib/services/nam-hoc";
 
 export const metadata: Metadata = { title: "Barem chấm" };
@@ -32,9 +33,17 @@ export default async function TrangTieuChi() {
   const p = await batBuocDangNhap();
   if (!p.namHoc) return null;
   const suaTc = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
-  const [ds, diemGoc] = await Promise.all([danhSachTieuChi(p), layDiemGoc(p)]);
+  const [ds, diemGoc, gapDoi] = await Promise.all([danhSachTieuChi(p), layDiemGoc(p), layCoDoGapDoi(p)]);
   return (
     <div className="space-y-4">
+      <KhungGapDoi bat={gapDoi}>
+        {suaTc && (
+          <FormHanhDong action={hdLuuCoDoGapDoi} xacNhan={gapDoi ? "TẮT trừ gấp đôi? Cờ đỏ vi phạm sẽ bị trừ như học sinh bình thường." : "BẬT trừ gấp đôi? Từ giờ cờ đỏ vi phạm lỗi trừ điểm sẽ bị trừ ×2."}>
+            <input type="hidden" name="bat" value={gapDoi ? "0" : "1"} />
+            <NutGui className={gapDoi ? "nut-phu" : "nut-chinh"}>{gapDoi ? "Tắt" : "Bật trừ gấp đôi"}</NutGui>
+          </FormHanhDong>
+        )}
+      </KhungGapDoi>
       <section className="the">
         <h2 className="font-bold">Điểm gốc mỗi tuần</h2>
         <p className="mb-2 text-xs text-slate-500">Điểm tuần của lớp = điểm gốc + tổng điểm các lỗi (trừ) và việc tốt (cộng) cờ đỏ ghi nhận trong tuần. Ví dụ điểm gốc 100. Đổi điểm gốc không làm thay đổi điểm đã lưu.</p>

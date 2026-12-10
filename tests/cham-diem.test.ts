@@ -223,6 +223,33 @@ describe("Ghi nhận nhiều học sinh", () => {
   });
 });
 
+describe("Cờ đỏ vi phạm trừ điểm gấp đôi", () => {
+  it("bật: cờ đỏ bị trừ ×2 với lỗi âm, việc tốt và học sinh thường không đổi; tắt: trừ như thường", async () => {
+    const ds = await hs.danhSachHocSinh(ptB, lopB[0].id);
+    const tc = (await nh.danhSachTieuChi(dtB)).filter((t) => t.dangDung);
+    const loi = tc.find((t) => Number(t.diem) < 0)!, tot = tc.find((t) => Number(t.diem) > 0)!;
+    await nh.themCoDo(ptB, { lopId: lopB[0].id, hoTen: ds[2].hoTen });
+    expect(await cd.layCoDoGapDoi(dtB)).toBe(false);
+    await expect(cd.luuCoDoGapDoi(cd1, true)).rejects.toThrow(); // cờ đỏ không được đổi
+    await cd.luuCoDoGapDoi(dtB, true);
+    expect(await cd.layCoDoGapDoi(dtB)).toBe(true);
+    const diem = async () => Number((await cd.bangNhapDiem(ptB, tuanB)).dong.find((d) => d.lopId === lopB[0].id)!.diem!.diem!);
+    let truoc = await diem();
+    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: [ds[2].id, ds[0].id], tieuChiId: loi.id, ghiChu: "gấp đôi" });
+    expect(await diem()).toBeCloseTo(truoc + 3 * Number(loi.diem)); // cờ đỏ ×2 + học sinh thường ×1
+    truoc = await diem();
+    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[2].id, tieuChiId: tot.id });
+    expect(await diem()).toBeCloseTo(truoc + Number(tot.diem));
+    const gn = (await cd.bangNhapDiem(ptB, tuanB)).ghiNhan.filter((g) => g.hocSinhId === ds[2].id && g.tieuChiId === loi.id);
+    expect(gn.at(-1)!.gapDoi).toBe(true);
+    expect(Number(gn.at(-1)!.diem)).toBeCloseTo(2 * Number(loi.diem));
+    await cd.luuCoDoGapDoi(dtB, false);
+    truoc = await diem();
+    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[2].id, tieuChiId: loi.id });
+    expect(await diem()).toBeCloseTo(truoc + Number(loi.diem));
+  });
+});
+
 describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
   it("xếp hạng dense rank", async () => {
     const { xepHang } = await import("@/lib/services/bao-cao");

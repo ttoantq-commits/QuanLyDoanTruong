@@ -76,6 +76,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
                               <span className={`w-12 shrink-0 font-semibold ${Number(g.diem) < 0 ? "text-red-700" : "text-green-700"}`}>{Number(g.diem) > 0 ? "+" : ""}{diemVN(g.diem)}</span>
                               <span className="flex-1">
                                 <b>{g.tenHocSinh ?? "Cả lớp"}</b> · {g.tenTieuChi}
+                                {g.gapDoi && <span className="huy-hieu ml-1 bg-red-600 text-white" title="Học sinh là cờ đỏ: lỗi bị trừ gấp đôi">Cờ đỏ ×2</span>}
                                 <span className="block text-xs text-slate-500">{ngayThuVN(g.ngay)} · {g.nguoiGhi}{g.ghiChu && ` · ${g.ghiChu}`}</span>
                               </span>
                               {d.duocNhap && (
