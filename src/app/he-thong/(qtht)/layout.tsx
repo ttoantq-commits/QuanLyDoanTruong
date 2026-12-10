@@ -7,7 +7,7 @@ export default async function BoCucQtht({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh">
       <header className="bg-slate-800 text-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/he-thong" className="font-bold">Quản trị hệ thống</Link>
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden text-slate-300 sm:inline">{p.qtht.hoTen}</span>
@@ -16,7 +16,7 @@ export default async function BoCucQtht({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-5">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
     </div>
   );
 }

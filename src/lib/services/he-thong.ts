@@ -159,3 +159,50 @@ export async function taoQthtDauTien(v: { tenDangNhap: string; hoTen: string; ma
     return String(r.rows[0].id);
   });
 }
+
+// ================= Theo dõi các trường đang dùng (chỉ số tổng hợp, không đọc dữ liệu nghiệp vụ) =================
+export type TruongTheoDoi = TruongTomTat & {
+  tuDangKy: boolean; emailDangKy: string | null;
+  soTaiKhoan: number; soTaiKhoanHoatDong: number; theoVaiTro: Record<string, number>;
+  dung7Ngay: number; dung30Ngay: number; lanCuoi: Date | null; soLanDangNhap30Ngay: number; moi30Ngay: boolean;
+};
+
+export async function theoDoiTruong(p: PhienQtht): Promise<TruongTheoDoi[]> {
+  const ds = await danhSachTruong(p);
+  // Bảng không có RLS: phiên đăng nhập, email chủ tài khoản, nhật ký hệ thống
+  const chung = await giaoDich({ cheDo: "HE_THONG", qthtId: p.qtht.id }, async (c) => {
+    const phien = await c.query(
+      `SELECT truong_id,
+              count(DISTINCT nguoi_dung_id) FILTER (WHERE hoat_dong_luc > now() - interval '7 days')  AS d7,
+              count(DISTINCT nguoi_dung_id) FILTER (WHERE hoat_dong_luc > now() - interval '30 days') AS d30,
+              count(*) FILTER (WHERE tao_luc > now() - interval '30 days') AS lan30,
+              max(hoat_dong_luc) AS cuoi
+         FROM phien_dang_nhap WHERE truong_id IS NOT NULL GROUP BY truong_id`);
+    const chu = await c.query(`SELECT DISTINCT ON (truong_id) truong_id, email FROM tai_khoan_chu ORDER BY truong_id, tao_luc, id`);
+    const qthtTao = await c.query(`SELECT DISTINCT truong_id FROM nhat_ky_he_thong WHERE hanh_dong = 'TAO_TRUONG' AND truong_id IS NOT NULL`);
+    return {
+      phien: new Map(phien.rows.map((r) => [String(r.truong_id), r])),
+      chu: new Map(chu.rows.map((r) => [String(r.truong_id), r.email as string])),
+      qthtTao: new Set(qthtTao.rows.map((r) => String(r.truong_id))),
+    };
+  });
+  const kq: TruongTheoDoi[] = [];
+  for (const t of ds) {
+    const tk = await giaoDich({ cheDo: "HE_THONG", qthtId: p.qtht.id, truongId: t.id }, async (c) => {
+      const n = await c.query(`SELECT count(*)::int AS tong, count(*) FILTER (WHERE kich_hoat)::int AS hd FROM nguoi_dung`);
+      const v = await c.query(`SELECT vai_tro, count(DISTINCT nguoi_dung_id)::int AS so FROM vai_tro_nguoi_dung WHERE thu_hoi_luc IS NULL GROUP BY vai_tro`);
+      return { tong: n.rows[0].tong as number, hd: n.rows[0].hd as number, vt: Object.fromEntries(v.rows.map((r) => [r.vai_tro, r.so])) };
+    });
+    const ph = chung.phien.get(t.id);
+    kq.push({
+      ...t,
+      tuDangKy: !chung.qthtTao.has(t.id) && chung.chu.has(t.id),
+      emailDangKy: chung.chu.get(t.id) ?? null,
+      soTaiKhoan: tk.tong, soTaiKhoanHoatDong: tk.hd, theoVaiTro: tk.vt,
+      dung7Ngay: Number(ph?.d7 ?? 0), dung30Ngay: Number(ph?.d30 ?? 0),
+      soLanDangNhap30Ngay: Number(ph?.lan30 ?? 0), lanCuoi: ph?.cuoi ?? null,
+      moi30Ngay: +t.taoLuc > Date.now() - 30 * 864e5,
+    });
+  }
+  return kq;
+}
