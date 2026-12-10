@@ -6,7 +6,7 @@ import goi from "../../../package.json";
 export const metadata: Metadata = { title: "Giới thiệu" };
 
 const TINH_NANG: [string, string][] = [
-  ["Chấm điểm thi đua", "Cờ đỏ ghi nhận nền nếp, học tập theo barem do Đoàn trường ban hành; điểm tuần của lớp tự tính."],
+  ["Chấm điểm thi đua", "Cờ đỏ ghi nhận nền nếp, học tập theo barem do Đoàn trường ban hành; tự tính điểm tuần của từng lớp."],
   ["Phân công cờ đỏ", "Xoay vòng tự động theo tuần, học kỳ, năm học; khóa phân công khi đã chốt."],
   ["Báo cáo", "Báo cáo tuần, đợt, học kỳ, năm học tự điền nhận xét từ số liệu; in và xuất Excel đúng thể thức."],
   ["Xếp hạng", "Xếp hạng tuần, đợt, học kỳ, năm theo tổng điểm; phân tích thứ hạng và biểu đồ."],
