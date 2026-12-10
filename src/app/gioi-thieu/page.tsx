@@ -48,6 +48,7 @@ export default function GioiThieu() {
 
       <div className="flex justify-center gap-4 text-sm">
         <Link href="/tong-quan" className="inline-flex items-center gap-1 text-doan"><BieuTuongIcon ten="nha" className="h-4 w-4" /> Vào phần mềm</Link>
+        <Link href="/chinh-sach-bao-mat" className="text-doan underline">Chính sách bảo mật</Link>
       </div>
     </main>
   );
