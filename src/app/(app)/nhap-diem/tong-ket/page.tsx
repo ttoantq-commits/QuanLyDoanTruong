@@ -44,26 +44,21 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
         </p>
         <FormHanhDong action={hdLuuTongKet} className="space-y-3">
           <input type="hidden" name="tuanId" value={b.tuan.id} />
-          <div className="overflow-x-auto">
-            <table className="bang">
-              <thead><tr><th>Lớp</th><th>Điểm hiện có</th><th className="w-32">Điểm tổng kết</th></tr></thead>
-              <tbody>
-                {b.dong.map((d) => (
-                  <tr key={d.lopId}>
-                    <td className="font-semibold">{d.tenLop}</td>
-                    <td className="text-sm">
-                      {d.tinhTrang === "CO_DIEM" ? <><b>{diemVN(d.diem)}</b> <span className="text-xs text-slate-500">{d.nhapTrucTiep ? "· nhập trực tiếp" : "· từ ghi nhận cờ đỏ"}{d.nguoiNhap ? ` · ${d.nguoiNhap}` : ""}</span></>
-                        : d.tinhTrang === "KHONG_CHAM" ? <span className="text-slate-500">Không chấm</span> : <span className="text-slate-400">Chưa có</span>}
-                    </td>
-                    <td>
-                      <input name={`d_${d.lopId}`} inputMode="decimal" className="o-nhap py-1.5 text-right" placeholder="—" autoComplete="off"
-                        defaultValue={d.nhapTrucTiep && d.diem ? diemVN(d.diem) : ""} aria-label={`Điểm tổng kết lớp ${d.tenLop}`} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {b.dong.map((d) => (
+              <li key={d.lopId} className="flex items-center gap-3 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{d.tenLop}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {d.tinhTrang === "CO_DIEM" ? <>Hiện có <b className="text-slate-800">{diemVN(d.diem)}</b> {d.nhapTrucTiep ? "· nhập trực tiếp" : "· từ ghi nhận cờ đỏ"}{d.nguoiNhap ? ` · ${d.nguoiNhap}` : ""}</>
+                      : d.tinhTrang === "KHONG_CHAM" ? "Không chấm" : "Chưa có điểm"}
+                  </p>
+                </div>
+                <input name={`d_${d.lopId}`} inputMode="decimal" className="o-nhap w-24 shrink-0 py-1.5 text-right" placeholder="—" autoComplete="off"
+                  defaultValue={d.nhapTrucTiep && d.diem ? diemVN(d.diem) : ""} aria-label={`Điểm tổng kết lớp ${d.tenLop}`} />
+              </li>
+            ))}
+          </ul>
           {b.tuan.daChot && (
             <div><label className="nhan">Lý do sửa (tuần đã chốt)</label><input name="lyDo" required maxLength={500} className="o-nhap" /></div>
           )}

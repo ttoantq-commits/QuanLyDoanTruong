@@ -13,6 +13,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Chặn iPhone tự phóng to khi chạm vào ô nhập (iOS vẫn cho người dùng tự phóng to bằng hai ngón tay).
+  maximumScale: 1,
   themeColor: "#1d4ed8",
 };
 
