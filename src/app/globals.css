@@ -8,7 +8,9 @@
 
 html { -webkit-text-size-adjust: 100%; }
 /* Không bao giờ cho trang trượt ngang (iPhone kéo lệch trang khi bàn phím mở ở ô nhập). Bảng rộng tự cuộn trong khung riêng. */
-html { overflow-x: hidden; }
+html { overflow-x: hidden; overscroll-behavior: none; }
+/* Khóa hiệu ứng kéo giãn (vuốt quá đầu/cuối trang) trên điện thoại. */
+body { overscroll-behavior: none; }
 body { overflow-x: clip; max-width: 100vw; }
 body { @apply bg-slate-50 text-slate-900; }
 
