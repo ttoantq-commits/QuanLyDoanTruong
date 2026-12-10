@@ -15,12 +15,29 @@ export type TepMoi = { ten: string; loai: string; duLieu: Buffer };
 export const TEP_TOI_DA = 3 * 1024 * 1024;
 const LOAI_CHO_PHEP = /^(image\/(jpeg|png|webp|gif)|application\/pdf|application\/(msword|vnd\.openxmlformats-officedocument\..+|vnd\.ms-excel|vnd\.ms-powerpoint|zip|x-zip-compressed)|text\/plain)$/;
 
+/** Kiểm tra nội dung thật của tệp (chữ ký đầu tệp) khớp loại khai báo — chặn tệp giả dạng ảnh/PDF/Office. */
+export function noiDungKhopLoai(loai: string, b: Buffer): boolean {
+  const dau = (...x: number[]) => x.every((v, i) => b[i] === v);
+  if (loai === "image/jpeg") return dau(0xff, 0xd8, 0xff);
+  if (loai === "image/png") return dau(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (loai === "image/gif") return b.subarray(0, 6).toString("latin1") === "GIF87a" || b.subarray(0, 6).toString("latin1") === "GIF89a";
+  if (loai === "image/webp") return b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP";
+  if (loai === "application/pdf") return b.subarray(0, 5).toString("latin1") === "%PDF-";
+  // docx/xlsx/pptx và zip: định dạng ZIP
+  if (/^application\/(vnd\.openxmlformats-officedocument\..+|zip|x-zip-compressed)$/.test(loai)) return dau(0x50, 0x4b, 0x03, 0x04) || dau(0x50, 0x4b, 0x05, 0x06);
+  // doc/xls/ppt đời cũ: OLE2
+  if (/^application\/(msword|vnd\.ms-excel|vnd\.ms-powerpoint)$/.test(loai)) return dau(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+  if (loai === "text/plain") return !b.subarray(0, 4096).includes(0); // văn bản: không có byte 0
+  return false;
+}
+
 function kiemTraTep(ds: TepMoi[]) {
   if (ds.length > 5) throw new LoiNghiepVu("Mỗi tin nhắn gửi tối đa 5 tệp.");
   for (const t of ds) {
     if (!t.duLieu.length) throw new LoiNghiepVu(`Tệp "${t.ten}" rỗng.`);
     if (t.duLieu.length > TEP_TOI_DA) throw new LoiNghiepVu(`Tệp "${t.ten}" quá lớn (tối đa 3 MB).`);
     if (!LOAI_CHO_PHEP.test(t.loai)) throw new LoiNghiepVu(`Không gửi được loại tệp của "${t.ten}". Chỉ nhận ảnh, PDF, Word, Excel, PowerPoint, ZIP, TXT.`);
+    if (!noiDungKhopLoai(t.loai, t.duLieu)) throw new LoiNghiepVu(`Tệp "${t.ten}" có nội dung không đúng với loại tệp (có thể bị đổi đuôi). Không gửi được.`);
   }
 }
 const noiDungHoacTep = (noiDung: string, tep: TepMoi[]) =>

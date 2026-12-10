@@ -1,0 +1,42 @@
+# Kiểm tra tự động mỗi lần đẩy mã: kiểm kiểu, lint, kiểm thử trên PostgreSQL thật.
+# Không dùng database production; không cần khóa bí mật nào.
+name: Kiểm tra mã
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: qldt_kiem_thu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/qldt_kiem_thu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Kiểm tra kiểu
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx eslint src tests scripts --quiet
+      - name: Kiểm thử
+        run: npx vitest run
+      - name: Kiểm tra lỗ hổng thư viện (mức nghiêm trọng; unzipper của exceljs chưa có bản vá, chỉ đọc trong bộ nhớ nên không bị Zip Slip)
+        run: npm audit --omit=dev --audit-level=critical

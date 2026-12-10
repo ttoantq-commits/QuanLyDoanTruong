@@ -223,8 +223,11 @@ export async function docPhien(token: string | undefined | null): Promise<PhienT
   });
 }
 
-export async function dangXuat(token: string | undefined | null, moiThietBi = false) {
+export async function dangXuat(token: string | undefined | null, moiThietBi = false, ip?: string | null) {
   if (!token) return;
+  const phien = (await giaoDich({ cheDo: "KHONG" }, (c) => c.query(
+    `SELECT p.truong_id, p.nguoi_dung_id, p.qtht_id FROM phien_dang_nhap p WHERE p.ma_bam_token = $1 AND p.thu_hoi_luc IS NULL`,
+    [bamToken(token)]))).rows[0];
   await giaoDich({ cheDo: "KHONG" }, async (c) => {
     if (moiThietBi) {
       await c.query(
@@ -239,6 +242,20 @@ export async function dangXuat(token: string | undefined | null, moiThietBi = fa
       await c.query(`UPDATE phien_dang_nhap SET thu_hoi_luc = now() WHERE ma_bam_token = $1 AND thu_hoi_luc IS NULL`, [bamToken(token)]);
     }
   });
+  // Ghi nhật ký đăng xuất (không chặn đăng xuất nếu ghi nhật ký lỗi)
+  try {
+    if (phien?.nguoi_dung_id) {
+      const truongId = String(phien.truong_id), nguoiDungId = String(phien.nguoi_dung_id);
+      await giaoDich({ cheDo: "TRUONG", truongId, nguoiDungId }, async (c) => {
+        const hoTen = (await c.query(`SELECT ho_ten FROM nguoi_dung WHERE id = $1`, [nguoiDungId])).rows[0]?.ho_ten ?? null;
+        await ghiLichSu(c, { truongId, nguoiDungId, hoTen, ip }, { bang: "nguoi_dung", banGhiId: nguoiDungId, hanhDong: "DANG_XUAT", lyDo: moiThietBi ? "Đăng xuất mọi thiết bị" : null });
+      });
+    } else if (phien?.qtht_id) {
+      await giaoDich({ cheDo: "HE_THONG", qthtId: String(phien.qtht_id) }, (c) => ghiNhatKyHeThong(c, { qthtId: String(phien.qtht_id), hanhDong: "DANG_XUAT", ip }));
+    }
+  } catch (e) {
+    console.error("Không ghi được nhật ký đăng xuất", e);
+  }
 }
 
 /** Thu hồi mọi phiên của một tài khoản trường (khóa, đặt lại mật khẩu, đổi mật khẩu). */

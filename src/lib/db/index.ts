@@ -18,6 +18,8 @@ export function pool(): Pool {
   if (!g.__qldtPool) {
     // Không dùng tham số "options" khi kết nối: bộ gộp kết nối (PgBouncer của Neon) không hỗ trợ.
     g.__qldtPool = new Pool({ connectionString: urlUngDung(), max: process.env.VERCEL ? 3 : 10 });
+    // Kết nối nhàn rỗi bị máy chủ database cắt (Neon tạm dừng, mạng chập chờn) không được làm sập tiến trình.
+    g.__qldtPool.on("error", (e) => console.error("[db] kết nối nhàn rỗi bị lỗi:", e.message));
   }
   return g.__qldtPool;
 }
@@ -31,6 +33,9 @@ export async function dongPool() {
 
 export async function giaoDich<T>(nc: NguCanh, fn: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await pool().connect();
+  let loiKetNoi: Error | undefined;
+  const khiLoi = (e: Error) => { loiKetNoi = e; };
+  c.on("error", khiLoi); // mất kết nối giữa giao dịch: báo lỗi cho lời gọi, không làm sập tiến trình
   try {
     await c.query("BEGIN");
     await c.query(
@@ -47,9 +52,10 @@ export async function giaoDich<T>(nc: NguCanh, fn: (c: PoolClient) => Promise<T>
     await c.query("COMMIT");
     return kq;
   } catch (e) {
-    await c.query("ROLLBACK").catch(() => {});
+    await c.query("ROLLBACK").catch((e2: Error) => { loiKetNoi ??= e2; });
     throw e;
   } finally {
-    c.release();
+    c.off("error", khiLoi);
+    c.release(loiKetNoi); // kết nối hỏng thì bỏ, không trả lại vào pool
   }
 }

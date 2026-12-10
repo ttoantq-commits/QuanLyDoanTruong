@@ -8,6 +8,18 @@ import { matKhauApp, urlQuanTri } from "../src/lib/db/ket-noi";
 
 napEnv();
 
+/** Lệnh có thể làm mất dữ liệu: migration chứa các lệnh này bị từ chối, trừ khi có dòng "-- CHO-PHEP-NGUY-HIEM: <lý do>" (đã duyệt, đã sao lưu). */
+const NGUY_HIEM = /\b(DROP\s+(TABLE|SCHEMA|DATABASE|COLUMN|OWNED)|TRUNCATE|DELETE\s+FROM|ALTER\s+TABLE\s+[^;]*\bDROP\s+(?!CONSTRAINT|DEFAULT|NOT\s+NULL)\w+)/i;
+export function kiemTraMigration(ten: string, sql: string): void {
+  if (/^--\s*CHO-PHEP-NGUY-HIEM:\s*\S/m.test(sql)) return;
+  const boChuThich = sql.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const m = boChuThich.match(NGUY_HIEM);
+  if (m) {
+    throw new Error(`Migration ${ten} có lệnh có thể làm mất dữ liệu ("${m[0].trim()}"). Đã dừng triển khai. `
+      + `Nếu đã được duyệt và đã sao lưu, thêm dòng "-- CHO-PHEP-NGUY-HIEM: <lý do>" vào đầu tệp.`);
+  }
+}
+
 export async function chayMigration(adminUrl: string, appPassword: string, log = console.log) {
   const url = new URL(adminUrl);
   const tenCsdl = url.pathname.replace(/^\//, "") || "qldt";
@@ -62,6 +74,7 @@ export async function chayMigration(adminUrl: string, appPassword: string, log =
     for (const f of tep) {
       if (daChay.has(f)) continue;
       const sql = fs.readFileSync(path.join(thuMuc, f), "utf8");
+      kiemTraMigration(f, sql);
       await db.query("BEGIN");
       try {
         await db.query(sql);

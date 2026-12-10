@@ -40,13 +40,13 @@ export async function hanhDongDangNhapQtht(_: KetQua, f: FormData): Promise<KetQ
 
 export async function hanhDongDangXuat(f: FormData) {
   const moi = s(f, "moiThietBi") === "1";
-  await dangXuat(await layToken("TRUONG"), moi);
+  await dangXuat(await layToken("TRUONG"), moi, await layIp());
   await xoaCookiePhien("TRUONG");
   redirect("/dang-nhap");
 }
 
 export async function hanhDongDangXuatQtht() {
-  await dangXuat(await layToken("HE_THONG"));
+  await dangXuat(await layToken("HE_THONG"), false, await layIp());
   await xoaCookiePhien("HE_THONG");
   redirect("/he-thong/dang-nhap");
 }

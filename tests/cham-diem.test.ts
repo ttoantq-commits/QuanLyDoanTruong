@@ -499,3 +499,86 @@ describe("Nhập điểm tổng kết trực tiếp", () => {
     await expect(tk.nhapExcelTongKet(dtB, xau.buffer.slice(xau.byteOffset, xau.byteOffset + xau.byteLength) as ArrayBuffer)).rejects.toThrow(/không có lớp “99Z9”/);
   });
 });
+
+describe("An toàn và toàn vẹn dữ liệu (rà soát 2026-12)", () => {
+  it("hai người cùng ghi nhận một lớp cùng lúc: điểm lớp khớp tổng ghi nhận, chỉ một dòng điểm hiệu lực", async () => {
+    const tuan2 = (await nh.danhSachTuan(ptB))[1].id;
+    const tc = (await cd.bangNhapDiem(ptB, tuan2)).tieuChi;
+    await Promise.all([
+      cd.ghiNhan(dtB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[0].id, ghiChu: "a" }),
+      cd.ghiNhan(ptB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[1].id, ghiChu: "b" }),
+      cd.ghiNhan(dtB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[1].id, ghiChu: "c" }),
+    ]);
+    const { giaoDich } = await import("@/lib/db");
+    const r = await giaoDich({ cheDo: "TRUONG", truongId: B.phien.truong.id, nguoiDungId: dtB.nguoiDung.id }, async (c) => ({
+      dong: (await c.query(`SELECT diem::text FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL`, [tuan2, lopB[1].id])).rows,
+      tong: (await c.query(`SELECT (SELECT diem_goc FROM nam_hoc WHERE id = $3) + coalesce(sum(diem_chup), 0) AS t FROM ghi_nhan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL`,
+        [tuan2, lopB[1].id, dtB.namHoc!.id])).rows[0].t,
+    }));
+    expect(r.dong).toHaveLength(1);
+    expect(Number(r.dong[0].diem)).toBe(Number(r.tong));
+  });
+
+  it("gửi trùng (bấm Lưu 2 lần cùng lúc) chỉ tạo một ghi nhận", async () => {
+    const tuan2 = (await nh.danhSachTuan(ptB))[1].id;
+    const tc = (await cd.bangNhapDiem(ptB, tuan2)).tieuChi[0];
+    const v = { tuanId: tuan2, lopId: lopB[2].id, hocSinhId: "", tieuChiId: tc.id, ghiChu: "trùng" };
+    const [a, b] = await Promise.all([cd.ghiNhan(dtB, v), cd.ghiNhan(dtB, v)]);
+    expect(a).toBe(b);
+    const n = (await cd.bangNhapDiem(ptB, tuan2)).ghiNhan.filter((g) => g.lopId === lopB[2].id && g.ghiChu === "trùng");
+    expect(n).toHaveLength(1);
+  });
+
+  it("mất kết nối database giữa giao dịch: không còn dữ liệu dở dang", async () => {
+    const { giaoDich } = await import("@/lib/db");
+    const nc = { cheDo: "TRUONG" as const, truongId: B.phien.truong.id, nguoiDungId: dtB.nguoiDung.id };
+    await expect(giaoDich(nc, async (c) => {
+      await c.query(`INSERT INTO lop (truong_id, nam_hoc_id, ten) VALUES ($1, $2, 'LOP_DO_DANG')`, [B.phien.truong.id, dtB.namHoc!.id]);
+      await c.query(`SELECT pg_terminate_backend(pg_backend_pid())`);
+    })).rejects.toThrow();
+    const con = await giaoDich(nc, async (c) => (await c.query(`SELECT count(*)::int AS n FROM lop WHERE ten = 'LOP_DO_DANG'`)).rows[0].n);
+    expect(con).toBe(0);
+  });
+
+  it("xếp hạng kỳ khớp dữ liệu chi tiết (trung bình các tuần có điểm, làm tròn 2 chữ số)", async () => {
+    const { xepHangTheo } = await import("@/lib/services/xep-hang");
+    const kq = await xepHangTheo(dtB, "NAM");
+    const { giaoDich } = await import("@/lib/db");
+    const tb = await giaoDich({ cheDo: "TRUONG", truongId: B.phien.truong.id, nguoiDungId: dtB.nguoiDung.id }, async (c) =>
+      (await c.query(`SELECT lop_id, round(avg(diem), 2)::text AS tb FROM diem_tuan WHERE huy_luc IS NULL AND tinh_trang = 'CO_DIEM' GROUP BY lop_id`)).rows);
+    for (const d of kq.dong.filter((x) => x.diem !== null)) {
+      expect(Number(d.diem)).toBe(Number(tb.find((r) => String(r.lop_id) === d.lopId)!.tb));
+    }
+  });
+
+  it("đăng xuất được ghi vào nhật ký", async () => {
+    const { dangNhapTruong, dangXuat } = await import("@/lib/services/xac-thuc");
+    const { token } = await dangNhapTruong({ maTruong: B.ma, tenDangNhap: "dtB", matKhau: "MatKhau12345", ip: "10.0.0.9" });
+    await dangXuat(token, false, "10.0.0.9");
+    const { giaoDich } = await import("@/lib/db");
+    const n = await giaoDich({ cheDo: "TRUONG", truongId: B.phien.truong.id, nguoiDungId: dtB.nguoiDung.id }, async (c) =>
+      (await c.query(`SELECT count(*)::int AS n FROM lich_su_thay_doi WHERE hanh_dong = 'DANG_XUAT' AND nguoi_id = $1`, [dtB.nguoiDung.id])).rows[0].n);
+    expect(n).toBe(1);
+  });
+
+  it("tệp đính kèm giả dạng (đổi đuôi) bị từ chối; tệp thật được nhận", async () => {
+    const { noiDungKhopLoai } = await import("@/lib/services/tin-nhan");
+    expect(noiDungKhopLoai("image/png", Buffer.from("<script>alert(1)</script>"))).toBe(false);
+    expect(noiDungKhopLoai("application/pdf", Buffer.from("MZ\x90\x00 exe"))).toBe(false);
+    expect(noiDungKhopLoai("image/png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]))).toBe(true);
+    expect(noiDungKhopLoai("application/pdf", Buffer.from("%PDF-1.7 ..."))).toBe(true);
+    expect(noiDungKhopLoai("text/plain", Buffer.from("xin chào"))).toBe(true);
+  });
+
+  it("migration có lệnh xóa dữ liệu bị chặn, trừ khi được đánh dấu đã duyệt; các migration hiện có đều hợp lệ", async () => {
+    const { kiemTraMigration } = await import("../scripts/migrate");
+    expect(() => kiemTraMigration("x.sql", "DROP TABLE lop;")).toThrow(/mất dữ liệu/);
+    expect(() => kiemTraMigration("x.sql", "ALTER TABLE lop DROP COLUMN ten;")).toThrow();
+    expect(() => kiemTraMigration("x.sql", "TRUNCATE diem_tuan;")).toThrow();
+    expect(() => kiemTraMigration("x.sql", "DELETE FROM ghi_nhan;")).toThrow();
+    expect(() => kiemTraMigration("x.sql", "DROP POLICY p ON lop; ALTER TABLE lop DROP CONSTRAINT c; -- DROP TABLE trong chú thích")).not.toThrow();
+    expect(() => kiemTraMigration("x.sql", "-- CHO-PHEP-NGUY-HIEM: đã sao lưu 10/12\nDROP TABLE tam;")).not.toThrow();
+    const fs = await import("node:fs");
+    for (const f of fs.readdirSync("db/migrations")) expect(() => kiemTraMigration(f, fs.readFileSync(`db/migrations/${f}`, "utf8"))).not.toThrow();
+  });
+});

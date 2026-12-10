@@ -514,6 +514,18 @@ export async function ghiNhan(
       if (v.ngay?.trim()) throw new LoiNghiepVu(`Ngày phải nằm trong ${tuan.ten} (${tuan.tuNgay} – ${tuan.denNgay}).`);
       ngay = tuan.tuNgay;
     }
+    // Chống gửi trùng (bấm Lưu 2 lần, mạng chậm gửi lại): khóa theo lớp trong giao dịch, bỏ qua ghi nhận giống hệt trong 10 giây.
+    await c.query(`SELECT pg_advisory_xact_lock(hashtext('ghi_nhan:' || $1::text))`, [v.lopId]);
+    const trung = async (hsId: string | null) => (await c.query(
+      `SELECT 1 FROM ghi_nhan WHERE tuan_id = $1 AND lop_id = $2 AND tieu_chi_id = $3 AND hoc_sinh_id IS NOT DISTINCT FROM $4::bigint
+          AND nguoi_ghi_id = $5 AND ngay = $6 AND ghi_chu IS NOT DISTINCT FROM $7 AND huy_luc IS NULL AND ghi_luc > clock_timestamp() - interval '10 seconds' LIMIT 1`,
+      [v.tuanId, v.lopId, v.tieuChiId, hsId, p.nguoiDung.id, ngay, ghiChu])).rowCount! > 0;
+    const moi: typeof nguoi = [];
+    for (const n of nguoi) if (!(await trung(n.id))) moi.push(n);
+    if (!moi.length) {
+      return (await c.query(`SELECT diem::text FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL`, [v.tuanId, v.lopId])).rows[0]?.diem ?? "0";
+    }
+    nguoi.splice(0, nguoi.length, ...moi);
     const ids: string[] = [];
     for (const n of nguoi) {
       ids.push(String((await c.query(
