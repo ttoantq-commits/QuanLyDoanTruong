@@ -16,7 +16,7 @@ const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => 
   { ma: "CHUA_CHAM", ten: "chưa chấm", mau: "bg-red-100 text-red-800",
     nhac: (t) => `Nhắc: ${t} các em chưa có ghi nhận nào cho lớp được phân công. Các em cập nhật ngay nhé.` },
   { ma: "DANG_CHAM", ten: "đã chấm nhưng chưa gửi báo cáo tuần", mau: "bg-amber-100 text-amber-800",
-    nhac: (t) => `Nhắc: ${t} các em đã chấm nhưng chưa gửi báo cáo tuần. Các em vào mục Báo cáo cờ đỏ, kiểm tra rồi bấm Gửi trước Chủ nhật nhé.` },
+    nhac: (t) => `Nhắc: ${t} các em đã chấm nhưng chưa gửi báo cáo tuần. Các em vào mục Báo cáo từ cờ đỏ, kiểm tra rồi bấm Gửi trước Chủ nhật nhé.` },
   { ma: "CHUA_CO_THANH_VIEN", ten: "chưa có thành viên cờ đỏ", mau: "bg-slate-200 text-slate-700", nhac: () => "" },
   { ma: "XONG", ten: "đã gửi báo cáo tuần", mau: "bg-green-100 text-green-800", nhac: () => "" },
 ];

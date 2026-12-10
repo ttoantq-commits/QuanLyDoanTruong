@@ -13,7 +13,7 @@ import { NutIn } from "@/components/nut-in";
 import { hdGuiBaoCaoCoDo } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, ngayVN, thuVN } from "@/lib/dinh-dang";
 
-export const metadata: Metadata = { title: "Báo cáo cờ đỏ" };
+export const metadata: Metadata = { title: "Báo cáo từ cờ đỏ" };
 
 export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: Promise<{ tuan?: string; lop?: string }> }) {
   const p = await batBuocDangNhap();
@@ -35,7 +35,7 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
   return (
     <div className="space-y-4">
       <div className="the space-y-3 print:hidden">
-        <h1 className="text-lg font-bold">Báo cáo cờ đỏ</h1>
+        <h1 className="text-lg font-bold">Báo cáo từ cờ đỏ</h1>
         <div className="flex flex-col gap-3 sm:flex-row">
           <ChonDieuHuong nhan="Tuần" chon={url(tuan.id)} ds={dsTuan.map((t) => ({ href: url(t.id), ten: `${t.ten} (${ngayVN(t.tuNgay)} – ${ngayVN(t.denNgay)})` }))} />
           {bc.ds.length > 1 && chon && (
