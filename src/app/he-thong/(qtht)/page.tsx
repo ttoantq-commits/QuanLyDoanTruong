@@ -88,7 +88,7 @@ export default async function TrangQtht({ searchParams }: { searchParams: Promis
 
       <section className="the overflow-x-auto p-0">
         <table className="bang">
-          <thead><tr><th>Mã</th><th>Trường</th><th>Ngày tạo</th><th className="text-right">Tài khoản</th><th className="text-right">Dùng 7 ngày</th><th>Hoạt động gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
+          <thead><tr><th>Mã</th><th>Trường</th><th>Ngày tạo</th><th className="text-right">Tài khoản</th><th className="text-right" title="Số người khác nhau đã đăng nhập, dùng phần mềm trong 7 ngày gần đây">Người dùng 7 ngày qua</th><th>Hoạt động gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
           <tbody>
             {ds.map((t) => (
               <tr key={t.id}>
@@ -104,7 +104,7 @@ export default async function TrangQtht({ searchParams }: { searchParams: Promis
                   {t.soTaiKhoan}
                   <div className="text-xs text-slate-500">{Object.entries(t.theoVaiTro).filter(([k]) => k === "CO_DO" || k === "GVCN").map(([k, v]) => `${v} ${TEN_VAI_TRO[k]}`).join(", ")}</div>
                 </td>
-                <td className="text-right">{t.dung7Ngay}<div className="text-xs text-slate-500">{t.soLanDangNhap30Ngay} lượt/30 ngày</div></td>
+                <td className="text-right">{t.dung7Ngay}<div className="text-xs text-slate-500">{t.soLanDangNhap30Ngay} lần đăng nhập/30 ngày</div></td>
                 <td className="whitespace-nowrap">{luc(t.lanCuoi)}</td>
                 <td><TrangThaiTruong tt={t.trangThai} /></td>
                 <td className="text-right"><Link className="nut-phu nut-nho" href={`/he-thong/truong/${t.id}`}>Quản lý</Link></td>
