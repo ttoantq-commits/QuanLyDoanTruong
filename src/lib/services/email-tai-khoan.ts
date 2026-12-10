@@ -64,7 +64,7 @@ export async function yeuCauDatLaiMatKhau(v: { tenHoacEmail: string; goc: string
   if (!tim) return THONG_BAO_CHUNG;
   const truongId = String(tim.truong_id);
   const cauHinh = await giaoDich({ cheDo: "KHONG" }, (c) => layCauHinhGui(c, truongId));
-  if (!cauHinh) throw new LoiNghiepVu("Trường chưa cài Gmail gửi thư. Hãy nhờ Quản trị trường đặt lại mật khẩu (Quản trị › Tài khoản).");
+  if (!cauHinh) throw new LoiNghiepVu("Trường chưa cài Tài khoản Gmail Đoàn trường. Hãy nhờ Quản trị trường đặt lại mật khẩu (Quản trị › Tài khoản).");
   const kq = await giaoDich({ cheDo: "TRUONG", truongId, nguoiDungId: "" }, async (c) => {
     const nd = (await c.query(
       `SELECT n.id, n.ten_dang_nhap, n.ho_ten, k.email FROM nguoi_dung n JOIN tai_khoan_chu k ON k.nguoi_dung_id = n.id
@@ -91,7 +91,7 @@ export async function yeuCauDatLaiMatKhau(v: { tenHoacEmail: string; goc: string
       <p style="color:#64748b">Liên kết có hiệu lực ${PHUT_HET_HAN} phút và chỉ dùng được một lần. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.</p>`,
   }, cauHinh).catch((e) => {
     console.error("Gửi email đặt lại mật khẩu lỗi:", (e as Error).message);
-    throw new LoiNghiepVu("Không gửi được email (Gmail của trường từ chối). Báo Quản trị trường kiểm tra mục Gmail gửi thư.");
+    throw new LoiNghiepVu("Không gửi được email (Gmail của trường từ chối). Báo Quản trị trường kiểm tra mục Tài khoản Gmail Đoàn trường.");
   });
   return THONG_BAO_CHUNG;
 }
@@ -173,7 +173,7 @@ export async function luuCauHinhEmailTruong(p: PhienTruong, v: { diaChi: string;
         [p.truong.id, diaChi, tenHienThi, maHoa(matKhau), p.nguoiDung.id]);
     }
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), {
-      bang: "truong", banGhiId: p.truong.id, hanhDong: "SUA", lyDo: "Gmail gửi thư",
+      bang: "truong", banGhiId: p.truong.id, hanhDong: "SUA", lyDo: "Tài khoản Gmail Đoàn trường",
       cu: { diaChi: cu?.dia_chi ?? null }, moi: { diaChi, doiMatKhau: !!matKhau },
     });
   });
@@ -184,7 +184,7 @@ export async function guiThuEmailTruong(p: PhienTruong): Promise<string> {
   batBuocVaiTro(p, "QUAN_TRI_TRUONG");
   const ch = await giaoDich(nguCanh(p), async (c) =>
     (await c.query(`SELECT 1 FROM email_gui WHERE truong_id = $1`, [p.truong.id])).rowCount ? layCauHinhGui(c, p.truong.id) : null);
-  if (!ch) throw new LoiNghiepVu("Chưa lưu Gmail gửi thư.");
+  if (!ch) throw new LoiNghiepVu("Chưa lưu Tài khoản Gmail Đoàn trường.");
   const den = (await emailCuaToi(p)) ?? ch.diaChi;
   try {
     await guiEmail({ den, tieuDe: "Thư thử – Thi đua Đoàn trường", noiDung: `Gmail ${ch.diaChi} đã gửi thư được. Chức năng quên mật khẩu qua email đã sẵn sàng.` }, ch);

@@ -54,7 +54,7 @@ export async function hdLuuEmailTruong(_: KetQua, f: FormData): Promise<KetQua> 
     try {
       const den = await guiThuEmailTruong(p);
       revalidatePath("/quan-tri/truong");
-      return { thongBao: `✓ Đã lưu và gửi thử thành công tới ${den}. Gmail gửi thư đang hoạt động.` };
+      return { thongBao: `✓ Đã lưu và gửi thử thành công tới ${den}. Tài khoản Gmail Đoàn trường đang hoạt động.` };
     } catch (e) {
       revalidatePath("/quan-tri/truong");
       return { loi: `Đã lưu nhưng gửi thử thất bại: ${thongDiepLoi(e)}` };

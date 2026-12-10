@@ -41,10 +41,10 @@ export default async function TrangThongTinTruong() {
       </FormHanhDong>
       {em && (
         <section className="the space-y-3">
-          <h2 className="font-bold">Gmail gửi thư {em.hoatDong ? <span className="huy-hieu ml-1 bg-green-100 text-green-800">✓ Đang hoạt động</span>
+          <h2 className="font-bold">Tài khoản Gmail Đoàn trường {em.hoatDong ? <span className="huy-hieu ml-1 bg-green-100 text-green-800">✓ Đang hoạt động</span>
             : em.daCo ? <span className="huy-hieu ml-1 bg-amber-100 text-amber-800">Đã lưu, gửi thử chưa thành công</span>
             : <span className="huy-hieu ml-1 bg-slate-100 text-slate-600">Chưa cài</span>}</h2>
-          <p className="text-sm text-slate-600">Dùng Gmail riêng của Đoàn trường để gửi thư quên mật khẩu cho mọi người trong trường. Mật khẩu được mã hóa khi lưu, không ai xem lại được.</p>
+          <p className="text-sm text-slate-600">Gmail chung của Đoàn trường: hệ thống dùng để gửi thư (quên mật khẩu, thông báo) cho mọi người trong trường; cũng nên dùng chính Gmail này khi kết nối Google Sheets. Mật khẩu được mã hóa khi lưu, không ai xem lại được.</p>
           <FormHanhDong action={hdLuuEmailTruong} className="space-y-3">
             <div><label className="nhan" htmlFor="diaChi">Địa chỉ Gmail của Đoàn trường</label>
               <div className="relative"><input id="diaChi" name="diaChi" type="email" className={`o-nhap ${em.hoatDong ? "pr-10" : ""}`} defaultValue={em.diaChi} placeholder="doantruong.minhquang@gmail.com" autoComplete="off" />
