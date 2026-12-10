@@ -4,6 +4,7 @@ import { LoiNghiepVu, thongDiepLoi } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as cd from "@/lib/services/cham-diem";
+import * as ct from "@/lib/services/chot-tuan";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -90,4 +91,23 @@ export const hdNhapExcelTongKet = async (_: KetQua, f: FormData) =>
     if (!(file instanceof File) || file.size === 0) throw new LoiNghiepVu("Hãy chọn file Excel (.xlsx).");
     const r = await nhapExcelTongKet(p, await file.arrayBuffer(), s(f, "lyDo"), ip);
     return `Đã nhập ${r.soO} ô điểm của ${r.soTuan} tuần.`;
+  });
+
+// ---------- Chốt / mở chốt tuần ----------
+export const hdChotTuan = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const kq = await ct.chotTuan(p, s(f, "tuanId"), ip);
+    return `Đã chốt kết quả thi đua ${kq.ten} (${kq.soLop} lớp${kq.phienBan > 1 ? `, lần chốt thứ ${kq.phienBan}` : ""}).`;
+  });
+export const hdDeNghiMoChot = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await ct.deNghiMoChot(p, { tuanId: s(f, "tuanId"), lyDo: s(f, "lyDo") }, ip);
+    return "Đã gửi đề nghị mở chốt. Chờ người có vai trò còn lại xác nhận.";
+  });
+export const hdXuLyMoChot = async (_: KetQua, f: FormData) =>
+  chay((p, ip) => ct.xuLyMoChot(p, { id: s(f, "id"), dongY: s(f, "dongY") === "1", ghiChu: s(f, "ghiChu") }, ip));
+export const hdRutMoChot = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await ct.rutDeNghiMoChot(p, s(f, "id"), ip);
+    return "Đã rút lại đề nghị mở chốt.";
   });

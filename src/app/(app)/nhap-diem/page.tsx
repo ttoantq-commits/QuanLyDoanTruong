@@ -9,6 +9,8 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
 import { ChonCheDoNhap } from "@/components/chon-che-do-nhap";
+import { KhoiChotTuan } from "@/components/khoi-chot-tuan";
+import { trangThaiChot } from "@/lib/services/chot-tuan";
 import { hdHuyGhiNhan, hdXoaDiem } from "@/app/actions/cham-diem";
 import { diemVN, gioVN, homNayVN, ngayThuVN } from "@/lib/dinh-dang";
 
@@ -26,6 +28,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
   const daNhap = b.dong.filter((d) => d.diem).length;
   const theoTc = b.cheDoCham === "THEO_TIEU_CHI";
   const homNay = homNayVN();
+  const chot = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG") ? await trangThaiChot(p, chon.id) : null;
   return (
     <div className="space-y-3">
       <div className="the space-y-3">
@@ -39,6 +42,7 @@ export default async function TrangNhapDiem({ searchParams }: { searchParams: Pr
           {(b.nguong.toiThieu || b.nguong.toiDa) && <> · ngưỡng {b.nguong.toiThieu ? diemVN(b.nguong.toiThieu) : "…"}–{b.nguong.toiDa ? diemVN(b.nguong.toiDa) : "…"}</>}
           {b.tuan.trangThai === "DA_CHOT" && <span className="huy-hieu ml-2 bg-slate-800 text-white">Đã chốt</span>}
         </p>
+        {chot && b.dong.length > 0 && <KhoiChotTuan tuanId={chon.id} tenTuan={b.tuan.ten} tt={chot} soChua={b.dong.length - daNhap} />}
         {b.dong.length === 0 && (
           <p className="text-sm text-amber-700">
             {coVaiTro(p, "CO_DO") && !b.nhapMoiLop ? "Tuần này bạn chưa được phân công chấm lớp nào." : "Chưa có lớp. "}

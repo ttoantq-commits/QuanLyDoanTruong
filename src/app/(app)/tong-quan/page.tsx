@@ -10,6 +10,7 @@ import { NutGui } from "@/components/nut-gui";
 import { hdHuyNhiemVu, hdNhacCoDo, hdXongNhiemVu } from "@/app/actions/bao-cao";
 import { laGiaoDuoc, nguoiNhanCoThe, nhiemVuCuaToi, nhiemVuDaGiao, TEN_DOI_TUONG } from "@/lib/services/nhiem-vu";
 import { FormGiaoNhiemVu } from "@/components/form-giao-nhiem-vu";
+import { deNghiChoToi } from "@/lib/services/chot-tuan";
 import { diemVN, gioVN, homNayVN, ngayVN, thuVN } from "@/lib/dinh-dang";
 
 const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
@@ -38,6 +39,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
     giaoDuoc ? nhiemVuDaGiao(p).catch(() => []) : [],
     giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
   ]);
+  const moChot = await deNghiChoToi(p).catch(() => []);
   const homNay = homNayVN();
   const xong = tienDo.filter((x) => x.daGuiBaoCao).length;
   const chuaLam = tienDo.filter((x) => !x.daNhapDiem && x.soGhiNhan === 0);
@@ -64,6 +66,20 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
             : p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? ` lớp ${v.tenLop}` : "")).join(", ")}
         </p>
       </section>
+
+      {moChot.length > 0 && (
+        <section className="the space-y-2 border-amber-300 bg-amber-50">
+          <h2 className="font-bold">🔓 Đề nghị mở chốt chờ bạn xác nhận ({moChot.length})</h2>
+          <ul className="space-y-1 text-sm">
+            {moChot.map((m) => (
+              <li key={m.id}>
+                <Link className="font-semibold text-doan" href={`/nhap-diem?tuan=${m.tuanId}#chot-tuan`}>{m.tenTuan}</Link>
+                {" "}· {m.nguoiDeNghi}, {gioVN(m.luc)} · Lý do: {m.lyDo}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {nvCuaToi.length > 0 && (
         <section id="nhiem-vu" className="the space-y-2 border-amber-300 p-0">

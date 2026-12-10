@@ -60,10 +60,9 @@ async function ghiNhieu(c: PoolClient, p: PhienTruong, nhId: string, o: O[], lyD
       [x.tuanId, x.lopId])).rows[0];
     if (cu?.nhap_truc_tiep && cu.tinh_trang === "CO_DIEM" && sangXu(cu.diem) === sangXu(diem)) continue;
     let lyDoGhi: string | null = null;
-    if (t.trang_thai === "DA_CHOT") {
-      if (!lyDo) throw new LoiNghiepVu(`${t.ten} đã chốt: vui lòng nhập lý do sửa điểm.`);
-      lyDoGhi = kiemTra(LY_DO, lyDo);
-    }
+    if (t.trang_thai === "DA_CHOT" && cu?.tinh_trang === "CO_DIEM" && sangXu(cu.diem) === sangXu(diem)) continue;
+    if (t.trang_thai === "DA_CHOT") throw new LoiNghiepVu(`${t.ten} đã chốt. Muốn sửa điểm cần đề nghị mở chốt ở trang Nhập điểm (chế độ Chi tiết).`);
+    if (lyDo) lyDoGhi = kiemTra(LY_DO, lyDo);
     if (cu) await c.query(`UPDATE diem_tuan SET huy_luc = now(), huy_boi_id = $2 WHERE id = $1`, [cu.id, p.nguoiDung.id]);
     const id = String((await c.query(
       `INSERT INTO diem_tuan (truong_id, nam_hoc_id, tuan_id, lop_id, tinh_trang, diem, uu_diem, han_che, nguoi_nhap_id, nhap_truc_tiep)

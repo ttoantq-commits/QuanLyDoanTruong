@@ -42,6 +42,9 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
           Đã có điểm {coDiem}/{b.dong.length} lớp. Ô để trống: giữ nguyên điểm đang có.
           {b.tuan.daChot && <span className="huy-hieu ml-2 bg-slate-800 text-white">Đã chốt</span>}
         </p>
+        {b.tuan.daChot ? (
+          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm">🔒 Tuần đã chốt nên không sửa được điểm. Muốn sửa, hãy đề nghị mở chốt ở chế độ <b>Chi tiết</b>.</p>
+        ) : (
         <FormHanhDong action={hdLuuTongKet} className="space-y-3">
           <input type="hidden" name="tuanId" value={b.tuan.id} />
           <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
@@ -59,11 +62,9 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
               </li>
             ))}
           </ul>
-          {b.tuan.daChot && (
-            <div><label className="nhan">Lý do sửa (tuần đã chốt)</label><input name="lyDo" required maxLength={500} className="o-nhap" /></div>
-          )}
           <NutGui>Lưu điểm {b.tuan.ten.toLowerCase()}</NutGui>
         </FormHanhDong>
+        )}
       </section>
 
       <section className="the space-y-3">
@@ -77,7 +78,7 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
         <FormHanhDong action={hdNhapExcelTongKet} xoaSauKhiXong className="space-y-3">
           <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
-          <div><label className="nhan">Lý do (chỉ cần khi sửa tuần đã chốt)</label><input name="lyDo" maxLength={500} className="o-nhap" /></div>
+          <p className="text-xs text-slate-500">Tuần đã chốt không nhận điểm từ file (cần mở chốt trước).</p>
           <NutGui>Tải lên và nhập</NutGui>
         </FormHanhDong>
       </section>
