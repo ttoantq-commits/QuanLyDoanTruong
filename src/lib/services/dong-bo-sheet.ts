@@ -295,10 +295,9 @@ async function ghiVaKiemTra(token: string, spreadsheetId: string, luoi: Luoi): P
   const vung = (r0: number, r1: number, c0: number, c1: number) => ({ sheetId: s.sheetId, startRowIndex: r0, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 });
   await gs.capNhat(token, spreadsheetId, [
     { unmergeCells: { range: vung(0, 2, 0, cotMoi) } },
-    { mergeCells: { range: vung(0, 1, 0, soCot), mergeType: "MERGE_ALL" } },
-    { mergeCells: { range: vung(1, 2, 0, soCot), mergeType: "MERGE_ALL" } },
-    { repeatCell: { range: vung(0, 1, 0, soCot), cell: { userEnteredFormat: { textFormat: { bold: true, fontSize: 14 }, horizontalAlignment: "CENTER" } }, fields: "userEnteredFormat(textFormat,horizontalAlignment)" } },
-    { repeatCell: { range: vung(1, 2, 0, soCot), cell: { userEnteredFormat: { textFormat: { italic: true, fontSize: 9 }, horizontalAlignment: "CENTER" } }, fields: "userEnteredFormat(textFormat,horizontalAlignment)" } },
+    // Không gộp ô tiêu đề: Google không cho gộp ô vắt qua cột cố định (2 cột STT, Lớp). Chữ tiêu đề tự tràn sang phải.
+    { repeatCell: { range: vung(0, 1, 0, soCot), cell: { userEnteredFormat: { textFormat: { bold: true, fontSize: 14 }, horizontalAlignment: "LEFT", wrapStrategy: "OVERFLOW_CELL" } }, fields: "userEnteredFormat(textFormat,horizontalAlignment,wrapStrategy)" } },
+    { repeatCell: { range: vung(1, 2, 0, soCot), cell: { userEnteredFormat: { textFormat: { italic: true, fontSize: 9 }, horizontalAlignment: "LEFT", wrapStrategy: "OVERFLOW_CELL" } }, fields: "userEnteredFormat(textFormat,horizontalAlignment,wrapStrategy)" } },
     { repeatCell: { range: vung(2, 4, 0, soCot), cell: { userEnteredFormat: { textFormat: { bold: true }, horizontalAlignment: "CENTER", backgroundColor: { red: 0.86, green: 0.91, blue: 0.98 } } }, fields: "userEnteredFormat(textFormat,horizontalAlignment,backgroundColor)" } },
     { repeatCell: { range: vung(4, soHang, 2, soCot), cell: { userEnteredFormat: { numberFormat: { type: "NUMBER", pattern: "0.##" }, horizontalAlignment: "CENTER" } }, fields: "userEnteredFormat(numberFormat,horizontalAlignment)" } },
     { repeatCell: { range: vung(2, soHang, soCot - 3, soCot), cell: { userEnteredFormat: { backgroundColor: { red: 1, green: 0.95, blue: 0.8 }, textFormat: { bold: true } } }, fields: "userEnteredFormat(backgroundColor,textFormat)" } },

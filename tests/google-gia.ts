@@ -94,6 +94,9 @@ export function caiGoogleGia() {
     if (duong.endsWith(":batchUpdate")) {
       for (const r of body.requests) {
         if (r.updateSheetProperties) { b.hang = r.updateSheetProperties.properties.gridProperties.rowCount; b.cot = r.updateSheetProperties.properties.gridProperties.columnCount; }
+        // Như Google thật: không gộp ô vắt qua ranh giới cột cố định (2 cột)
+        if (r.mergeCells && r.mergeCells.range.startColumnIndex < 2 && r.mergeCells.range.endColumnIndex > 2)
+          return json({ error: { message: "Invalid requests[].mergeCells: You can't merge frozen and non-frozen columns." } }, 400);
       }
       return json({ replies: [] });
     }
