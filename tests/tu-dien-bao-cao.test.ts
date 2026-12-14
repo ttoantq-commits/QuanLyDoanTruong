@@ -114,3 +114,14 @@ describe("Tự điền báo cáo tổng hợp kỳ", () => {
     expect(r.tuan.get("1")).toEqual({ tb: 8, cao: 10, thap: 6, soLop: 5 });
   });
 });
+
+describe("Địa danh xã/phường", () => {
+  it("báo cáo dùng tên xã/phường, cấp trên mặc định Đoàn xã/phường", async () => {
+    const { diaDanhBaoCao, capTrenMacDinh } = await import("@/lib/services/thong-tin-truong");
+    expect(diaDanhBaoCao("Xã Minh Quang", "Tuyên Quang")).toBe("Minh Quang");
+    expect(diaDanhBaoCao("", "Tuyên Quang")).toBe("Tuyên Quang");
+    expect(capTrenMacDinh("Xã Minh Quang")).toBe("Đoàn xã Minh Quang");
+    expect(capTrenMacDinh("Phường Hà Giang 1")).toBe("Đoàn phường Hà Giang 1");
+    expect(capTrenMacDinh("Lâm Bình")).toBe("Đoàn xã Lâm Bình");
+  });
+});

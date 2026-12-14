@@ -12,7 +12,7 @@ export async function hdLuuThongTinTruong(_: KetQua, f: FormData): Promise<KetQu
   try {
     await luuThongTinTruong(p, {
       tenTruong: s(f, "tenTruong"), tenDonVi: s(f, "tenDonVi"), capTren: s(f, "capTren"),
-      diaDanh: s(f, "diaDanh"), biThu: s(f, "biThu"), hieuTruong: s(f, "hieuTruong"),
+      diaDanh: s(f, "diaDanh"), xaPhuong: s(f, "xaPhuong"), biThu: s(f, "biThu"), hieuTruong: s(f, "hieuTruong"),
     }, await layIp());
     revalidatePath("/", "layout");
     return { thongBao: "Đã lưu thông tin trường.", lan: Date.now() };

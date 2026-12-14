@@ -28,12 +28,13 @@ export function FormDangKy({ google }: { google: { email: string; hoTen: string 
           <label className="nhan" htmlFor="maTruong">Mã trường (dùng khi đăng nhập, viết liền không dấu)</label>
           <input id="maTruong" name="maTruong" className="o-nhap uppercase" required pattern="[A-Za-z0-9_\-]{2,30}" autoCapitalize="characters" placeholder="MINHQUANG" />
         </div>
-        <div><label className="nhan" htmlFor="diaDanh">Tỉnh/thành, địa danh</label><input id="diaDanh" name="diaDanh" className="o-nhap" maxLength={100} placeholder="Tuyên Quang" /></div>
+        <div><label className="nhan" htmlFor="diaDanh">Tỉnh/thành</label><input id="diaDanh" name="diaDanh" className="o-nhap" maxLength={100} placeholder="Tuyên Quang" /></div>
+        <div><label className="nhan" htmlFor="xaPhuong">Xã/phường</label><input id="xaPhuong" name="xaPhuong" className="o-nhap" maxLength={100} placeholder="Xã Minh Quang" /></div>
       </fieldset>
       <fieldset className="space-y-3">
         <legend className="mb-1 font-bold">3. Tổ chức Đoàn</legend>
         <div><label className="nhan" htmlFor="tenDonVi">Tên đơn vị</label><input id="tenDonVi" name="tenDonVi" className="o-nhap" required maxLength={200} placeholder="Đoàn trường THPT Minh Quang" /></div>
-        <div><label className="nhan" htmlFor="capTren">Cấp trên trực tiếp</label><input id="capTren" name="capTren" className="o-nhap" maxLength={200} placeholder="Huyện Đoàn Lâm Bình" /></div>
+        <div><label className="nhan" htmlFor="capTren">Cấp trên trực tiếp</label><input id="capTren" name="capTren" className="o-nhap" maxLength={200} placeholder="Để trống = Đoàn xã/phường ở trên" /></div>
       </fieldset>
       {kq?.loi && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{kq.loi}</p>}
       <button className="nut-chinh w-full py-3 text-base" disabled={dangGui}>{dangGui ? "Đang tạo trường…" : "Đăng ký và vào hệ thống"}</button>

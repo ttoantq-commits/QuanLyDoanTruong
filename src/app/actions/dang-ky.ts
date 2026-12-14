@@ -17,7 +17,7 @@ export async function hanhDongDangKy(_: KetQua, f: FormData): Promise<KetQua> {
     if (!g && s(f, "matKhau") !== s(f, "nhapLai")) return { loi: "Mật khẩu nhập lại không khớp." };
     const r = await dangKyTruong({
       hoTen: s(f, "hoTen"), email: g ? g.email : s(f, "email"), matKhau: g ? undefined : s(f, "matKhau"), google: g ? { sub: g.sub } : undefined,
-      maTruong: s(f, "maTruong"), tenTruong: s(f, "tenTruong"), tenDonVi: s(f, "tenDonVi"), capTren: s(f, "capTren"), diaDanh: s(f, "diaDanh"),
+      maTruong: s(f, "maTruong"), tenTruong: s(f, "tenTruong"), tenDonVi: s(f, "tenDonVi"), capTren: s(f, "capTren"), diaDanh: s(f, "diaDanh"), xaPhuong: s(f, "xaPhuong"),
     }, { ip: await layIp(), thietBi: await layThietBi() });
     await datCookiePhien("TRUONG", r.token);
     if (g) jar.delete(COOKIE_CHO);

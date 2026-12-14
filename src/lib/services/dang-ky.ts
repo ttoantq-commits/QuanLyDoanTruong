@@ -3,6 +3,7 @@
 // thông tin tổ chức Đoàn của năm học đó, và ánh xạ email/Google → tài khoản. Người đăng ký vào thẳng hệ thống.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { capTrenMacDinh } from "@/lib/services/thong-tin-truong";
 import { giaoDich } from "@/lib/db";
 import { LoiNghiepVu } from "@/lib/loi";
 import { bamMatKhau, kiemTraMatKhauMoi } from "@/lib/auth/mat-khau";
@@ -23,6 +24,7 @@ const DANG_KY = z.object({
   tenDonVi: z.string().trim().min(1, "Vui lòng nhập tên đơn vị Đoàn (VD Đoàn trường THPT Minh Quang).").max(200, "Tên đơn vị quá dài."),
   capTren: z.string().trim().max(200, "Tên cấp trên quá dài."),
   diaDanh: z.string().trim().max(100, "Địa danh quá dài."),
+  xaPhuong: z.string().trim().max(100, "Tên xã/phường quá dài.").optional().default(""),
 });
 
 export type DangKy = z.input<typeof DANG_KY> & { matKhau?: string; google?: { sub: string } };
@@ -73,8 +75,8 @@ export async function dangKyTruong(v: DangKy, may: ThongTinMay = {}): Promise<{ 
     )).rows[0].id);
     await sinhTuanTrong(c, truongId, namHocId);
     await c.query(
-      `INSERT INTO to_chuc (truong_id, nam_hoc_id, ten_don_vi, cap_tren, dia_danh) VALUES ($1,$2,$3,$4,$5)`,
-      [truongId, namHocId, d.tenDonVi, d.capTren || null, d.diaDanh || null],
+      `INSERT INTO to_chuc (truong_id, nam_hoc_id, ten_don_vi, cap_tren, dia_danh, xa_phuong) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [truongId, namHocId, d.tenDonVi, d.capTren || capTrenMacDinh(d.xaPhuong) || null, d.diaDanh || null, d.xaPhuong || null],
     );
     await c.query(`INSERT INTO tai_khoan_chu (email, google_sub, truong_id, nguoi_dung_id, ip) VALUES ($1,$2,$3,$4,$5)`,
       [d.email, v.google?.sub ?? null, truongId, ndId, may.ip || null]);
