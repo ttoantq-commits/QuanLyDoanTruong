@@ -56,6 +56,8 @@ export function topVaCuoi<T extends LopHang>(dong: T[]): { top: T[]; cuoi: T[] }
 }
 const dVN = (s: string) => String(Math.round(Number(s) * 100) / 100).replace(".", ",");
 /** "10A1 (hạng 1, 98,5 điểm), 10A2 (hạng 2, 97 điểm)" */
+/** "10A2 (111 điểm), 10A7 (105 điểm)" */
+export const moTaDiem = (ds: LopHang[]) => ds.map((d) => `${d.tenLop} (${dVN(d.diem!)} điểm)`).join(", ");
 export const moTaLop = (ds: LopHang[]) => ds.map((d) => `${d.tenLop} (hạng ${d.hang}, ${dVN(d.diem!)} điểm)`).join(", ");
 /** "Lớp xếp thứ nhất: 10A1 (98,5 điểm); xếp thứ nhì: 10A2, 10A3 (90 điểm); xếp thứ ba: 11B1 (88 điểm)." — hạng 1, 2, 3 (đồng hạng ghi chung). */
 export function baHangDau(dong: LopHang[]): string {

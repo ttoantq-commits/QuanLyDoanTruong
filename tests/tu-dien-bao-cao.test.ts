@@ -26,10 +26,10 @@ describe("Tự điền báo cáo tuần", () => {
     expect(k.nhanXetChung).toMatch(/2\/3 lớp/);
     expect(k.nhanXetChung).toMatch(/Lớp xếp thứ nhất: 10A1 \(98,5 điểm\); xếp thứ nhì: 10A2 \(90 điểm\)\./);
     expect(k.nhanXetChung).not.toMatch(/Nổi bật|Vi phạm chủ yếu|dẫn đầu|xếp cuối|Chưa có điểm/);
-    expect(k.uuDiem).not.toMatch(/dẫn đầu|top 3/);
-    expect(k.hanChe).not.toMatch(/xếp cuối/);
-    expect(k.uuDiem).toMatch(/- Lớp 10A1 \(98,5 điểm, hạng 1\):\n  \+ Học tập: 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
-    expect(k.hanChe).toMatch(/- Lớp 10A2 \(90 điểm, hạng 2\):\n  \+ Nền nếp: 01 đi học muộn \(Trần Cường\)\./);
+    expect(k.uuDiem).toMatch(/^- Ba tập thể dẫn đầu: 10A1 \(98,5 điểm\), 10A2 \(90 điểm\)\./);
+    expect(k.uuDiem).not.toMatch(/top 3|tập thể lớp/);
+    expect(k.uuDiem).toMatch(/- Lớp 10A1 \(xếp thứ nhất\):\n  \+ Học tập: 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
+    expect(k.hanChe).toMatch(/- Lớp 10A2 \(xếp thứ 2\):\n  \+ Nền nếp: 01 đi học muộn \(Trần Cường\)\./);
     expect(k.uuDiem).not.toMatch(/Lớp sạch đẹp/);
     expect(k.chuThich).toBe("");
     expect(k.hanChe).toMatch(/chưa có điểm: 11A1/);

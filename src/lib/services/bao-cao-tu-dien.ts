@@ -3,7 +3,7 @@
 import type { BaoCaoTuan, MucThongKe } from "@/lib/services/bao-cao";
 import type { BaoCaoKy } from "@/lib/services/bao-cao-ky";
 import { ngayVN } from "@/lib/dinh-dang";
-import { baHangDau, noiBatThuHang } from "@/lib/services/thu-hang";
+import { baHangDau, moTaDiem, noiBatThuHang, topVaCuoi } from "@/lib/services/thu-hang";
 
 export type BanTuDien = { nhanXetChung: string; uuDiem: string; hanChe: string; chuThich: string };
 
@@ -35,7 +35,7 @@ const DONG_MAY = [
   /^Trong (tuần|đợt|học kỳ|năm học|\S+ \d+).*(đội cờ đỏ|được chấm điểm thi đua)/i,
   /^- Còn \d+ lớp chưa có điểm/, /^- (Lớp|Các chi đoàn|Chi đoàn) (tiêu biểu|cần cố gắng)/,
   /^- (Ba tập thể|Ba chi đoàn) (dẫn đầu|xếp cuối)/, /^- Lớp thực hiện tốt nền nếp, không có vi phạm/,
-  /^- Lớp \S+ \([\d,]+ điểm, hạng \d+\):$/, /^- Lớp \S+:$/, /^\+ (Nền nếp|Học tập)/,
+  /^- Lớp \S+ \([\d,]+ điểm, hạng \d+\):$/, /^- Lớp \S+ \(xếp thứ \S+\):$/, /^- Lớp \S+:$/, /^\+ (Nền nếp|Học tập)/,
   /^- Lớp \S+: (\d{2} |không có vi phạm)/, /^- Trong .*chưa được chấm điểm/, /^- Cờ đỏ chưa chấm điểm/,
   /^- Chi đoàn (có nhiều|không có vi phạm|còn tuần chưa có điểm|xếp cuối nhiều nhất|trong 3 vị trí cuối)/,
   /^- (Học tập|Nền nếp, việc tốt|Nền nếp): \d{2} .*\(nhiều nhất:/, /^- Có \d{2} học sinh có thành tích nổi bật/,
@@ -82,11 +82,19 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
       g.n += x.soLan; g.hs.set(tenHs(x), (g.hs.get(tenHs(x)) ?? 0) + x.soLan); m.set(x.noiDung.trim(), g);
     }
     return [...m].sort((a, b) => b[1].n - a[1].n)
-      .map(([nd, g]) => `${hai(g.n)} ${thuong(nd)} (${[...g.hs].map(([t, n]) => (n > 1 ? `${t} – ${hai(n)} lần` : t)).join(", ")})`).join("; ");
+      .map(([nd, g]) => {
+        // Ghi nhận cho cả lớp: không ghi "(tập thể lớp)"; chỉ nêu tên học sinh
+        const ten = [...g.hs].filter(([t]) => t !== "tập thể lớp").map(([t, n]) => (n > 1 ? `${t} – ${hai(n)} lần` : t));
+        return `${hai(g.n)} ${thuong(nd)}${ten.length ? ` (${ten.join(", ")})` : ""}`;
+      }).join("; ");
   };
-  const tieuDeLop = (d: BaoCaoTuan["dong"][number]) => `- Lớp ${d.tenLop}${d.tinhTrang === "CO_DIEM" && d.diem !== null ? ` (${diemVN(d.diem)} điểm, hạng ${d.hang})` : ""}:`;
+  const tieuDeLop = (d: BaoCaoTuan["dong"][number]) =>
+    `- Lớp ${d.tenLop}${d.tinhTrang === "CO_DIEM" && d.diem !== null && d.hang ? ` (xếp thứ ${d.hang === 1 ? "nhất" : d.hang})` : ""}:`;
+  const tc = topVaCuoi(bc.dong);
   const uu: string[] = [];
+  if (tc.top.length) uu.push(`- Ba tập thể dẫn đầu: ${moTaDiem(tc.top)}.`);
   const han: string[] = [];
+  if (tc.cuoi.length) han.push(`- Ba tập thể xếp cuối: ${moTaDiem(tc.cuoi)}.`);
   const khongViPham: string[] = [];
   for (const d of bc.dong) {
     const nnTot = chiTiet(d.thongKe.viecTot), htTot = chiTiet(d.thongKe.hocTapTot);
@@ -165,7 +173,9 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const nb = Object.fromEntries(noiBatThuHang(bc.dong).map((x) => [x.khoa, x]));
   const cau = (k: string) => (nb[k]?.soTuan ? `${nb[k].lop.join(", ")} (${hai(nb[k].soTuan)} tuần)` : "");
 
+  const tcKy = topVaCuoi(bc.dong);
   const uu: string[] = [];
+  if (tcKy.top.length) uu.push(`- Ba chi đoàn dẫn đầu: ${moTaDiem(tcKy.top)}.`);
   const nhieuTot = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viecTot + d.hocTapTot })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   if (nhieuTot.length) uu.push(`- Chi đoàn có nhiều việc tốt, thành tích học tập: ${nhieuTot.slice(0, 5).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
   const hocTot = theoNoiDung("hocTapTot");
@@ -185,6 +195,7 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const hocKem = theoNoiDung("hocTapKem");
   if (hocKem.length) han.push(`- Học tập: ${cum(hocKem)}.`);
   const nhieuVp = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viPham + d.hocTapKem })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  if (tcKy.cuoi.length) han.push(`- Ba chi đoàn xếp cuối: ${moTaDiem(tcKy.cuoi)}.`);
   if (nhieuVp.length) han.push(`- Chi đoàn có nhiều vi phạm: ${nhieuVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
   const cuoi = [cau("cuoi") && `xếp cuối nhiều nhất: ${cau("cuoi")}`, cau("cuoi3") && `trong 3 vị trí cuối nhiều nhất: ${cau("cuoi3")}`].filter(Boolean);
   if (cuoi.length) han.push(`- Chi đoàn ${cuoi.join("; ")}.`);
