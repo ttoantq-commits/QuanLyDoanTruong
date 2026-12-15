@@ -8,10 +8,8 @@ import { danhSachNamHoc, hocKyMacDinh, type HocKy } from "@/lib/services/nam-hoc
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdDatNamHienTai, hdSuaNamHoc, hdTaoNamHoc } from "@/app/actions/cau-hinh";
-import { ngayVN } from "@/lib/dinh-dang";
 
 export const metadata: Metadata = { title: "Năm học" };
-const CACH_CHAM = { NHAP_TONG: "Nhập tổng điểm", THEO_TIEU_CHI: "Chấm theo tiêu chí" };
 
 function OHocKy({ hk }: { hk?: HocKy | null }) {
   return (
@@ -56,25 +54,19 @@ export default async function TrangNamHoc() {
       <section className="space-y-3">
         {ds.map((n) => (
           <div key={n.id} className="the">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            {!sua ? (
+              <div className="flex items-center gap-2">
                 <span className="font-bold">{n.ten}</span>
-                {n.hienTai && <span className="huy-hieu ml-2 bg-green-100 text-green-800">Năm hiện tại</span>}
-                <div className="text-sm text-slate-500">{ngayVN(n.tuNgay)} – {ngayVN(n.denNgay)} · {CACH_CHAM[n.cheDoCham]}</div>
-                {n.hocKy && (
-                  <div className="text-sm text-slate-500">
-                    HK1: {ngayVN(n.hocKy.hk1Tu)} – {ngayVN(n.hocKy.hk1Den)} · HK2: {ngayVN(n.hocKy.hk2Tu)} – {ngayVN(n.hocKy.hk2Den)}
-                  </div>
-                )}
+                {n.hienTai && <span className="huy-hieu bg-green-100 text-green-800">Năm hiện tại</span>}
               </div>
-              {sua && !n.hienTai && (
-                <FormHanhDong action={hdDatNamHienTai}><input type="hidden" name="id" value={n.id} /><NutGui className="nut-phu nut-nho">Đặt làm năm hiện tại</NutGui></FormHanhDong>
-              )}
-            </div>
-            {sua && (
-              <details name="sua" className="mt-2">
-                <summary className="sua cursor-pointer text-sm text-doan">Sửa</summary>
-                <FormHanhDong action={hdSuaNamHoc} className="mt-2 grid gap-3 sm:grid-cols-4 sm:items-end">
+            ) : (
+              <details name="sua">
+                <summary className="sua flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+                  <span className="font-bold">{n.ten}</span>
+                  {n.hienTai && <span className="huy-hieu bg-green-100 text-green-800">Năm hiện tại</span>}
+                  <span className="ml-auto inline-flex items-center gap-1 text-sm text-doan">Sửa</span>
+                </summary>
+                <FormHanhDong action={hdSuaNamHoc} className="mt-3 grid gap-3 sm:grid-cols-4 sm:items-end">
                   <input type="hidden" name="id" value={n.id} />
                   <div><label className="nhan">Từ ngày</label><ONgay name="tuNgay" defaultValue={n.tuNgay} required /></div>
                   <div><label className="nhan">Đến ngày</label><ONgay name="denNgay" defaultValue={n.denNgay} required /></div>
@@ -87,8 +79,13 @@ export default async function TrangNamHoc() {
                   <OHocKy hk={n.hocKy ?? hocKyMacDinh(n.tuNgay, n.denNgay)} />
                   <NutGui className="nut-phu">Lưu</NutGui>
                 </FormHanhDong>
-                {!n.hienTai && <NutXoa action={hdXoaNamHoc} id={n.id} hoi={`Xóa năm học ${n.ten}? Chỉ xóa được khi chưa có lớp, điểm.`} className="mt-2 block" />}
-                <p className="mt-1 text-xs text-slate-500">Cách chấm bị khóa khi năm học đã có điểm. Để trống cả 4 ô học kỳ thì tự chia: HK1 = 18 tuần đầu.</p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {!n.hienTai && (
+                    <FormHanhDong action={hdDatNamHienTai}><input type="hidden" name="id" value={n.id} /><NutGui className="nut-phu nut-nho">Đặt làm năm hiện tại</NutGui></FormHanhDong>
+                  )}
+                  {!n.hienTai && <NutXoa action={hdXoaNamHoc} id={n.id} hoi={`Xóa năm học ${n.ten}? Chỉ xóa được khi chưa có lớp, điểm.`} />}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">Cách chấm bị khóa khi năm học đã có điểm. Để trống 4 ô học kỳ thì HK1 = 18 tuần đầu.</p>
               </details>
             )}
           </div>
