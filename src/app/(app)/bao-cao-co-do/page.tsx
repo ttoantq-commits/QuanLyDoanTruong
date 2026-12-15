@@ -31,6 +31,26 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
   const url = (t: string, l?: string) => `/bao-cao-co-do?tuan=${t}${l ? `&lop=${l}` : ""}`;
   const tot = chon?.ghiNhan.filter((g) => g.diem > 0) ?? [];
   const xau = chon?.ghiNhan.filter((g) => g.diem < 0) ?? [];
+  const hai = (n: number) => String(n).padStart(2, "0");
+  const thuong = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  // Gộp theo nội dung: số lượt + tên học sinh (ghi cho cả lớp = "tập thể lớp"), nhiều lượt trước.
+  const gop = (ds: typeof tot) => {
+    const m = new Map<string, { noiDung: string; n: number; ten: string[] }>();
+    for (const g of ds) {
+      const x = m.get(g.noiDung) ?? { noiDung: thuong(g.noiDung), n: 0, ten: [] };
+      x.n++;
+      const ten = g.caLop ? "tập thể lớp" : g.hoTen;
+      if (!x.ten.includes(ten)) x.ten.push(ten);
+      m.set(g.noiDung, x);
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  };
+  const tongPhan = (ph: string) => Math.round((chon?.ghiNhan.filter((g) => g.phan === ph).reduce((a, g) => a + g.diem, 0) ?? 0) * 100) / 100;
+  const va = (ds: string[]) => ds.length <= 1 ? (ds[0] ?? "") : `${ds.slice(0, -1).join(", ")} và ${ds[ds.length - 1]}`;
+  const nhomTot = gop(tot);
+  const coNn = xau.some((g) => g.phan === "NEN_NEP"), coHt = xau.some((g) => g.phan === "HOC_TAP");
+  const phanXau = coNn && coHt ? "nền nếp, học tập" : coHt ? "học tập" : "nền nếp";
+  const coDau = (v: number) => `${v > 0 ? "+" : ""}${diemVN(String(v))}`;
 
   return (
     <div className="space-y-4">
@@ -77,13 +97,47 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
             <div className="font-bold underline underline-offset-4">ĐOÀN TNCS HỒ CHÍ MINH</div>
           </div>
           <div className="text-center">
-            <h2 className="text-[13pt] font-bold uppercase">Báo cáo kết quả kiểm tra lớp {chon.tenLop}</h2>
-            <div className="italic">{bc.tuan.ten} (từ {ngayVN(bc.tuan.tuNgay)} đến {ngayVN(bc.tuan.denNgay)})</div>
+            <h2 className="text-[13pt] font-bold uppercase">Báo cáo thi đua {bc.tuan.ten}</h2>
+            <div className="italic">(Từ ngày {ngayVN(bc.tuan.tuNgay)} đến ngày {ngayVN(bc.tuan.denNgay)})</div>
           </div>
-          <p><b>Người kiểm tra:</b> {chon.nguoiCham.length ? chon.nguoiCham.join(", ") : `cờ đỏ lớp ${chon.tenLopCham}`}</p>
-          <p><b>Điểm tuần:</b> {chon.tinhTrang === "CO_DIEM" ? <b>{diemVN(chon.diem)}</b> : chon.tinhTrang === "KHONG_CHAM" ? `Không chấm (${chon.lyDoKhongCham ?? ""})` : "chưa nhập"}</p>
-          {chon.uuDiem && <p className="whitespace-pre-line"><b>Ưu điểm:</b> {chon.uuDiem}</p>}
-          {chon.hanChe && <p className="whitespace-pre-line"><b>Hạn chế:</b> {chon.hanChe}</p>}
+          <p>Đội cờ đỏ lớp {chon.tenLopCham}{chon.nguoiCham.length ? <> gồm {hai(chon.nguoiCham.length)} thành viên: {va(chon.nguoiCham)}</> : ""}.</p>
+          <p>Lớp được kiểm tra: <b>{chon.tenLop}</b>.</p>
+          <p className="font-bold">I. NHẬN XÉT CHUNG</p>
+          <p>Trong {bc.tuan.ten.toLowerCase()} (từ ngày {ngayVN(bc.tuan.tuNgay)} đến ngày {ngayVN(bc.tuan.denNgay)}), đội cờ đỏ lớp {chon.tenLopCham} đã tiến hành theo dõi, kiểm tra và chấm điểm thi đua đối với lớp {chon.tenLop}.</p>
+          {chon.tinhTrang === "KHONG_CHAM" ? <p>Tuần này lớp không chấm{chon.lyDoKhongCham ? ` (${chon.lyDoKhongCham})` : ""}.</p> : (<>
+            <p>Kết quả thi đua trong tuần như sau:</p>
+            <ul className="list-disc pl-10">
+              {bc.diemGoc !== 0 && <li>Điểm chuẩn: {diemVN(String(bc.diemGoc))} điểm.</li>}
+              <li>Điểm nền nếp: {coDau(tongPhan("NEN_NEP"))} điểm.</li>
+              <li>Điểm học tập: {coDau(tongPhan("HOC_TAP"))} điểm.</li>
+              <li>Tổng điểm: <b>{chon.tinhTrang === "CO_DIEM" ? `${diemVN(chon.diem)} điểm` : "chưa nhập"}</b>.</li>
+            </ul>
+          </>)}
+          <p>
+            {chon.ghiNhan.length === 0 ? "Trong tuần, lớp không có ghi nhận nào."
+              : <>Trong tuần, tập thể lớp có {hai(tot.length)} lượt việc tốt và thành tích học tập{xau.length > 0 ? <>, đồng thời có {hai(xau.length)} lượt vi phạm về {phanXau}</> : ", không có vi phạm"}.
+                {nhomTot.length > 0 && <> Cụ thể, lớp có {nhomTot.map((x, i) => <span key={i}>{i > 0 ? (i === nhomTot.length - 1 ? " và " : "; ") : ""}{hai(x.n)} lượt {x.noiDung}<sup>{i + 1}</sup></span>)}.</>}</>}
+          </p>
+          <p className="font-bold">II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG TUẦN</p>
+          {([["1. Ưu điểm", tot, chon.uuDiem, "nền nếp và việc tốt"], ["2. Hạn chế", xau, chon.hanChe, "nền nếp"]] as const).map(([ten, ds, them, nhanNn]) => (
+            <div key={ten}>
+              <p className="font-bold">{ten}</p>
+              <ul className="list-disc pl-10">
+                {ds.length === 0 && !them && <li>Không có.</li>}
+                {(["NEN_NEP", "HOC_TAP"] as const).map((ph) => {
+                  const g = gop(ds.filter((x) => x.phan === ph));
+                  return g.length > 0 && <li key={ph}>Về {ph === "NEN_NEP" ? nhanNn : "học tập"}: {g.map((x) => `Có ${hai(x.n)} lượt ${x.noiDung}, gồm: ${va(x.ten)}`).join("; ")}.</li>;
+                })}
+                {them && <li className="whitespace-pre-line">{them}</li>}
+              </ul>
+            </div>
+          ))}
+          {nhomTot.length > 0 && (
+            <div className="text-[12pt]">
+              {nhomTot.map((x, i) => <p key={i}><sup>{i + 1}</sup> {x.noiDung.charAt(0).toUpperCase() + x.noiDung.slice(1)}: {va(x.ten)}.</p>)}
+            </div>
+          )}
+          {chon.ghiNhan.length > 0 && <p className="font-bold">III. CHI TIẾT GHI NHẬN</p>}
           {[["Việc tốt, thành tích", tot], ["Vi phạm", xau]].map(([ten, ds]) => (ds as typeof tot).length > 0 && (
             <div key={ten as string}>
               <p className="font-bold">{ten as string} ({(ds as typeof tot).length})</p>
@@ -98,7 +152,6 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
               </table>
             </div>
           ))}
-          {!chon.ghiNhan.length && <p className="italic">Không có ghi nhận nào trong tuần.</p>}
           <div className="pt-4 break-inside-avoid">
             <p className="text-right italic">{ky.diaDanh ? `${ky.diaDanh}, ngày` : "Ngày"} {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</p>
             <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-8 text-center">

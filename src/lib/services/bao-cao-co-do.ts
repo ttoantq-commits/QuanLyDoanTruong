@@ -8,7 +8,7 @@ import { ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import { danhSachPhanCong } from "@/lib/services/cham-diem";
 
-export type GhiNhanBc = { ngay: string; hoTen: string; noiDung: string; diem: number; ghiChu: string | null };
+export type GhiNhanBc = { ngay: string; hoTen: string; noiDung: string; diem: number; ghiChu: string | null; phan: "NEN_NEP" | "HOC_TAP"; caLop: boolean };
 export type BaoCaoLopCoDo = {
   lopId: string; tenLop: string; lopChamId: string; tenLopCham: string; nguoiCham: string[];
   tinhTrang: string | null; diem: string | null; uuDiem: string | null; hanChe: string | null; lyDoKhongCham: string | null;
@@ -17,7 +17,7 @@ export type BaoCaoLopCoDo = {
 
 const QT = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH"] as const;
 
-export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan: { id: string; ten: string; tuNgay: string; denNgay: string }; ds: BaoCaoLopCoDo[] }> {
+export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan: { id: string; ten: string; tuNgay: string; denNgay: string }; diemGoc: number; ds: BaoCaoLopCoDo[] }> {
   batBuocVaiTro(p, ...QT, "CO_DO", "GVCN");
   kiemTra(ID, tuanId);
   if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
@@ -42,20 +42,22 @@ export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan
       if (xemHet || lopCuaCoDo.has(lop)) return true;
       return lopGvcn.includes(lop);
     });
-    if (!thay.length) return { tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, ds: [] };
+    const diemGoc = Number((await c.query(`SELECT diem_goc FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0]?.diem_goc ?? 0);
+    if (!thay.length) return { tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, diemGoc, ds: [] };
     const ids = thay.map((x) => String(x.lop_bi_cham_id));
     const dt = (await c.query(
       `SELECT lop_id, tinh_trang, diem::text, uu_diem, han_che, ly_do_khong_cham FROM diem_tuan
         WHERE tuan_id = $1 AND huy_luc IS NULL AND lop_id = ANY($2::bigint[])`, [tuanId, ids])).rows;
     const gn = (await c.query(
-      `SELECT g.lop_id, g.ngay::text, coalesce(g.ten_hs_chup, 'Cả lớp') AS ho_ten, g.ten_chup, g.diem_chup::float AS diem, g.ghi_chu
-         FROM ghi_nhan g WHERE g.tuan_id = $1 AND g.huy_luc IS NULL AND g.lop_id = ANY($2::bigint[]) ORDER BY g.ngay, g.id`, [tuanId, ids])).rows;
+      `SELECT g.lop_id, g.ngay::text, coalesce(g.ten_hs_chup, 'Cả lớp') AS ho_ten, g.ten_chup, g.diem_chup::float AS diem, g.ghi_chu,
+              coalesce(tc.phan, 'NEN_NEP') AS phan, g.hoc_sinh_id IS NULL AS ca_lop
+         FROM ghi_nhan g LEFT JOIN tieu_chi tc ON tc.id = g.tieu_chi_id WHERE g.tuan_id = $1 AND g.huy_luc IS NULL AND g.lop_id = ANY($2::bigint[]) ORDER BY g.ngay, g.id`, [tuanId, ids])).rows;
     const cd = (await c.query(`SELECT lop_id, ho_ten FROM co_do WHERE nam_hoc_id = $1 AND dang_dung ORDER BY ho_ten`, [nh.id])).rows;
     // Chỉ cờ đỏ lớp chấm thấy bản chưa gửi; Đoàn trường, BGH, GVCN chỉ đọc được sau khi cờ đỏ bấm Gửi.
     const daGuiLop = (lop: string) => gui.some((g) => String(g.lop_id) === lop && g.gui_luc);
     const hien = thay.filter((x) => { const lop = String(x.lop_bi_cham_id); return lopCuaCoDo.has(lop) || daGuiLop(lop); });
     return {
-      tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay },
+      tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, diemGoc,
       ds: hien.map((x) => {
         const lop = String(x.lop_bi_cham_id);
         const d = dt.find((r) => String(r.lop_id) === lop);
@@ -64,7 +66,7 @@ export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan
           lopId: lop, tenLop: x.ten_bi, lopChamId: String(x.lop_cham_id), tenLopCham: x.ten_cham,
           nguoiCham: cd.filter((r) => String(r.lop_id) === String(x.lop_cham_id)).map((r) => r.ho_ten),
           tinhTrang: d?.tinh_trang ?? null, diem: d?.diem ?? null, uuDiem: d?.uu_diem ?? null, hanChe: d?.han_che ?? null, lyDoKhongCham: d?.ly_do_khong_cham ?? null,
-          ghiNhan: gn.filter((r) => String(r.lop_id) === lop).map((r) => ({ ngay: r.ngay, hoTen: r.ho_ten, noiDung: r.ten_chup, diem: r.diem, ghiChu: r.ghi_chu })),
+          ghiNhan: gn.filter((r) => String(r.lop_id) === lop).map((r) => ({ ngay: r.ngay, hoTen: r.ho_ten, noiDung: r.ten_chup, diem: r.diem, ghiChu: r.ghi_chu, phan: r.phan, caLop: r.ca_lop })),
           daGui: g ? new Date(g.gui_luc).toISOString() : null, nguoiGui: g?.ho_ten ?? null,
           guiDuoc: coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") || lopCuaCoDo.has(lop),
         };
