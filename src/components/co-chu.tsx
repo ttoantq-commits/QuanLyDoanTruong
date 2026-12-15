@@ -19,13 +19,11 @@ export function CoChu() {
     apDung(MUC_CO_CHU[n]);
     try { localStorage.setItem("co-chu", String(MUC_CO_CHU[n])); } catch { /* trình duyệt chặn lưu */ }
   };
-  const nut = "flex h-8 min-w-9 items-center justify-center rounded-lg border border-slate-300 px-2 font-semibold hover:bg-slate-50";
+  const nut = "flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 font-semibold text-white hover:bg-white/15";
   return (
-    <div className="flex items-center gap-2 px-3 py-2 text-[15px] font-medium">
-      <span className="mr-auto">Cỡ chữ</span>
-      <button type="button" className={`${nut} text-[13px]`} onClick={() => doi(-1)} aria-label="Giảm cỡ chữ">A−</button>
-      <button type="button" className={`${nut} text-[13px]`} onClick={() => doi("goc")} aria-label="Cỡ chữ mặc định" title="Mặc định">A</button>
-      <button type="button" className={`${nut} text-[17px]`} onClick={() => doi(1)} aria-label="Tăng cỡ chữ">A+</button>
+    <div className="flex items-center gap-0.5" role="group" aria-label="Cỡ chữ">
+      <button type="button" className={`${nut} text-[13px]`} onClick={() => doi(-1)} aria-label="Giảm cỡ chữ" title="Giảm cỡ chữ">A−</button>
+      <button type="button" className={`${nut} text-[17px]`} onClick={() => doi(1)} aria-label="Tăng cỡ chữ" title="Tăng cỡ chữ">A+</button>
     </div>
   );
 }

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { mucDangMo, type MucMenu } from "@/lib/menu";
 import { BieuTuongIcon } from "@/components/bieu-tuong";
 import { hanhDongDangXuat } from "@/app/actions/xac-thuc";
-import { CoChu } from "@/components/co-chu";
 
 
 export function MenuTrai({ muc, tieuDe, phuDe, coQtht = false }: { muc: MucMenu[]; tieuDe: string; phuDe: string; coQtht?: boolean }) {
@@ -69,7 +68,6 @@ export function MenuTrai({ muc, tieuDe, phuDe, coQtht = false }: { muc: MucMenu[
                 <BieuTuongIcon ten="khoa" />Quản trị hệ thống
               </Link>
             )}
-            <CoChu />
             <Link href="/doi-mat-khau"
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium ${d === "/doi-mat-khau" ? "bg-blue-50 text-doan" : "hover:bg-slate-50"}`}>
               <BieuTuongIcon ten="khoa" />Đổi mật khẩu

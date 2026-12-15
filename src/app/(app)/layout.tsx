@@ -8,6 +8,7 @@ import { tenDonViDoan } from "@/lib/services/thong-tin-truong";
 import { canBoSungEmail } from "@/lib/services/dong-bo-sheet";
 import { redirect } from "next/navigation";
 import { SCRIPT_CO_CHU } from "@/lib/co-chu";
+import { CoChu } from "@/components/co-chu";
 
 export default async function BoCucUngDung({ children }: { children: React.ReactNode }) {
   const p = await batBuocDangNhap();
@@ -27,6 +28,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
                 {p.namHoc ? `Năm học ${p.namHoc.ten}` : "Chưa có năm học hiện tại"}
               </div>
             </Link>
+            <CoChu />
             <ChuongThongBao />
             <Link href="/tai-khoan-cua-toi" title="Thông tin cá nhân, đổi mật khẩu" className="hidden shrink-0 rounded-lg px-2 py-1 text-right text-xs text-blue-100 hover:bg-white/10 sm:block">
               <div className="font-semibold text-white">{p.nguoiDung.hoTen}</div>
