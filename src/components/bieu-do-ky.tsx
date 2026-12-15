@@ -42,7 +42,7 @@ export function BieuDoDiemLop({ dong }: { dong: { tenLop: string; diem: string |
   const H = tren + ds.length * hang + 8;
   const x = (v: number) => trai + ((v - lo) / (hi - lo || 1)) * (W - trai - phai);
   return (
-    <Khung tieuDe="Biểu đồ 1. Tổng điểm các lớp" phu={`Sắp xếp từ cao xuống thấp; đường đứt nét là tổng điểm bình quân một lớp (${so(tb)}).`}>
+    <Khung tieuDe="Biểu đồ 1. Tổng điểm thi đua của các lớp" phu={`Sắp xếp từ cao xuống thấp; đường đứt nét là tổng điểm bình quân một lớp (${so(tb)}).`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Tổng điểm các lớp" fontFamily="inherit">
         {m.map((t) => (
           <g key={t}>
@@ -79,7 +79,7 @@ export function BieuDoTopCuoi({ dong }: { dong: { tenLop: string; thuHang: ThuHa
   const H = tren + ds.length * hang + 8;
   const r = (n: number) => (n / max) * nua;
   return (
-    <Khung tieuDe="Biểu đồ 2. Số tuần lọt vào top 3 và 3 vị trí cuối" phu="Mỗi thanh là số tuần; lớp càng ở trên càng ổn định ở nhóm đầu.">
+    <Khung tieuDe="Biểu đồ 2. Số tuần lọt top 3 và số tuần thuộc 3 vị trí cuối" phu="Mỗi thanh là số tuần; lớp càng ở trên càng ổn định ở nhóm đầu.">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Số tuần top 3 và 3 vị trí cuối theo lớp" fontFamily="inherit">
         <g fontSize={11} fill={CHU_PHU}>
           <rect x={giua - 100} y={4} width={10} height={10} rx={2} fill={CAM} /><text x={giua - 86} y={13}>3 vị trí cuối</text>
@@ -121,7 +121,7 @@ export function BieuDoDienBien({ ds }: { ds: DienBienTuan[] }) {
   const buocNhan = Math.ceil(ds.length / 14);
   const dai = [...ds.map((d, i) => `${x(i)},${y(d.cao)}`), ...ds.map((d, i) => `${x(i)},${y(d.thap)}`).reverse()].join(" ");
   return (
-    <Khung tieuDe="Biểu đồ 3. Diễn biến điểm thi đua qua các tuần" phu="Đường: điểm TB toàn trường; dải nhạt: từ lớp thấp nhất đến lớp cao nhất trong tuần.">
+    <Khung tieuDe="Biểu đồ 3. Diễn biến điểm thi đua bình quân qua các tuần" phu="Đường: điểm TB toàn trường; dải nhạt: từ lớp thấp nhất đến lớp cao nhất trong tuần.">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Diễn biến điểm TB toàn trường theo tuần" fontFamily="inherit">
         {m.map((t) => (
           <g key={t}>

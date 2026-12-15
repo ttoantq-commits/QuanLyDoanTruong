@@ -73,7 +73,7 @@ describe("Tự điền báo cáo tổng hợp kỳ", () => {
     const d = (tenLop: string, diem: string | null, hang: number | null, muc: Partial<Record<"viecTot" | "viPham" | "hocTapTot" | "hocTapKem", Record<string, number>>>) => {
       const m = { viecTot: {}, viPham: {}, hocTapTot: {}, hocTapKem: {}, ...muc };
       const tong = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
-      return { lopId: tenLop, tenLop, soTuan: 10, diem, hang, viecTot: tong(m.viecTot), viPham: tong(m.viPham), hocTapTot: tong(m.hocTapTot), hocTapKem: tong(m.hocTapKem), diemCong: 0, diemTru: 0, muc: m, thuHang: { hang1: hang === 1 ? 6 : 0, top3: 8, cuoi: hang === 2 ? 5 : 0, cuoi3: 0, hangCao: 1, hangThap: 4 } };
+      return { lopId: tenLop, tenLop, soTuan: 10, diem, hang, viecTot: tong(m.viecTot), viPham: tong(m.viPham), hocTapTot: tong(m.hocTapTot), hocTapKem: tong(m.hocTapKem), diemCong: 0, diemTru: 0, diemNenNep: 0, diemHocTap: 0, muc: m, thuHang: { hang1: hang === 1 ? 6 : 0, top3: 8, cuoi: hang === 2 ? 5 : 0, cuoi3: 0, hangCao: 1, hangThap: 4 } };
     };
     const k = tuDienBaoCaoKy({
       loai: "HK1", id: null, tieuDe: "Học kỳ 1", soTuan: 10, daGui: null, nguoiGui: null, chuaGui: false, laQuanTri: true, lopGvcn: [],
@@ -81,14 +81,16 @@ describe("Tự điền báo cáo tổng hợp kỳ", () => {
       viPham: [], tot: [],
       hsNoiBat: [{ hoTen: "Nguyễn Văn An", lopId: "10A1", tenLop: "10A1", soLan: 3, tongDiem: 6, chiTiet: "Điểm 10 ×3" }],
       nhanXet: { noiDung: "", uuDiem: "", hanChe: "", chuThich: "" }, dienBien: [],
+      hsNoiBatMuc: [{ noiDung: "Điểm 10", hoTen: "Nguyễn Văn An", tenLop: "10A1" }, { noiDung: "Nhặt được của rơi", hoTen: "Lê Bình", tenLop: "10A2" }, { noiDung: "Điểm 10", hoTen: "Nguyễn Văn An", tenLop: "10A1" }],
+      chamThieu: [{ tuan: "Tuần 17", soTuan: 17, lopCham: "10A1", lopBiCham: "10A3" }, { tuan: "Tuần 15", soTuan: 15, lopCham: "11B3", lopBiCham: "10A4" }],
     });
-    expect(k.nhanXetChung).toMatch(/Lớp xếp thứ nhất: 10A1 \(95 điểm\); xếp thứ nhì: 10A2 \(90 điểm\)\.$/);
-    expect(k.hanChe).toMatch(/xếp cuối nhiều nhất: 10A2 \(05 tuần\)/);
-    expect(k.uuDiem).toMatch(/05 điểm 10 \(nhiều nhất: 10A1 – 05\)/);
-    expect(k.hanChe).toMatch(/04 đi học muộn \(nhiều nhất: 10A2 – 04\)/);
-    expect(k.uuDiem).toMatch(/01 học sinh có thành tích nổi bật¹/);
+    expect(k.nhanXetChung).toMatch(/có 02\/02 lớp được ghi nhận kết quả, tổng điểm bình quân mỗi lớp đạt 92,5 điểm\.\nDẫn đầu phong trào thi đua học kỳ 1 là lớp 10A1 với 95 điểm\. Lớp 10A2 xếp thứ hai với 90 điểm\.$/);
+    expect(k.uuDiem).toMatch(/Toàn trường có 05 điểm 10\./);
+    expect(k.hanChe).toMatch(/- Nền nếp: 04 trường hợp học sinh đi học muộn \(nhiều nhất: 10A2 – 04 trường hợp\)\./);
+    expect(k.hanChe).toMatch(/Đội cờ đỏ các lớp 10A1 và 11B3 chưa hoàn thành nhiệm vụ được phân công, chưa thực hiện chấm điểm đầy đủ cho các lớp trong tuần 15 và 17 theo quy định/);
+    expect(k.uuDiem).toMatch(/01 học sinh có thành tích tiêu biểu¹/);
     expect(k.uuDiem).not.toMatch(/Nguyễn Văn An/);
-    expect(k.chuThich).toMatch(/Nguyễn Văn An – 10A1/);
+    expect(k.chuThich).toBe("¹ Điểm 10: Nguyễn Văn An (10A1); nhặt được của rơi: Lê Bình (10A2).");
   });
 
   it("3 tập thể dẫn đầu và 3 tập thể xếp cuối, không trùng nhau", async () => {

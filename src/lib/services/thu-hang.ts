@@ -75,10 +75,10 @@ const SO_CHU = ["", "một", "hai", "ba", "bốn", "năm", "sáu"];
 const THU = ["", "nhất", "hai", "ba"];
 
 /** Đoạn văn: lớp dẫn đầu, xếp thứ hai (thứ ba khi có từ 6 lớp), các lớp thấp nhất. ky: "tuần này", "học kỳ I"… */
-export function vanDauCuoi(dong: LopHang[], ky: string, tongTheo = ""): string {
+export function vanDauCuoi(dong: LopHang[], ky: string, tongTheo = "", baHang = false): string {
   const ds = dong.filter((d) => d.hang !== null && d.diem !== null).sort((a, b) => a.hang! - b.hang!);
   if (!ds.length) return "";
-  const soHang = ds.length >= 6 ? 3 : 2;
+  const soHang = baHang || ds.length >= 6 ? 3 : 2;
   const cau: string[] = [];
   const g1 = ds.filter((d) => d.hang === 1);
   cau.push(g1.length === 1
@@ -100,3 +100,59 @@ export function vanDauCuoi(dong: LopHang[], ky: string, tongTheo = ""): string {
 }
 
 export const GHI_CHU_XEP_HANG = "Thứ hạng được xác định theo tổng điểm thi đua; các lớp bằng điểm được xếp cùng hạng. Các lớp chưa có điểm không xếp hạng.";
+
+const haiSo = (n: number) => String(n).padStart(2, "0");
+/** Đoạn văn phần "Đánh giá kết quả thi đua qua các tuần": lớp nhiều tuần thứ nhất, top 3, xếp cuối, 3 vị trí cuối. */
+export function vanThuHang(dong: { tenLop: string; thuHang: ThuHangLop }[]): string {
+  const nb = Object.fromEntries(noiBatThuHang(dong).map((x) => [x.khoa, x]));
+  const lop = (k: KhoaThuHang) => (nb[k]?.soTuan ? `lớp ${va(nb[k].lop)}` : "");
+  const cau: string[] = [];
+  if (lop("hang1")) cau.push(`Trong các tuần được chấm điểm, ${lop("hang1")} có thành tích nổi bật khi có ${haiSo(nb.hang1.soTuan)} tuần xếp thứ nhất.`);
+  if (lop("top3")) {
+    const c = `${lop("top3")} có ${haiSo(nb.top3.soTuan)} tuần lọt vào top 3, cho thấy kết quả thi đua tương đối ổn định.`;
+    cau.push(cau.length ? c.charAt(0).toUpperCase() + c.slice(1) : `Trong các tuần được chấm điểm, ${c}`);
+  }
+  const xau = [lop("cuoi") && `${lop("cuoi")} có ${haiSo(nb.cuoi.soTuan)} tuần xếp cuối`, lop("cuoi3") && `${lop("cuoi3")} có ${haiSo(nb.cuoi3.soTuan)} tuần nằm trong 3 vị trí cuối`].filter(Boolean);
+  if (xau.length) cau.push(`Tuy nhiên, ${xau.join("; ")}.`);
+  return cau.join(" ");
+}
+
+/** Ghi chú dưới bảng xếp hạng kỳ: cách tính điểm, cách xếp hạng, lớp chưa đủ dữ liệu. */
+export function ghiChuXepHangKy(dong: { tenLop: string; soTuan: number; diem: string | null }[]): string[] {
+  const kq = [
+    "Tổng điểm là tổng điểm các tuần lớp có điểm; điểm nền nếp, học tập là tổng điểm cộng, trừ theo ghi nhận của cờ đỏ. Các lớp bằng tổng điểm được xếp cùng hạng.",
+  ];
+  const daCham = Math.max(0, ...dong.map((d) => d.soTuan));
+  const chuaCo = dong.filter((d) => d.diem === null).map((d) => d.tenLop);
+  const thieu = dong.filter((d) => d.diem !== null && d.soTuan < daCham).map((d) => `${d.tenLop} (${d.soTuan}/${daCham} tuần)`);
+  if (chuaCo.length) kq.push(`Chưa có điểm, không xếp hạng: ${chuaCo.join(", ")}.`);
+  if (thieu.length) kq.push(`Chưa đủ số tuần chấm, cần lưu ý khi so sánh: ${thieu.join(", ")}.`);
+  return kq;
+}
+
+/** Chú thích học sinh theo nội dung, gom theo lớp:
+ *  "Nhặt được của rơi: Phùng Xuân Nam, Ma Thị Bảo Ngọc (10A2), Ma Công Chiều (10A1); điểm 10: Ma Thị Bảo Ngọc (10A2)" */
+export function chuThichTheoMuc(ds: { noiDung: string; hoTen: string; tenLop: string }[]): string {
+  const m = new Map<string, { n: number; lop: Map<string, string[]> }>();
+  for (const x of ds) {
+    const k = x.noiDung.trim();
+    const g = m.get(k) ?? { n: 0, lop: new Map<string, string[]>() };
+    g.n++;
+    const ten = g.lop.get(x.tenLop) ?? [];
+    if (!ten.includes(x.hoTen)) ten.push(x.hoTen);
+    g.lop.set(x.tenLop, ten);
+    m.set(k, g);
+  }
+  return [...m].sort((a, b) => b[1].n - a[1].n).map(([nd, g], i) => {
+    const ten = i === 0 ? nd.charAt(0).toUpperCase() + nd.slice(1) : nd.charAt(0).toLowerCase() + nd.slice(1);
+    return `${ten}: ${[...g.lop].map(([lop, hs]) => `${hs.join(", ")} (${lop})`).join(", ")}`;
+  }).join("; ");
+}
+
+/** "Công tác chấm điểm thi đua: Đội cờ đỏ các lớp … chưa hoàn thành nhiệm vụ…" (rỗng khi không có). */
+export function vanChamThieu(ds: { tuan: string; soTuan: number; lopCham: string }[]): string {
+  if (!ds.length) return "";
+  const lop = [...new Set(ds.map((x) => x.lopCham))];
+  const tuan = [...new Map(ds.map((x) => [x.soTuan, x.tuan])).entries()].sort((a, b) => a[0] - b[0]).map(([so]) => String(so));
+  return `Công tác chấm điểm thi đua: Đội cờ đỏ ${lop.length > 1 ? "các lớp" : "lớp"} ${va(lop)} chưa hoàn thành nhiệm vụ được phân công, chưa thực hiện chấm điểm đầy đủ cho các lớp trong tuần ${va(tuan)} theo quy định, làm ảnh hưởng đến tính đầy đủ, liên tục và công bằng trong việc theo dõi, đánh giá kết quả thi đua giữa các lớp. Đề nghị đội cờ đỏ nghiêm túc rút kinh nghiệm, thực hiện đầy đủ nhiệm vụ được giao và bảo đảm việc chấm điểm đúng thời gian quy định.`;
+}

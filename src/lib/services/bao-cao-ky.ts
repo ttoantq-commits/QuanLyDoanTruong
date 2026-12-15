@@ -8,10 +8,10 @@ import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
 import { ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
-import { QUAN_TRI_BAO_CAO, xepHang } from "@/lib/services/bao-cao";
+import { QUAN_TRI_BAO_CAO, chamThieuTrongTuan, xepHang, type ChamThieu } from "@/lib/services/bao-cao";
 import { MA_THANG, tuanTrongKy, type LoaiXepHang } from "@/lib/services/xep-hang";
 import { soSanhHoTen } from "@/lib/dinh-dang";
-import { moTaLop, noiBatThuHang, thongKeThuHang, topVaCuoi, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
+import { ghiChuXepHangKy, noiBatThuHang, thongKeThuHang, vanThuHang, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
 export { thongKeThuHang, noiBatThuHang, TEN_THU_HANG, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
 
 export type LoaiKy = LoaiXepHang;
@@ -20,6 +20,8 @@ export const TEN_LOAI_KY: Record<LoaiKy, string> = { TUAN: "Tuần", DOT: "Đợ
 export type DongLopKy = {
   lopId: string; tenLop: string; soTuan: number; diem: string | null; hang: number | null;
   viecTot: number; viPham: number; hocTapTot: number; hocTapKem: number; diemCong: number; diemTru: number;
+  /** Tổng điểm cộng/trừ theo ghi nhận, tách nền nếp / học tập. */
+  diemNenNep: number; diemHocTap: number;
   /** Số lượt theo từng nội dung barem (thống kê theo lớp, không theo tên học sinh). */
   muc: { viecTot: Record<string, number>; viPham: Record<string, number>; hocTapTot: Record<string, number>; hocTapKem: Record<string, number> };
   /** Thứ hạng từng tuần trong kỳ: số tuần xếp thứ 1, trong top 3, xếp cuối, trong 3 vị trí cuối; hạng tốt nhất / kém nhất. */
@@ -35,7 +37,12 @@ export type BaoCaoKy = {
   hsNoiBat: MucHocSinh[];
   nhanXet: NhanXetKy;
   dienBien: DienBienTuan[];
+  /** Các lượt tốt của học sinh nổi bật (để ghi chú thích theo nội dung, gom theo lớp). */
+  hsNoiBatMuc: { noiDung: string; hoTen: string; tenLop: string }[];
+  /** Phân công cờ đỏ chưa hoàn thành: tuần đã qua, lớp được phân công kiểm tra nhưng chưa có điểm. */
+  chamThieu: ChamThieu[];
 };
+
 
 const XEM: Parameters<typeof batBuocVaiTro>[1][] = [...QUAN_TRI_BAO_CAO, "BGH", "GVCN"];
 const lopGvcnCua = (p: PhienTruong) => p.vaiTro.filter((v) => v.vaiTro === "GVCN" && v.lopId).map((v) => v.lopId!);
@@ -73,7 +80,7 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
     const nxr = loai === "TUAN" ? undefined : (await c.query(
       `SELECT noi_dung, uu_diem, han_che, chu_thich FROM nhan_xet_ky WHERE nam_hoc_id = $1 AND khoa = $2`, [nh.id, khoaKy(loai, id)])).rows[0];
     const nhanXet = { noiDung: nxr?.noi_dung ?? "", uuDiem: nxr?.uu_diem ?? "", hanChe: nxr?.han_che ?? "", chuThich: nxr?.chu_thich ?? "" };
-    const rong = { loai, id, tieuDe, soTuan: tuanIds.length, daGui, nguoiGui: g.ten, laQuanTri, lopGvcn, dong: [], viPham: [], tot: [], hsNoiBat: [], nhanXet, dienBien: [] as DienBienTuan[] };
+    const rong = { loai, id, tieuDe, soTuan: tuanIds.length, daGui, nguoiGui: g.ten, laQuanTri, lopGvcn, dong: [], viPham: [], tot: [], hsNoiBat: [], nhanXet, dienBien: [] as DienBienTuan[], chamThieu: [] as ChamThieu[], hsNoiBatMuc: [] as { noiDung: string; hoTen: string; tenLop: string }[] };
     // GVCN chỉ xem được sau khi Đoàn trường bấm Gửi.
     if (!xemHet && !daGui) return { ...rong, chuaGui: true };
 
@@ -111,6 +118,8 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
         hocTapTot: dem((x) => x.phan === "HOC_TAP" && x.diem > 0), hocTapKem: dem((x) => x.phan === "HOC_TAP" && x.diem < 0),
         diemCong: lamTron(g.filter((x) => x.diem > 0).reduce((a, x) => a + x.diem, 0)),
         diemTru: lamTron(g.filter((x) => x.diem < 0).reduce((a, x) => a + x.diem, 0)),
+        diemNenNep: lamTron(g.filter((x) => x.phan === "NEN_NEP").reduce((a, x) => a + x.diem, 0)),
+        diemHocTap: lamTron(g.filter((x) => x.phan === "HOC_TAP").reduce((a, x) => a + x.diem, 0)),
         muc: {
           viecTot: theoMuc((x) => x.phan === "NEN_NEP" && x.diem > 0), viPham: theoMuc((x) => x.phan === "NEN_NEP" && x.diem < 0),
           hocTapTot: theoMuc((x) => x.phan === "HOC_TAP" && x.diem > 0), hocTapKem: theoMuc((x) => x.phan === "HOC_TAP" && x.diem < 0),
@@ -135,7 +144,10 @@ export async function baoCaoKy(p: PhienTruong, loai: LoaiKy, id: string | null):
     };
     const hsNoiBat = gom(false, gn.filter((x) => x.hoc_sinh_id !== null)).filter((x) => x.soLan >= 2)
       .sort((a, b) => b.tongDiem - a.tongDiem || b.soLan - a.soLan).slice(0, 10);
-    return { ...rong, chuaGui: false, dong, viPham: gom(true), tot: gom(false), hsNoiBat, dienBien };
+    const idNoiBat = new Set(hsNoiBat.map((h) => `${h.lopId}|${h.hoTen}`));
+    const hsNoiBatMuc = gn.filter((x) => x.hoc_sinh_id !== null && x.diem > 0 && idNoiBat.has(`${x.lop_id}|${x.ho_ten}`))
+      .map((x) => ({ noiDung: x.ten_chup as string, hoTen: x.ho_ten as string, tenLop: tenLop.get(String(x.lop_id)) ?? "" }));
+    return { ...rong, chuaGui: false, dong, viPham: gom(true), tot: gom(false), hsNoiBat, hsNoiBatMuc, dienBien, chamThieu: await chamThieuTrongTuan(c, tuanIds.map(String)) };
   });
 }
 
@@ -165,32 +177,36 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Tổng hợp");
   ws.addRow([`BÁO CÁO KẾT QUẢ THI ĐUA ${bc.tieuDe.toUpperCase()}`]).font = { bold: true, size: 14 };
-  ws.addRow([`${p.truong.ten} · Năm học ${p.namHoc!.ten} · ${bc.soTuan} tuần`]);
+  ws.addRow([`Năm học ${p.namHoc!.ten} · ${bc.soTuan} tuần`]);
   ws.addRow([]);
   if (loai !== "TUAN") {
     const nx = bc.nhanXet;
-    ws.addRow(["I. NHẬN XÉT CHUNG"]).font = { bold: true };
+    ws.addRow(["I. KẾT QUẢ THI ĐUA CHUNG"]).font = { bold: true };
     for (const d of (nx.noiDung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
-    ws.addRow([`II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG ${bc.tieuDe.toUpperCase()}`]).font = { bold: true };
-    ws.addRow(["1. Ưu điểm"]).font = { bold: true }; for (const d of (nx.uuDiem || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
-    ws.addRow(["2. Hạn chế"]).font = { bold: true }; for (const d of (nx.hanChe || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
-    if (nx.chuThich) { ws.addRow(["Chú thích:"]).font = { bold: true, italic: true }; for (const d of nx.chuThich.split(/\r?\n/)) ws.addRow([d]); }
+    ws.addRow(["II. NHỮNG KẾT QUẢ NỔI BẬT VÀ HẠN CHẾ"]).font = { bold: true };
+    ws.addRow(["1. Những kết quả nổi bật"]).font = { bold: true }; for (const d of (nx.uuDiem || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
+    ws.addRow(["2. Những hạn chế cần khắc phục"]).font = { bold: true }; for (const d of (nx.hanChe || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
     ws.addRow([]);
-    ws.addRow(["III. BẢNG XẾP HẠNG THI ĐUA"]).font = { bold: true };
+    ws.addRow(["III. BẢNG XẾP HẠNG THI ĐUA TOÀN TRƯỜNG"]).font = { bold: true };
   }
-  ws.addRow(["Hạng", "Lớp", "Tổng điểm", "Số tuần chấm", "Việc tốt", "Vi phạm", "Học tập tốt", "Học tập kém", "Điểm cộng", "Điểm trừ"]).font = { bold: true };
+  ws.addRow(["Hạng", "Lớp", "Tổng điểm", "Điểm nền nếp", "Điểm học tập", "Việc tốt", "Vi phạm", "Số tuần chấm"]).font = { bold: true };
   for (const d of [...bc.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999))) {
-    ws.addRow([d.hang ?? "", d.tenLop, d.diem === null ? "Chưa có điểm" : Number(d.diem), d.soTuan, d.viecTot, d.viPham, d.hocTapTot, d.hocTapKem, d.diemCong, d.diemTru]);
+    ws.addRow([d.hang ?? "", d.tenLop, d.diem === null ? "Chưa có điểm" : Number(d.diem), d.diemNenNep, d.diemHocTap, d.viecTot + d.hocTapTot, d.viPham + d.hocTapKem, d.soTuan]);
   }
-  const tc = topVaCuoi(bc.dong);
-  if (tc.top.length) ws.addRow([`Ba lớp xếp đầu: ${moTaLop(tc.top)}.`]);
-  if (tc.cuoi.length) ws.addRow([`Ba lớp xếp cuối: ${moTaLop(tc.cuoi)}.`]);
+  for (const d of ghiChuXepHangKy(bc.dong)) ws.addRow([d]).font = { italic: true };
+  if (loai !== "TUAN") {
+    ws.addRow([]);
+    ws.addRow(["V. ĐÁNH GIÁ KẾT QUẢ THI ĐUA QUA CÁC TUẦN"]).font = { bold: true };
+    const v = vanThuHang(bc.dong);
+    if (v) ws.addRow([v]);
+    if (bc.nhanXet.chuThich) { ws.addRow([]); ws.addRow(["Chú thích:"]).font = { bold: true, italic: true }; for (const d of bc.nhanXet.chuThich.split(/\r?\n/)) ws.addRow([d]); }
+  }
   ws.columns = [7, 10, 10, 12, 10, 10, 12, 12, 11, 11].map((w) => ({ width: w }));
   if (loai !== "TUAN") {
     const w = wb.addWorksheet("Theo tập thể lớp");
-    w.addRow([`THỐNG KÊ THEO TẬP THỂ LỚP – ${bc.tieuDe.toUpperCase()}`]).font = { bold: true, size: 13 };
+    w.addRow([`IV. THỐNG KÊ THÀNH TÍCH VÀ VI PHẠM THEO LỚP – ${bc.tieuDe.toUpperCase()}`]).font = { bold: true, size: 13 };
     w.addRow([]);
-    w.addRow(["Tập thể lớp", "Việc tốt, học tập tốt", "Vi phạm nền nếp, học tập"]).font = { bold: true };
+    w.addRow(["Lớp", "Thành tích đạt được", "Vi phạm mắc phải"]).font = { bold: true };
     const lk = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${String(n).padStart(2, "0")} ${t.toLowerCase()}`).join("; ");
     for (const d of bc.dong) {
       w.addRow([d.tenLop, [lk(d.muc.viecTot), lk(d.muc.hocTapTot)].filter(Boolean).join("; "), [lk(d.muc.viPham), lk(d.muc.hocTapKem)].filter(Boolean).join("; ")])
@@ -201,6 +217,8 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
     const th = wb.addWorksheet("Phân tích thứ hạng");
     th.addRow([`PHÂN TÍCH THỨ HẠNG QUA CÁC TUẦN – ${bc.tieuDe.toUpperCase()}`]).font = { bold: true, size: 13 };
     th.addRow([]);
+    const vt = vanThuHang(bc.dong);
+    if (vt) th.addRow([vt]);
     for (const x of noiBatThuHang(bc.dong)) th.addRow([`${x.ten} nhiều nhất: ${x.soTuan ? `${x.lop.join(", ")} (${String(x.soTuan).padStart(2, "0")} tuần)` : "không có"}`]);
     th.addRow([]);
     th.addRow(["Hạng kỳ", "Lớp", "Tổng điểm", "Số tuần chấm", "Số tuần thứ 1", "Số tuần top 3", "Số tuần xếp cuối", "Số tuần 3 vị trí cuối", "Hạng tuần cao nhất", "Hạng tuần thấp nhất"])

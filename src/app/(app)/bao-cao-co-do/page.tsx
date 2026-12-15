@@ -12,6 +12,7 @@ import { NutGui } from "@/components/nut-gui";
 import { NutIn } from "@/components/nut-in";
 import { hdGuiBaoCaoCoDo } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, ngayVN, thuVN } from "@/lib/dinh-dang";
+import { chuThichTheoMuc } from "@/lib/services/thu-hang";
 
 export const metadata: Metadata = { title: "Báo cáo từ cờ đỏ" };
 
@@ -48,6 +49,7 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
   const tongPhan = (ph: string) => Math.round((chon?.ghiNhan.filter((g) => g.phan === ph).reduce((a, g) => a + g.diem, 0) ?? 0) * 100) / 100;
   const va = (ds: string[]) => ds.length <= 1 ? (ds[0] ?? "") : `${ds.slice(0, -1).join(", ")} và ${ds[ds.length - 1]}`;
   const nhomTot = gop(tot);
+  const ctTot = chon ? chuThichTheoMuc(tot.filter((g) => !g.caLop).map((g) => ({ noiDung: g.noiDung, hoTen: g.hoTen, tenLop: chon.tenLop }))) : "";
   const coNn = xau.some((g) => g.phan === "NEN_NEP"), coHt = xau.some((g) => g.phan === "HOC_TAP");
   const phanXau = coNn && coHt ? "nền nếp, học tập" : coHt ? "học tập" : "nền nếp";
   const coDau = (v: number) => `${v > 0 ? "+" : ""}${diemVN(String(v))}`;
@@ -114,9 +116,10 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
             </ul>
           </>)}
           <p>
-            {chon.ghiNhan.length === 0 ? "Trong tuần, lớp không có ghi nhận nào."
-              : <>Trong tuần, tập thể lớp có {hai(tot.length)} lượt việc tốt và thành tích học tập{xau.length > 0 ? <>, đồng thời có {hai(xau.length)} lượt vi phạm về {phanXau}</> : ", không có vi phạm"}.
-                {nhomTot.length > 0 && <> Cụ thể, lớp có {nhomTot.map((x, i) => <span key={i}>{i > 0 ? (i === nhomTot.length - 1 ? " và " : "; ") : ""}{hai(x.n)} lượt {x.noiDung}<sup>{i + 1}</sup></span>)}.</>}</>}
+            {chon.ghiNhan.length === 0 ? "Trong tuần, lớp không có ghi nhận nào." : <>
+              Trong tuần, lớp có {[tot.length > 0 && `${hai(tot.length)} lượt việc tốt và thành tích học tập`, xau.length > 0 && `${hai(xau.length)} lượt vi phạm về ${phanXau}`].filter(Boolean).join(", đồng thời có ")}.
+              {nhomTot.length > 0 && <> Cụ thể, lớp có {va(nhomTot.map((x) => `${hai(x.n)} lượt ${x.noiDung}`))}{ctTot && <sup>1</sup>}.</>}
+            </>}
           </p>
           <p className="font-bold">II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG TUẦN</p>
           {([["1. Ưu điểm", tot, chon.uuDiem, "nền nếp và việc tốt"], ["2. Hạn chế", xau, chon.hanChe, "nền nếp"]] as const).map(([ten, ds, them, nhanNn]) => (
@@ -132,11 +135,6 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
               </ul>
             </div>
           ))}
-          {nhomTot.length > 0 && (
-            <div className="text-[12pt]">
-              {nhomTot.map((x, i) => <p key={i}><sup>{i + 1}</sup> {x.noiDung.charAt(0).toUpperCase() + x.noiDung.slice(1)}: {va(x.ten)}.</p>)}
-            </div>
-          )}
           {chon.ghiNhan.length > 0 && <p className="font-bold">III. CHI TIẾT GHI NHẬN</p>}
           {[["Việc tốt, thành tích", tot], ["Vi phạm", xau]].map(([ten, ds]) => (ds as typeof tot).length > 0 && (
             <div key={ten as string}>
@@ -164,6 +162,12 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
               ))}
             </div>
           </div>
+          {ctTot && (
+            <section className="mt-6 border-t border-black pt-1 text-[11pt]">
+              <p className="italic">Chú thích:</p>
+              <p className="text-justify"><sup>1</sup> {ctTot}.</p>
+            </section>
+          )}
         </article>
       )}
     </div>

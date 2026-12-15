@@ -2,6 +2,7 @@
 // phản hồi của GVCN và trả lời của Đoàn trường.
 import { GHI_CHU_XEP_HANG } from "@/lib/services/thu-hang";
 import ExcelJS from "exceljs";
+import type { PoolClient } from "pg";
 import { z } from "zod";
 import { giaoDich } from "@/lib/db";
 import { KhongCoQuyen, LoiNghiepVu } from "@/lib/loi";
@@ -38,6 +39,8 @@ export type BaoCaoTuan = {
   keHoach: { tuanId: string; tenTuan: string; tuNgay: string; denNgay: string; noiDung: string } | null;
   /** true khi người xem chỉ là GVCN và báo cáo chưa được gửi: không có nội dung. */
   chuaGui: boolean;
+  /** Phân công cờ đỏ trong tuần mà lớp bị chấm chưa có điểm. */
+  chamThieu?: ChamThieu[];
 };
 
 function namHoc(p: PhienTruong) {
@@ -117,6 +120,7 @@ export async function baoCaoTuan(p: PhienTruong, tuanId: string): Promise<BaoCao
       tuan: tuanTT,
       nhanXetChung: nx?.noi_dung ?? "", uuDiem: nx?.uu_diem ?? "", hanChe: nx?.han_che ?? "", chuThich: nx?.chu_thich ?? "", dong, laQuanTri: coVaiTro(p, ...QUAN_TRI_BAO_CAO), lopGvcn,
       daGui, nguoiGui: nx?.nguoi_gui ?? null, chuaGui: false,
+      chamThieu: await chamThieuTrongTuan(c, [tuanId]),
       keHoach: kh ? { tuanId: String(kh.id), tenTuan: kh.ten, tuNgay: kh.tu_ngay, denNgay: kh.den_ngay, noiDung: kh.noi_dung ?? "" } : null,
       gopY: ph.map((x) => ({
         id: String(x.id), lopId: String(x.lop_id), tenLop: x.ten_lop, vaiTroGui: x.vai_tro_gui, noiDung: x.noi_dung, nguoiGui: x.nguoi_gui,
@@ -352,4 +356,18 @@ export async function tuDienNhanXet(p: PhienTruong, tuanId: string, ip?: string 
   const may = tuDienBaoCao({ ...bc, nhanXetChung: "", uuDiem: "", hanChe: "" }, null, mau);
   await luuNhanXetChung(p, tuanId, { noiDung: kq.nhanXetChung, uuDiem: kq.uuDiem, hanChe: kq.hanChe, chuThich: kq.chuThich, tuDong: gopTuDong(truoc, may), congBo: false }, ip);
   return kq;
+}
+
+export type ChamThieu = { tuan: string; soTuan: number; lopCham: string; lopBiCham: string };
+
+/** Các phân công cờ đỏ của những tuần đã bắt đầu mà lớp bị chấm chưa có điểm (chưa nhập, chưa báo không chấm). */
+export async function chamThieuTrongTuan(c: PoolClient, tuanIds: string[]): Promise<ChamThieu[]> {
+  if (!tuanIds.length) return [];
+  return (await c.query(
+    `SELECT t.ten, t.so_tuan, a.ten AS lop_cham, b.ten AS lop_bi
+       FROM phan_cong pc JOIN tuan t ON t.id = pc.tuan_id JOIN lop a ON a.id = pc.lop_cham_id JOIN lop b ON b.id = pc.lop_bi_cham_id
+      WHERE pc.tuan_id = ANY($1::bigint[]) AND pc.thu_hoi_luc IS NULL AND t.tu_ngay <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+        AND NOT EXISTS (SELECT 1 FROM diem_tuan d WHERE d.tuan_id = pc.tuan_id AND d.lop_id = pc.lop_bi_cham_id AND d.huy_luc IS NULL AND d.tinh_trang IS NOT NULL)
+      ORDER BY t.so_tuan, a.khoi NULLS LAST, length(a.ten), a.ten`, [tuanIds])).rows
+    .map((r) => ({ tuan: r.ten, soTuan: r.so_tuan, lopCham: r.lop_cham, lopBiCham: r.lop_bi }));
 }

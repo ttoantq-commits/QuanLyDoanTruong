@@ -1,7 +1,6 @@
 import { NhacXaPhuong } from "@/components/nhac-xa-phuong";
 import { KhungThieu } from "@/components/khung-thieu";
 import { cauHoiThieu, kiemTraThieu } from "@/lib/services/thieu-so-lieu";
-import { TopCuoi } from "@/components/top-cuoi";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
@@ -20,7 +19,8 @@ import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdGuiBaoCaoKy, hdLuuNhanXetKy, hdTuDienNhanXetKy } from "@/app/actions/bao-cao";
-import { noiBatThuHang, type DongLopKy } from "@/lib/services/bao-cao-ky";
+import { type DongLopKy } from "@/lib/services/bao-cao-ky";
+import { GHI_CHU_XEP_HANG, ghiChuXepHangKy, vanThuHang } from "@/lib/services/thu-hang";
 import { BieuDoDiemLop, BieuDoDienBien, BieuDoTopCuoi } from "@/components/bieu-do-ky";
 import { Icon } from "@/components/bieu-tuong";
 
@@ -30,11 +30,6 @@ function PhanTichThuHang({ dong }: { dong: DongLopKy[] }) {
   const o = (n: number) => (n ? hai(n) : "");
   return (
     <>
-      <ul className="list-none space-y-0.5">
-        {noiBatThuHang(dong).map((x) => (
-          <li key={x.khoa}>- {x.ten} nhiều nhất: {x.soTuan ? <><b>{x.lop.join(", ")}</b> ({hai(x.soTuan)} tuần)</> : "không có"}.</li>
-        ))}
-      </ul>
       <div className="mt-2 overflow-x-auto">
         <table className="bang-in">
           <thead>
@@ -54,6 +49,7 @@ function PhanTichThuHang({ dong }: { dong: DongLopKy[] }) {
         </table>
         <p className="mt-1 text-[11pt] italic">Hạng tuần tính trong từng tuần (bằng điểm thì cùng hạng). &ldquo;Xếp cuối&rdquo; chỉ tính khi tuần có từ 2 mức hạng, &ldquo;3 vị trí cuối&rdquo; khi có trên 3 mức hạng.</p>
       </div>
+      {vanThuHang(dong) && <p className="mt-2 text-justify">{vanThuHang(dong)}</p>}
     </>
   );
 }
@@ -66,7 +62,7 @@ function BangChiDoan({ dong }: { dong: DongLopKy[] }) {
   if (!co.length) return <p className="italic">Chưa có ghi nhận nào của cờ đỏ trong kỳ này.</p>;
   return (
     <table className="bang-in">
-      <thead><tr><th className="w-24">Tập thể lớp</th><th>Việc tốt, học tập tốt</th><th>Vi phạm nền nếp, học tập</th></tr></thead>
+      <thead><tr><th className="w-24">Lớp</th><th>Thành tích đạt được</th><th>Vi phạm mắc phải</th></tr></thead>
       <tbody>
         {co.map((d) => (
           <tr key={d.lopId}>
@@ -202,54 +198,56 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
             </div>
           </div>
           <div className="text-center">
-            <h2 className="text-[13pt] font-bold uppercase">{tieuDeVb}</h2>
-            <div className="font-bold uppercase">{bc.tieuDe}</div>
-            <div className="italic">({loai !== "NAM" && `Năm học ${p.namHoc.ten} · `}{bc.soTuan} tuần{!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH") && xem !== "tong-hop" ? " · lớp chủ nhiệm" : ""})</div>
+            <h2 className="text-[13pt] font-bold uppercase">{tieuDeVb} {bc.tieuDe}</h2>
+            <div className="italic">Năm học {p.namHoc.ten} · {bc.soTuan} tuần{!coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH") && xem !== "tong-hop" ? " · lớp chủ nhiệm" : ""}</div>
           </div>
 
           {xem === "tong-hop" && loai !== "TUAN" && (
             <section>
-              <h3 className="font-bold">I. NHẬN XÉT CHUNG</h3>
+              <h3 className="font-bold">I. KẾT QUẢ THI ĐUA CHUNG</h3>
               <p className="whitespace-pre-line text-justify">{bc.nhanXet.noiDung || "…"}</p>
-              <h3 className="font-bold">II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG {bc.tieuDe.toUpperCase()}</h3>
-              <p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.uuDiem || "…"}</p>
-              <p className="font-bold">2. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.hanChe || "…"}</p>
+              <h3 className="font-bold">II. NHỮNG KẾT QUẢ NỔI BẬT VÀ HẠN CHẾ</h3>
+              <p className="font-bold">1. Những kết quả nổi bật</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.uuDiem || "…"}</p>
+              <p className="font-bold">2. Những hạn chế cần khắc phục</p><p className="whitespace-pre-line text-justify">{bc.nhanXet.hanChe || "…"}</p>
             </section>
           )}
-          {xem === "tong-hop" && loai !== "TUAN" && <h3 className="font-bold">III. BẢNG XẾP HẠNG THI ĐUA</h3>}
+          {xem === "tong-hop" && loai !== "TUAN" && <h3 className="font-bold">III. BẢNG XẾP HẠNG THI ĐUA TOÀN TRƯỜNG</h3>}
           {xem === "tong-hop" && (
             <div className="overflow-x-auto">
               <table className="bang-in">
                 <thead>
-                  <tr><th rowSpan={2}>Hạng</th><th rowSpan={2}>Lớp</th><th rowSpan={2}>{loai === "TUAN" ? "Điểm" : "Tổng điểm"}</th><th colSpan={2}>Nền nếp</th><th colSpan={2}>Học tập</th><th rowSpan={2}>Điểm cộng / trừ</th></tr>
-                  <tr><th>Việc tốt</th><th>Vi phạm</th><th>Tốt</th><th>Kém</th></tr>
+                  <tr><th>Hạng</th><th>Lớp</th><th>{loai === "TUAN" ? "Điểm" : "Tổng điểm"}</th><th>Điểm nền nếp</th><th>Điểm học tập</th><th>Việc tốt</th><th>Vi phạm</th></tr>
                 </thead>
                 <tbody>
                   {xepHang.map((d) => (
                     <tr key={d.lopId}>
                       <td className="text-center font-bold">{d.hang ?? "—"}</td><td className="text-center">{d.tenLop}</td>
                       <td className="text-center">{d.diem ? diemVN(d.diem) : "—"}</td>
-                      <td className="text-center">{d.viecTot || ""}</td><td className="text-center">{d.viPham || ""}</td>
-                      <td className="text-center">{d.hocTapTot || ""}</td><td className="text-center">{d.hocTapKem || ""}</td>
-                      <td className="text-center">{d.diemCong ? `+${so(d.diemCong)}` : ""}{d.diemCong && d.diemTru ? " / " : ""}{d.diemTru ? so(d.diemTru) : ""}</td>
+                      <td className="text-center">{d.diemNenNep ? `${d.diemNenNep > 0 ? "+" : ""}${so(d.diemNenNep)}` : ""}</td>
+                      <td className="text-center">{d.diemHocTap ? `${d.diemHocTap > 0 ? "+" : ""}${so(d.diemHocTap)}` : ""}</td>
+                      <td className="text-center">{d.viecTot + d.hocTapTot || ""}</td><td className="text-center">{d.viPham + d.hocTapKem || ""}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <TopCuoi dong={bc.dong} className="mt-1" />
-              {loai !== "TUAN" && <p className="mt-1 text-[13pt] italic">Tổng điểm = cộng điểm các tuần lớp có điểm; bằng điểm thì cùng hạng.</p>}
+              {(loai === "TUAN" ? [GHI_CHU_XEP_HANG] : ghiChuXepHangKy(bc.dong)).map((x, i) => <p key={i} className="mt-1 text-[12pt] italic">{x}</p>)}
             </div>
           )}
           {xem === "tong-hop" && loai !== "TUAN" && (
             <section>
-              <h3 className="font-bold">IV. THỐNG KÊ THEO TẬP THỂ LỚP</h3>
+              <h3 className="font-bold">IV. THỐNG KÊ THÀNH TÍCH VÀ VI PHẠM THEO LỚP</h3>
               <BangChiDoan dong={bc.dong} />
             </section>
           )}
           {xem === "tong-hop" && loai !== "TUAN" && (
             <section>
-              <h3 className="font-bold">V. PHÂN TÍCH THỨ HẠNG QUA CÁC TUẦN</h3>
+              <h3 className="font-bold">V. ĐÁNH GIÁ KẾT QUẢ THI ĐUA QUA CÁC TUẦN</h3>
               <PhanTichThuHang dong={bc.dong} />
+            </section>
+          )}
+          {xem === "tong-hop" && loai !== "TUAN" && (
+            <section>
+              <h3 className="font-bold">VI. BIỂU ĐỒ VÀ NHẬN XÉT MINH HỌA</h3>
               <BieuDoDiemLop dong={bc.dong} />
               <BieuDoTopCuoi dong={bc.dong} />
               <BieuDoDienBien ds={bc.dienBien} />
