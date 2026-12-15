@@ -133,7 +133,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
       {tuan && tienDo.length > 0 && (
         <section className="the space-y-3 p-0">
           <div className="px-4 pt-3">
-            <h2 className="font-bold">{`Tiến độ cờ đỏ · ${tuan.ten}`}</h2>
+            <h2 className="font-bold">{`Tiến độ thực hiện công việc · ${tuan.ten}`}</h2>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full bg-green-500" style={{ width: `${Math.round((xong / tienDo.length) * 100)}%` }} />
             </div>
