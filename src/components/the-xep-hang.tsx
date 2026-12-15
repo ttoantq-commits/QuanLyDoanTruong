@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BieuDoCotNgang } from "@/components/bieu-do-tong-quan";
 import { so } from "@/lib/bieu-do";
+import { TheGon } from "@/components/the-gon";
 
 type Tuan = { id: string; soTuan: number; ten: string; tuNgay: string; thang: string; hk: 1 | 2 };
 type Lop = { id: string; ten: string; khoi: number | null };
@@ -15,8 +16,8 @@ function hangDac(v: (number | null)[]) {
   return v.map((d) => (d === null ? null : ds.indexOf(d) + 1));
 }
 
-export function TheXepHang({ tuan, lop, diem, lopNoiBat = [] }: {
-  tuan: Tuan[]; lop: Lop[]; diem: Record<string, Record<string, number>>; lopNoiBat?: string[];
+export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true }: {
+  mo?: boolean; tuan: Tuan[]; lop: Lop[]; diem: Record<string, Record<string, number>>; lopNoiBat?: string[];
 }) {
   const coDiem = tuan.filter((t) => lop.some((l) => diem[l.id]?.[t.id] !== undefined));
   const soLopCo = (t: Tuan) => lop.filter((l) => diem[l.id]?.[t.id] !== undefined).length;
@@ -55,12 +56,15 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [] }: {
     return { soTuan: ky.length, ds };
   })();
 
-  if (!cuoi) return <figure className="the m-0 min-w-0"><div className="font-semibold">Xếp hạng thi đua</div><p className="text-sm italic text-slate-400">Chưa có điểm tuần nào.</p></figure>;
+  if (!cuoi) return <TheGon tieuDe="Xếp hạng thi đua" tom="Chưa có điểm tuần nào" mo={mo}><p className="text-sm italic text-slate-400">Chưa có điểm tuần nào.</p></TheGon>;
+  const minh = kq.ds.find((d) => lopNoiBat.includes(d.l.id));
+  const nhanKy = tab === "TUAN" ? coDiem.find((t) => t.id === tuanId)?.ten : tab === "THANG" ? tenThang(thang) : tab === "HK" ? `Học kỳ ${hk}` : "Năm học";
+  const tom = minh ? `${nhanKy}: lớp ${minh.l.ten} hạng ${minh.hang}/${kq.ds.length}`
+    : `${nhanKy}: ${kq.ds.filter((d) => d.hang === 1).map((d) => d.l.ten).join(", ")} dẫn đầu`;
 
   const chon = "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm";
   return (
-    <figure className="the m-0 min-w-0 space-y-3">
-      <figcaption className="font-semibold">Xếp hạng thi đua</figcaption>
+    <TheGon tieuDe="Xếp hạng thi đua" tom={tom} mo={mo}>
       <div role="tablist" className="grid grid-cols-4 rounded-lg bg-slate-100 p-1 text-sm">
         {TAB.map((t) => (
           <button key={t.k} type="button" role="tab" aria-selected={tab === t.k} onClick={() => datTab(t.k)}
@@ -100,6 +104,6 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [] }: {
             ? (d.truoc === d.hang ? "giữ hạng" : d.truoc > d.hang! ? `▲ ${d.truoc - d.hang!} bậc` : `▼ ${d.hang! - d.truoc} bậc`)
             : tab === "TUAN" ? `hạng ${d.hang}` : `hạng ${d.hang}, TB ${so(d.tong! / Math.max(1, kq.soTuan))}/tuần`,
         }))} />
-    </figure>
+    </TheGon>
   );
 }

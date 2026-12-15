@@ -2,6 +2,7 @@
 // Biểu đồ trang Tổng quan: SVG thuần, rê chuột hoặc chạm vào điểm / cột để xem số liệu.
 import { useEffect, useRef, useState } from "react";
 import { MAU, so } from "@/lib/bieu-do";
+import { TheGon } from "@/components/the-gon";
 
 const CHUOI_MAU = [MAU.xanh, MAU.cam, MAU.ngoc];
 const LUOI = "#e5e5e5";
@@ -32,13 +33,13 @@ function moc(a: number, b: number, soMoc = 4): number[] {
   return ds;
 }
 
-function Khung({ tieuDe, phu, children }: { tieuDe?: string; phu?: string; children: React.ReactNode }) {
+function Khung({ tieuDe, phu, tom, mo = true, children }: { tieuDe?: string; phu?: string; tom?: string; mo?: boolean; children: React.ReactNode }) {
   if (!tieuDe) return <div className="min-w-0 space-y-2">{phu && <div className="text-xs text-slate-500">{phu}</div>}{children}</div>;
   return (
-    <figure className="the m-0 min-w-0 space-y-2">
-      <figcaption><div className="font-semibold">{tieuDe}</div>{phu && <div className="text-xs text-slate-500">{phu}</div>}</figcaption>
+    <TheGon tieuDe={tieuDe} tom={tom} mo={mo}>
+      {phu && <div className="text-xs text-slate-500">{phu}</div>}
       {children}
-    </figure>
+    </TheGon>
   );
 }
 
@@ -56,11 +57,17 @@ function ChuGiai({ ds }: { ds: { ten: string; mau: string; net?: boolean }[] }) 
   );
 }
 
+/** Tóm tắt một dòng: giá trị tuần cuối của từng chuỗi. */
+function tomDuong(nhanX: string[], chuoi: Chuoi[], donVi: string) {
+  const i = nhanX.length - 1;
+  return `${nhanX[i]}: ${chuoi.filter((c) => c.gt[i] !== null).map((c) => `${c.ten} ${so(c.gt[i]!)}${donVi}`).join("; ")}`;
+}
+
 export type Chuoi = { ten: string; gt: (number | null)[]; mau?: string; net?: boolean };
 
 /** Đường theo tuần (nhiều chuỗi). daoTruc: số nhỏ ở trên (dùng cho thứ hạng). */
-export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo }: {
-  tieuDe: string; phu?: string; nhanX: string[]; chuoi: Chuoi[]; donVi?: string; daoTruc?: boolean; nhanDayDu?: string[];
+export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo, mo }: {
+  mo?: boolean; tieuDe: string; phu?: string; nhanX: string[]; chuoi: Chuoi[]; donVi?: string; daoTruc?: boolean; nhanDayDu?: string[];
   /** Số đếm (lượt, người): trục bắt đầu từ 0, mốc là số nguyên. */
   demSo?: boolean;
 }) {
@@ -76,11 +83,11 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
   const nhanDayDu = nhanDayDu0?.slice(dau, cuoi + 1);
   const chuoi = coSoLieu.map((c) => ({ ...c, gt: c.gt.slice(dau, cuoi + 1) }));
   const tatCa = chuoi.flatMap((c) => c.gt.filter((v): v is number => v !== null));
-  if (!tatCa.length || nhanX.length === 0) return <Khung tieuDe={tieuDe} phu={phu}><p className="text-sm italic text-slate-400">Chưa có số liệu.</p></Khung>;
+  if (!tatCa.length || nhanX.length === 0) return <Khung tieuDe={tieuDe} phu={phu} tom="Chưa có số liệu" mo={mo}><p className="text-sm italic text-slate-400">Chưa có số liệu.</p></Khung>;
   if (nhanX.length === 1) {
     // Mới có một tuần: hiện số thay cho đường.
     return (
-      <Khung tieuDe={tieuDe} phu={phu}>
+      <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`${nhanX[0]}: ${chuoi.map((c) => `${c.ten} ${so(c.gt[0]!)}${donVi}`).join("; ")}`}>
         <p className="text-xs text-slate-500">Mới có số liệu {nhanDayDu?.[0] ?? nhanX[0]}; biểu đồ đường sẽ hiện khi có từ 2 tuần.</p>
         <ul className="grid gap-1 text-sm sm:grid-cols-2">
           {chuoi.map((c, ci) => (
@@ -108,7 +115,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
   const thua = Math.ceil(nhanX.length / Math.max(3, Math.floor(W / 48)));
   const cot = Math.max(buoc, 8);
   return (
-    <Khung tieuDe={tieuDe} phu={phu}>
+    <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={tomDuong(nhanX, chuoi, donVi)}>
       {chuoi.length > 1 && <ChuGiai ds={chuoi.map((c, i) => ({ ten: c.ten, mau: mau(c, i), net: c.net }))} />}
       <div ref={ref} className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block touch-pan-y" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
@@ -162,14 +169,14 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
 }
 
 /** Cột ngang xếp hạng; nổi bật lớp của người xem. */
-export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham }: {
-  tieuDe?: string; phu?: string; ds: { nhan: string; gt: number; noiBat?: boolean; chuThich?: string; hang?: number | null }[]; donVi?: string;
+export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
+  mo?: boolean; tieuDe?: string; phu?: string; ds: { nhan: string; gt: number; noiBat?: boolean; chuThich?: string; hang?: number | null }[]; donVi?: string;
   /** Biểu đồ chấm (trục không bắt đầu từ 0) cho tổng điểm sát nhau; mặc định là cột từ 0. */
   cham?: boolean;
 }) {
   const [chon, datChon] = useState<number | null>(null);
   const [ref, W] = useRong();
-  if (!ds.length) return <Khung tieuDe={tieuDe} phu={phu}><p className="text-sm italic text-slate-400">Chưa có số liệu.</p></Khung>;
+  if (!ds.length) return <Khung tieuDe={tieuDe} phu={phu} tom="Chưa có số liệu" mo={mo}><p className="text-sm italic text-slate-400">Chưa có số liệu.</p></Khung>;
   const m = cham ? moc(Math.min(...ds.map((d) => d.gt)), Math.max(...ds.map((d) => d.gt))) : [];
   const min = cham ? m[0] : Math.min(0, ...ds.map((d) => d.gt)), max = cham ? m[m.length - 1] : Math.max(0, ...ds.map((d) => d.gt));
   const coHang = ds.some((d) => d.hang != null);
@@ -178,7 +185,7 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham }: {
   const x = (v: number) => trai + ((v - min) / (max - min || 1)) * (W - trai - phai);
   const coNoiBat = ds.some((d) => d.noiBat);
   return (
-    <Khung tieuDe={tieuDe} phu={phu}>
+    <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`Cao nhất: ${ds[0].nhan} (${so(ds[0].gt)}${donVi})`}>
       {coNoiBat && <ChuGiai ds={[{ ten: "Lớp của bạn", mau: MAU.cam }, { ten: "Lớp khác", mau: MAU.xanh }]} />}
       <div ref={ref}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
@@ -217,10 +224,10 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham }: {
 }
 
 /** Hình vành khuyên: tối đa 5 mục lớn nhất + "Khác". */
-export function BieuDoTron({ tieuDe, phu, ds, donVi = " lượt" }: { tieuDe: string; phu?: string; ds: { ten: string; so: number }[]; donVi?: string }) {
+export function BieuDoTron({ tieuDe, phu, ds, donVi = " lượt", mo }: { mo?: boolean; tieuDe: string; phu?: string; ds: { ten: string; so: number }[]; donVi?: string }) {
   const [chon, datChon] = useState<number | null>(null);
   const tong = ds.reduce((a, d) => a + d.so, 0);
-  if (!tong) return <Khung tieuDe={tieuDe} phu={phu}><p className="text-sm italic text-slate-400">Không có lượt nào.</p></Khung>;
+  if (!tong) return <Khung tieuDe={tieuDe} phu={phu} tom="Không có lượt nào" mo={mo}><p className="text-sm italic text-slate-400">Không có lượt nào.</p></Khung>;
   const dau = ds.slice(0, 5);
   const khac = ds.slice(5).reduce((a, d) => a + d.so, 0);
   const muc = [...dau.map((d, i) => ({ ...d, mau: [MAU.xanh, MAU.cam, MAU.ngoc, MAU.vang, MAU.hong][i] })), ...(khac ? [{ ten: "Khác", so: khac, mau: MAU.xam }] : [])];
@@ -239,7 +246,7 @@ export function BieuDoTron({ tieuDe, phu, ds, donVi = " lượt" }: { tieuDe: st
   });
   const dangChon = chon !== null ? cung[chon] : null;
   return (
-    <Khung tieuDe={tieuDe} phu={phu}>
+    <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`Nhiều nhất: ${cung[0].ten} (${cung[0].so}${donVi}, ${Math.round((cung[0].so / tong) * 100)}%)`}>
       <div className="flex flex-col items-center gap-4 min-[520px]:flex-row">
         <svg viewBox="0 0 160 160" className="h-40 w-40 shrink-0" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
           {cung.map((c, i) => (
