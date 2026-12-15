@@ -18,7 +18,7 @@ export type MauBaoCao = {
 };
 
 export const MAU_MAC_DINH: MauBaoCao = {
-  moDau: "Trong {tuan} (từ ngày {tu_ngay} đến ngày {den_ngay}), đội cờ đỏ đã theo dõi, chấm điểm thi đua {so_lop_cham}/{tong_lop} lớp; điểm trung bình toàn trường đạt {diem_tb} điểm.",
+  moDau: "Trong {tuan}, đội cờ đỏ đã theo dõi, kiểm tra và chấm điểm thi đua đối với {so_lop_cham}/{tong_lop} lớp. Điểm trung bình của các lớp được chấm đạt {diem_tb} điểm.",
   ketLuan: "",
   dongLop: "- Lớp {lop} (xếp thứ {hang}):",
   nhanNenNepTot: "+ Nền nếp, việc tốt:",

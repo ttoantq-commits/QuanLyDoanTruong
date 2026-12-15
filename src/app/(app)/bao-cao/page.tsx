@@ -1,6 +1,6 @@
 import { KhungThieu } from "@/components/khung-thieu";
 import { cauHoiThieu, kiemTraThieu } from "@/lib/services/thieu-so-lieu";
-import { TopCuoi } from "@/components/top-cuoi";
+import { GHI_CHU_XEP_HANG } from "@/lib/services/thu-hang";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
@@ -103,20 +103,19 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       <section className="the an-khi-gop-y space-y-2">
         <h2 className="text-lg font-bold">Báo cáo thi đua {bc.tuan.ten} ({ngayVN(bc.tuan.tuNgay)} – {ngayVN(bc.tuan.denNgay)})</h2>
         <p className="text-sm text-slate-500">{p.truong.ten} · Đã chấm {coDiem}/{bc.dong.length} lớp{bc.tuan.trangThai === "DA_CHOT" ? " · Đã chốt" : ""}</p>
-        <h3 className="pt-2 font-semibold">I. Nhận xét chung · II. Nhận xét các hoạt động trong tuần</h3>
+        <h3 className="pt-2 font-semibold">I. Kết quả thi đua chung · II. Nhận xét và đánh giá</h3>
         {bc.laQuanTri && (
           <FormHanhDong action={hdTuDienNhanXet} className="print:hidden"
             xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế và chú thích từ số liệu chấm của tuần. Các dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
             <NutGui className="nut-phu"><Icon ten="lap-lanh" /> Tự điền từ số liệu tuần</NutGui>
-            <p className="mt-1 text-xs text-slate-500">Lấy từ điểm, xếp hạng, việc tốt, vi phạm, điểm học tập (vd 03 điểm 10¹) do cờ đỏ ghi nhận; họ tên – lớp ghi ở phần chú thích cuối báo cáo. Có thể nhập thêm ý rồi bấm lại: máy sẽ sắp xếp lại phần số liệu và giữ ý bạn nhập.</p>
           </FormHanhDong>
         )}
         {mau && <KhoiMauBaoCao m={mau} />}
         {bc.laQuanTri ? (
           <FormHanhDong action={hdLuuNhanXetChung} className="space-y-3 print:hidden">
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
-            <label className="nhan">I. Nhận xét chung</label>
+            <label className="nhan">I. Kết quả thi đua chung</label>
             <textarea name="noiDung" rows={3} className="o-nhap" maxLength={5000} defaultValue={bc.nhanXetChung}
               placeholder="Tình hình chung của tuần: nền nếp, học tập, các lớp tiêu biểu, lớp cần nhắc nhở…" />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -149,7 +148,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
             </tbody>
           </table>
         </div>
-        <TopCuoi dong={bc.dong} className="space-y-1 px-4 py-3 text-sm" />
+        <p className="px-4 py-3 text-sm italic text-slate-600">{GHI_CHU_XEP_HANG}</p>
       </section>
 
       {chiTiet.map((d) => (
@@ -174,7 +173,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       {bc.keHoach && (
         <section className="the an-khi-gop-y space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-bold">IV. Kế hoạch tuần – {bc.keHoach.tenTuan} ({ngayVN(bc.keHoach.tuNgay)} – {ngayVN(bc.keHoach.denNgay)})</h2>
+            <h2 className="font-bold">IV. Kế hoạch thi đua {bc.keHoach.tenTuan} ({ngayVN(bc.keHoach.tuNgay)} – {ngayVN(bc.keHoach.denNgay)})</h2>
             <Link className="text-sm text-doan print:hidden" href={`/ke-hoach?tuan=${bc.keHoach.tuanId}`}>{bc.laQuanTri ? "Nhập / sửa kế hoạch" : "Xem và góp ý"}</Link>
           </div>
           <p className="whitespace-pre-line text-sm">{bc.keHoach.noiDung || "Chưa có kế hoạch."}</p>

@@ -68,3 +68,35 @@ export function baHangDau(dong: LopHang[]): string {
   }).filter(Boolean);
   return phan.length ? `Lớp ${phan.join("; ")}.` : "";
 }
+
+/** "A", "A và B", "A, B và C" */
+export const va = (ds: string[]) => (ds.length <= 1 ? (ds[0] ?? "") : `${ds.slice(0, -1).join(", ")} và ${ds[ds.length - 1]}`);
+const SO_CHU = ["", "một", "hai", "ba", "bốn", "năm", "sáu"];
+const THU = ["", "nhất", "hai", "ba"];
+
+/** Đoạn văn: lớp dẫn đầu, xếp thứ hai (thứ ba khi có từ 6 lớp), các lớp thấp nhất. ky: "tuần này", "học kỳ I"… */
+export function vanDauCuoi(dong: LopHang[], ky: string, tongTheo = ""): string {
+  const ds = dong.filter((d) => d.hang !== null && d.diem !== null).sort((a, b) => a.hang! - b.hang!);
+  if (!ds.length) return "";
+  const soHang = ds.length >= 6 ? 3 : 2;
+  const cau: string[] = [];
+  const g1 = ds.filter((d) => d.hang === 1);
+  cau.push(g1.length === 1
+    ? `Dẫn đầu phong trào thi đua ${ky} là lớp ${g1[0].tenLop} với ${dVN(g1[0].diem!)} điểm${tongTheo}.`
+    : `Dẫn đầu phong trào thi đua ${ky} là ${SO_CHU[g1.length] ?? g1.length} lớp ${va(g1.map((d) => d.tenLop))} cùng đạt ${dVN(g1[0].diem!)} điểm${tongTheo}.`);
+  for (let h = 2; h <= soHang; h++) {
+    const g = ds.filter((d) => d.hang === h);
+    if (!g.length) continue;
+    cau.push(g.length === 1 ? `Lớp ${g[0].tenLop} xếp thứ ${THU[h]} với ${dVN(g[0].diem!)} điểm.`
+      : `Các lớp ${va(g.map((d) => d.tenLop))} cùng xếp thứ ${THU[h]} với ${dVN(g[0].diem!)} điểm.`);
+  }
+  const conLai = ds.filter((d) => d.hang! > soHang);
+  if (conLai.length) {
+    const hMin = conLai[Math.max(0, conLai.length - 2)].hang!;
+    const cuoi = conLai.filter((d) => d.hang! >= hMin);
+    cau.push(`Trong khi đó, lớp ${va(cuoi.map((d) => d.tenLop))} có kết quả thi đua thấp nhất trong số các lớp được chấm.`);
+  }
+  return cau.join(" ");
+}
+
+export const GHI_CHU_XEP_HANG = "Thứ hạng được xác định theo tổng điểm thi đua; các lớp bằng điểm được xếp cùng hạng. Các lớp chưa có điểm không xếp hạng.";

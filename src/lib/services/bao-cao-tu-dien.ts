@@ -3,7 +3,7 @@
 import type { BaoCaoTuan, MucThongKe } from "@/lib/services/bao-cao";
 import type { BaoCaoKy } from "@/lib/services/bao-cao-ky";
 import { ngayVN } from "@/lib/dinh-dang";
-import { baHangDau, moTaDiem, noiBatThuHang, topVaCuoi } from "@/lib/services/thu-hang";
+import { baHangDau, moTaDiem, noiBatThuHang, topVaCuoi, va, vanDauCuoi } from "@/lib/services/thu-hang";
 import { MAU_MAC_DINH, dien, type MauBaoCao } from "@/lib/services/mau-bao-cao";
 
 export type BanTuDien = { nhanXetChung: string; uuDiem: string; hanChe: string; chuThich: string };
@@ -40,6 +40,8 @@ const DONG_MAY = [
   /^- Lớp \S+: (\d{2} |không có vi phạm)/, /^- Trong .*chưa được chấm điểm/, /^- Cờ đỏ chưa chấm điểm/,
   /^- (Chi đoàn|Tập thể lớp) (có nhiều|không có vi phạm|còn tuần chưa có điểm|xếp cuối nhiều nhất|trong 3 vị trí cuối)/,
   /^- (Học tập|Nền nếp, việc tốt|Nền nếp): \d{2} .*\(nhiều nhất:/, /^- Có \d{2} học sinh có thành tích nổi bật/,
+  /^Dẫn đầu phong trào thi đua/, /^(Lớp|Các lớp) .* (có kết quả thi đua nổi bật|thực hiện tốt nền nếp)/, /^Lớp \S+ có \d{2} /,
+  /^Bên cạnh những kết quả đạt được/, /^Đáng chú ý, vẫn còn/, /^Không chấm điểm:/, /^Trong .*các lớp chưa được chấm điểm/,
 ];
 /** Giữ các dòng người dùng tự nhập: dòng hiện có không nằm trong các bản máy viết trước (so sánh bỏ dấu chú thích) và không có dạng dòng máy viết. */
 function dongTuNhap(hienTai: string, mayVietTruoc: string | undefined): string[] {
@@ -67,20 +69,20 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null, 
   const khongCham = bc.dong.filter((d) => d.tinhTrang === "KHONG_CHAM").map((d) => d.tenLop);
   const tb = coDiem.length ? coDiem.reduce((s, d) => s + Number(d.diem), 0) / coDiem.length : null;
 
-  // ---- Nhận xét chung
+  // ---- I. Kết quả thi đua chung: mở đầu (số lớp được chấm, điểm TB) + đoạn dẫn đầu / thấp nhất
   const nx: string[] = [];
-  const gtTuan = { tuan: bc.tuan.ten.toLowerCase(), tu_ngay: ngayVN(bc.tuan.tuNgay), den_ngay: ngayVN(bc.tuan.denNgay), so_lop_cham: coDiem.length, tong_lop: bc.dong.length };
+  const gtTuan = { tuan: bc.tuan.ten.toLowerCase(), tu_ngay: ngayVN(bc.tuan.tuNgay), den_ngay: ngayVN(bc.tuan.denNgay), so_lop_cham: hai(coDiem.length), tong_lop: hai(bc.dong.length) };
   let moDau = dien(mau.moDau, { ...gtTuan, diem_tb: tb !== null ? diemVN(tb) : null });
-  if (tb === null) moDau = moDau.replace(/[;,]\s*[^;,]*\s+điểm\.?$/, ".").replace(/\s+\./, ".");
+  if (tb === null) moDau = moDau.replace(/\s*Điểm trung bình[^.]*\./, "").replace(/[;,]\s*[^;,]*\s+điểm\.?$/, ".").replace(/\s+\./, ".");
   nx.push(moDau);
-  const hang3 = baHangDau(coDiem);
-  if (hang3) nx.push(hang3);
+  const dauCuoi = vanDauCuoi(coDiem, "tuần này");
+  if (dauCuoi) nx.push(dauCuoi);
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
   if (mau.ketLuan.trim()) nx.push(dien(mau.ketLuan, gtTuan));
 
-  // ---- Ưu điểm / Hạn chế: chi tiết từng lớp, tách Nền nếp / Học tập, ghi rõ nội dung, số lượt, học sinh (từ ghi nhận của cờ đỏ)
+  // ---- II. Nhận xét và đánh giá: câu văn theo từng lớp, có tên học sinh (từ ghi nhận của cờ đỏ)
   const tenHs = (x: MucThongKe) => (x.hoTen === "(Cả lớp)" ? "tập thể lớp" : x.hoTen);
-  const chiTiet = (ds: MucThongKe[]) => {
+  const chiTiet = (ds: MucThongKe[], xau: boolean) => {
     const m = new Map<string, { n: number; hs: Map<string, number> }>();
     for (const x of ds) {
       const g = m.get(x.noiDung.trim()) ?? { n: 0, hs: new Map() };
@@ -88,39 +90,48 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null, 
     }
     return [...m].sort((a, b) => b[1].n - a[1].n)
       .map(([nd, g]) => {
-        // Ghi nhận cho cả lớp: không ghi "(tập thể lớp)"; chỉ nêu tên học sinh
         const ten = [...g.hs].filter(([t]) => t !== "tập thể lớp").map(([t, n]) => (n > 1 ? `${t} – ${hai(n)} lần` : t));
-        return `${hai(g.n)} ${thuong(nd)}${ten.length ? ` (${ten.join(", ")})` : ""}`;
-      }).join("; ");
-  };
-  const tieuDeLop = (d: BaoCaoTuan["dong"][number]) => {
-    const coHang = d.tinhTrang === "CO_DIEM" && d.diem !== null && d.hang;
-    if (!coHang) return `${mau.dongLop.split("{lop}")[0]}${d.tenLop}:`;
-    return dien(mau.dongLop, { lop: d.tenLop, hang: d.hang === 1 ? "nhất" : d.hang, hang_so: d.hang, diem: d.diem !== null ? diemVN(d.diem) : null });
+        return `${hai(g.n)} ${xau ? "trường hợp " : ""}${thuong(nd)}${ten.length ? ` (${ten.join(", ")})` : ""}`;
+      });
   };
   const tc = topVaCuoi(bc.dong);
   const uu: string[] = [];
-  if (tc.top.length) uu.push(dien(mau.dongDauBang, { ds: moTaDiem(tc.top) }));
-  const han: string[] = [];
-  if (tc.cuoi.length) han.push(dien(mau.dongCuoiBang, { ds: moTaDiem(tc.cuoi) }));
-  const khongViPham: string[] = [];
-  for (const d of bc.dong) {
-    const nnTot = chiTiet(d.thongKe.viecTot), htTot = chiTiet(d.thongKe.hocTapTot);
-    const nnXau = chiTiet(d.thongKe.viPham), htXau = chiTiet(d.thongKe.hocTapKem);
-    if (nnTot || htTot) uu.push([tieuDeLop(d), nnTot && `  ${mau.nhanNenNepTot} ${nnTot}.`, htTot && `  ${mau.nhanHocTapTot} ${htTot}.`].filter(Boolean).join("\n"));
-    else if (d.tinhTrang === "CO_DIEM" && !nnXau && !htXau) khongViPham.push(d.tenLop);
-    if (nnXau || htXau) han.push([tieuDeLop(d), nnXau && `  ${mau.nhanNenNep} ${nnXau}.`, htXau && `  ${mau.nhanHocTap} ${htXau}.`].filter(Boolean).join("\n"));
+  if (tc.top.length) {
+    const d = tc.top.map((x) => Number(x.diem)), lo = Math.min(...d), hi = Math.max(...d);
+    const khoang = lo === hi ? `${diemVN(lo)} điểm` : `từ ${diemVN(lo)} đến ${diemVN(hi)} điểm`;
+    uu.push(tc.top.length === 1
+      ? `Lớp ${tc.top[0].tenLop} có kết quả thi đua nổi bật, đạt ${khoang}. Đây là tập thể có thành tích tốt trong tuần.`
+      : `Các lớp ${va(tc.top.map((x) => x.tenLop))} có kết quả thi đua nổi bật, đạt ${khoang}. Đây là những tập thể có thành tích tốt trong tuần.`);
   }
-  if (khongViPham.length) uu.push(`- Lớp thực hiện tốt nền nếp, không có vi phạm: ${khongViPham.join(", ")}.`);
+  const han: string[] = [];
+  const khongViPham: string[] = [];
+  const dongXau: string[] = [];
+  let coNn = false, coHt = false;
+  for (const d of bc.dong) {
+    const tot = [...chiTiet(d.thongKe.viecTot, false), ...chiTiet(d.thongKe.hocTapTot, false)];
+    const xau = [...chiTiet(d.thongKe.viPham, true), ...chiTiet(d.thongKe.hocTapKem, true)];
+    if (d.thongKe.viPham.length) coNn = true;
+    if (d.thongKe.hocTapKem.length) coHt = true;
+    if (tot.length) uu.push(`Lớp ${d.tenLop} có ${va(tot)}.`);
+    if (!xau.length && d.tinhTrang === "CO_DIEM") khongViPham.push(d.tenLop);
+    if (xau.length) dongXau.push(`Lớp ${d.tenLop} có ${va(xau)}.`);
+  }
+  if (khongViPham.length) uu.push(`${khongViPham.length > 1 ? "Các lớp" : "Lớp"} ${va(khongViPham)} thực hiện tốt nền nếp, không có vi phạm.`);
+  if (dongXau.length) {
+    han.push(`Bên cạnh những kết quả đạt được, một số lớp vẫn còn vi phạm ${coNn && coHt ? "nền nếp, học tập" : coHt ? "học tập" : "nền nếp"}. Cụ thể:`);
+    han.push(...dongXau);
+  }
   const coGhiNhan = tong(viecTot) + tong(hocTot) + tong(viPham) + tong(hocKem) > 0;
   if (!coDiem.length && !coGhiNhan) {
-    han.push(`- Trong ${bc.tuan.ten.toLowerCase()}, các lớp chưa được chấm điểm, chưa có ghi nhận về nền nếp, học tập.`);
-  } else if (chuaCham.length) han.push(`- Còn ${hai(chuaCham.length)} lớp chưa có điểm: ${chuaCham.join(", ")}.`);
+    han.push(`Trong ${bc.tuan.ten.toLowerCase()}, các lớp chưa được chấm điểm, chưa có ghi nhận về nền nếp, học tập.`);
+  } else if (chuaCham.length) {
+    han.push(`Đáng chú ý, vẫn còn ${hai(chuaCham.length)}/${hai(bc.dong.length)} lớp chưa có điểm thi đua trong tuần. Việc chưa có kết quả chấm điểm ở nhiều lớp ảnh hưởng đến việc theo dõi, đánh giá và so sánh phong trào thi đua giữa các tập thể.`);
+  }
 
   // ---- Ghép dòng Đoàn tự nhập (giữ nguyên, đặt sau phần máy viết)
   const ghep = (may: string[], hienTai: string, truocDo?: string) => [...may, ...dongTuNhap(hienTai, truocDo)].join("\n");
   return {
-    nhanXetChung: ghep([nx.join(" ")], bc.nhanXetChung, truoc?.nhanXetChung),
+    nhanXetChung: ghep(nx, bc.nhanXetChung, truoc?.nhanXetChung),
     uuDiem: ghep(uu, bc.uuDiem, truoc?.uuDiem),
     hanChe: ghep(han, bc.hanChe, truoc?.hanChe),
     chuThich: chuThich.join("\n"),

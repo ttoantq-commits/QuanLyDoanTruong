@@ -23,16 +23,14 @@ const bc = (o: Partial<BaoCaoTuan> = {}): BaoCaoTuan => ({
 describe("Tự điền báo cáo tuần", () => {
   it("đếm điểm 10 kèm chú thích họ tên – lớp, nêu lớp dẫn đầu, vi phạm, lớp chưa chấm", () => {
     const k = tuDienBaoCao(bc());
-    expect(k.nhanXetChung).toMatch(/2\/3 lớp/);
-    expect(k.nhanXetChung).toMatch(/Lớp xếp thứ nhất: 10A1 \(98,5 điểm\); xếp thứ nhì: 10A2 \(90 điểm\)\./);
-    expect(k.nhanXetChung).not.toMatch(/Nổi bật|Vi phạm chủ yếu|dẫn đầu|xếp cuối|Chưa có điểm/);
-    expect(k.uuDiem).toMatch(/^- Ba tập thể dẫn đầu: 10A1 \(98,5 điểm\), 10A2 \(90 điểm\)\./);
-    expect(k.uuDiem).not.toMatch(/top 3|tập thể lớp/);
-    expect(k.uuDiem).toMatch(/- Lớp 10A1 \(xếp thứ nhất\):\n  \+ Học tập: 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
-    expect(k.hanChe).toMatch(/- Lớp 10A2 \(xếp thứ 2\):\n  \+ Nền nếp: 01 đi học muộn \(Trần Cường\)\./);
+    expect(k.nhanXetChung).toMatch(/đối với 02\/03 lớp\. Điểm trung bình của các lớp được chấm đạt 94,25 điểm\./);
+    expect(k.nhanXetChung).toMatch(/\nDẫn đầu phong trào thi đua tuần này là lớp 10A1 với 98,5 điểm\. Lớp 10A2 xếp thứ hai với 90 điểm\./);
+    expect(k.uuDiem).toMatch(/^Các lớp 10A1 và 10A2 có kết quả thi đua nổi bật, đạt từ 90 đến 98,5 điểm\./);
+    expect(k.uuDiem).toMatch(/\nLớp 10A1 có 03 điểm 10 \(Nguyễn Văn An – 02 lần, Lê Thị Bình\)\./);
+    expect(k.hanChe).toMatch(/^Bên cạnh những kết quả đạt được, một số lớp vẫn còn vi phạm nền nếp\. Cụ thể:\nLớp 10A2 có 01 trường hợp đi học muộn \(Trần Cường\)\./);
     expect(k.uuDiem).not.toMatch(/Lớp sạch đẹp/);
     expect(k.chuThich).toBe("");
-    expect(k.hanChe).toMatch(/chưa có điểm: 11A1/);
+    expect(k.hanChe).toMatch(/Đáng chú ý, vẫn còn 01\/03 lớp chưa có điểm thi đua trong tuần/);
   });
   it("tuần chưa có điểm, ghi nhận: báo rõ, không liệt kê từng lớp", () => {
     const k = tuDienBaoCao(bc({ dong: [dong("10A1", null, null), dong("10A2", null, null)] }));
@@ -52,7 +50,7 @@ describe("Tự điền báo cáo tuần", () => {
     const sua = bc({ uuDiem: `${lan1.uuDiem}\n- Đoàn trường tổ chức tốt buổi chào cờ.`, nhanXetChung: lan1.nhanXetChung, hanChe: lan1.hanChe });
     const lan2 = tuDienBaoCao(sua, lan1);
     expect(lan2.uuDiem.split("\n").at(-1)).toBe("- Đoàn trường tổ chức tốt buổi chào cờ.");
-    expect(lan2.uuDiem.match(/- Lớp 10A1/g)).toHaveLength(1);
+    expect(lan2.uuDiem.match(/Lớp 10A1 có/g)).toHaveLength(1);
     expect(lan2.nhanXetChung).toBe(lan1.nhanXetChung);
   });
 });

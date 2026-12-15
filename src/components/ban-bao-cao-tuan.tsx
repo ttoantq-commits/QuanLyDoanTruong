@@ -1,4 +1,4 @@
-import { TopCuoi } from "@/components/top-cuoi";
+import { GHI_CHU_XEP_HANG } from "@/lib/services/thu-hang";
 import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
 import type { BaoCaoTuan } from "@/lib/services/bao-cao";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
@@ -23,16 +23,17 @@ export function BanBaoCaoTuan({ p, bc, ky }: { p: PhienTruong; bc: BaoCaoTuan; k
       </div>
       <div className="text-center">
         <h1 className="text-[13pt] font-bold uppercase">Báo cáo kết quả thi đua {bc.tuan.ten}</h1>
-        <div className="italic">(Từ ngày {ngayVN(bc.tuan.tuNgay)} đến ngày {ngayVN(bc.tuan.denNgay)} · Năm học {p.namHoc?.ten})</div>
+        <div className="italic">Từ ngày {ngayVN(bc.tuan.tuNgay)} đến ngày {ngayVN(bc.tuan.denNgay)}</div>
+        <div className="italic">Năm học {p.namHoc?.ten}</div>
       </div>
 
       <section>
-        <h2 className="font-bold">I. NHẬN XÉT CHUNG</h2>
+        <h2 className="font-bold">I. KẾT QUẢ THI ĐUA CHUNG</h2>
         <p className="whitespace-pre-line text-justify">{bc.nhanXetChung || "…"}</p>
       </section>
 
       <section>
-        <h2 className="font-bold">II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG TUẦN</h2>
+        <h2 className="font-bold">II. NHẬN XÉT VÀ ĐÁNH GIÁ</h2>
         <p className="font-bold">1. Ưu điểm</p><p className="whitespace-pre-line text-justify">{bc.uuDiem || "…"}</p>
         <p className="font-bold">2. Hạn chế</p><p className="whitespace-pre-line text-justify">{bc.hanChe || "…"}</p>
       </section>
@@ -46,11 +47,12 @@ export function BanBaoCaoTuan({ p, bc, ky }: { p: PhienTruong; bc: BaoCaoTuan; k
             {chuaCo.map((d) => <tr key={d.lopId}><td className="text-center">—</td><td className="text-center">{d.tenLop}</td><td></td><td>{d.tinhTrang === "KHONG_CHAM" ? `Không chấm: ${d.lyDoKhongCham ?? ""}` : "Chưa nhập điểm"}</td></tr>)}
           </tbody>
         </table>
-        <TopCuoi dong={bc.dong} className="mt-1" />
+        <p className="mt-1 text-justify italic">{GHI_CHU_XEP_HANG}</p>
       </section>
 
       <section>
-        <h2 className="font-bold">IV. KẾ HOẠCH TUẦN{bc.keHoach ? ` (${bc.keHoach.tenTuan.toUpperCase()}: ${ngayVN(bc.keHoach.tuNgay)} – ${ngayVN(bc.keHoach.denNgay)})` : ""}</h2>
+        <h2 className="font-bold">IV. KẾ HOẠCH THI ĐUA{bc.keHoach ? ` ${bc.keHoach.tenTuan.toUpperCase()}` : " TUẦN TỚI"}</h2>
+        {bc.keHoach && <p className="italic">(Từ ngày {ngayVN(bc.keHoach.tuNgay)} đến ngày {ngayVN(bc.keHoach.denNgay)})</p>}
         <p className="whitespace-pre-line text-justify">{bc.keHoach?.noiDung || "…"}</p>
       </section>
 

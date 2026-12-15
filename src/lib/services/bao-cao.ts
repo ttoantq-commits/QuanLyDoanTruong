@@ -1,6 +1,6 @@
 // Báo cáo tuần: nhận xét chung, bảng điểm + xếp hạng (dense rank), nhận xét từng lớp, thống kê học sinh từ ghi nhận;
 // phản hồi của GVCN và trả lời của Đoàn trường.
-import { moTaLop, topVaCuoi } from "@/lib/services/thu-hang";
+import { GHI_CHU_XEP_HANG } from "@/lib/services/thu-hang";
 import ExcelJS from "exceljs";
 import { z } from "zod";
 import { giaoDich } from "@/lib/db";
@@ -272,12 +272,13 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
   const bc = await baoCaoTuan(p, tuanId);
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Tổng hợp");
-  ws.addRow([`BÁO CÁO THI ĐUA ${bc.tuan.ten.toUpperCase()} (${ngayVN(bc.tuan.tuNgay)} – ${ngayVN(bc.tuan.denNgay)})`]).font = { bold: true, size: 14 };
-  ws.addRow([p.truong.ten]);
+  ws.addRow([`BÁO CÁO KẾT QUẢ THI ĐUA ${bc.tuan.ten.toUpperCase()}`]).font = { bold: true, size: 14 };
+  ws.addRow([`Từ ngày ${ngayVN(bc.tuan.tuNgay)} đến ngày ${ngayVN(bc.tuan.denNgay)}`]);
+  ws.addRow([`Năm học ${p.namHoc?.ten ?? ""}`]);
   ws.addRow([]);
-  ws.addRow(["I. NHẬN XÉT CHUNG"]).font = { bold: true };
+  ws.addRow(["I. KẾT QUẢ THI ĐUA CHUNG"]).font = { bold: true };
   for (const d of (bc.nhanXetChung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
-  ws.addRow(["II. NHẬN XÉT CÁC HOẠT ĐỘNG TRONG TUẦN"]).font = { bold: true };
+  ws.addRow(["II. NHẬN XÉT VÀ ĐÁNH GIÁ"]).font = { bold: true };
   ws.addRow(["1. Ưu điểm"]).font = { bold: true }; for (const d of (bc.uuDiem || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
   ws.addRow(["2. Hạn chế"]).font = { bold: true }; for (const d of (bc.hanChe || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
   ws.addRow([]);
@@ -293,11 +294,10 @@ export async function xuatExcelBaoCao(p: PhienTruong, tuanId: string): Promise<{
     ]);
     r.alignment = { wrapText: true, vertical: "top" };
   }
-  const tc = topVaCuoi(bc.dong);
-  if (tc.top.length) ws.addRow([`Ba lớp xếp đầu: ${moTaLop(tc.top)}.`]);
-  if (tc.cuoi.length) ws.addRow([`Ba lớp xếp cuối: ${moTaLop(tc.cuoi)}.`]);
+  ws.addRow([GHI_CHU_XEP_HANG]).font = { italic: true };
   ws.addRow([]);
-  ws.addRow([`IV. KẾ HOẠCH TUẦN${bc.keHoach ? ` (${bc.keHoach.tenTuan}: ${ngayVN(bc.keHoach.tuNgay)} – ${ngayVN(bc.keHoach.denNgay)})` : ""}`]).font = { bold: true };
+  ws.addRow([`IV. KẾ HOẠCH THI ĐUA ${bc.keHoach ? bc.keHoach.tenTuan.toUpperCase() : "TUẦN TỚI"}`]).font = { bold: true };
+  if (bc.keHoach) ws.addRow([`(Từ ngày ${ngayVN(bc.keHoach.tuNgay)} đến ngày ${ngayVN(bc.keHoach.denNgay)})`]);
   for (const d of (bc.keHoach?.noiDung || "(chưa có)").split(/\r?\n/)) ws.addRow([d]);
   if (bc.chuThich) { ws.addRow([]); ws.addRow(["Chú thích:"]).font = { bold: true, italic: true }; for (const d of bc.chuThich.split(/\r?\n/)) ws.addRow([d]); }
   ws.columns = [10, 9, 7, 30, 30, 35, 35, 30, 30].map((w) => ({ width: w }));
