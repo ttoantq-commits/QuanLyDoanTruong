@@ -61,6 +61,14 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
           </FormHanhDong>
         )}
       </div>
+      {(() => {
+        const trung = [...new Set(pc.map((x) => x.tenLopCham).filter((t, i, a) => a.indexOf(t) !== i))];
+        return trung.length > 0 && (
+          <p className="the border-amber-300 bg-amber-50 text-sm text-amber-800">
+            <Icon ten="canh-bao" /> Cờ đỏ lớp {trung.join(", ")} đang kiểm tra hơn 1 lớp. Hãy đổi lại để mỗi lớp cờ đỏ chỉ kiểm tra 1 lớp.
+          </p>
+        );
+      })()}
       <section className="the p-0">
         <div className="grid grid-cols-2 gap-3 px-4 pt-3 text-sm font-bold"><span>Cờ đỏ lớp</span><span>› Chấm điểm lớp</span></div>
         <ul className="divide-y divide-slate-100">
@@ -75,7 +83,10 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
                     <input type="hidden" name="tuanId" value={chon.id} /><input type="hidden" name="lopBiChamId" value={x.lopBiChamId} />
                     <select name="lopChamId" className="o-nhap" defaultValue={x.lopChamId}>
                       <option value="">— Không ai chấm —</option>
-                      {lop.filter((l) => l.id !== x.lopBiChamId).map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}
+                      {lop.filter((l) => l.id !== x.lopBiChamId).map((l) => {
+                        const dang = pc.find((y) => y.lopChamId === l.id && y.id !== x.id);
+                        return <option key={l.id} value={l.id} disabled={!!dang}>{l.ten}{dang ? ` (đang kiểm tra ${dang.tenLopBiCham})` : ""}</option>;
+                      })}
                     </select>
                     <input name="lyDo" className="o-nhap" placeholder="Lý do (bắt buộc)" required maxLength={500} />
                     <NutGui className="nut-phu nut-nho">Lưu</NutGui>

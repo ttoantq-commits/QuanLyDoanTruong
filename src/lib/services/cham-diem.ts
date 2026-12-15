@@ -221,6 +221,11 @@ export async function doiPhanCong(p: PhienTruong, v: { tuanId: string; lopBiCham
       [v.tuanId, v.lopBiChamId],
     );
     if (lopChamId) {
+      // Một lớp cờ đỏ chỉ kiểm tra một lớp trong tuần (CSDL cũng chặn bằng trigger).
+      const dang = (await c.query(
+        `SELECT lc.ten AS cham, lb.ten AS bi FROM phan_cong pc JOIN lop lc ON lc.id = pc.lop_cham_id JOIN lop lb ON lb.id = pc.lop_bi_cham_id
+          WHERE pc.tuan_id = $1 AND pc.lop_cham_id = $2 AND pc.thu_hoi_luc IS NULL LIMIT 1`, [v.tuanId, lopChamId])).rows[0];
+      if (dang) throw new LoiNghiepVu(`Cờ đỏ lớp ${dang.cham} đang kiểm tra lớp ${dang.bi} tuần này. Mỗi lớp cờ đỏ chỉ kiểm tra 1 lớp: đổi lớp ${dang.bi} sang lớp khác trước.`);
       await c.query(
         `INSERT INTO phan_cong (truong_id, nam_hoc_id, tuan_id, lop_cham_id, lop_bi_cham_id, loai, ly_do, nguoi_cap_id) VALUES ($1,$2,$3,$4,$5,'SUA_TAY',$6,$7)`,
         [p.truong.id, nh.id, v.tuanId, lopChamId, v.lopBiChamId, lyDo, p.nguoiDung.id],

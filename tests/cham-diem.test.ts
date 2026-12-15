@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { dongPool } from "@/lib/db";
+import { dongPool, giaoDich } from "@/lib/db";
+import { nguCanh } from "@/lib/services/phan-quyen";
 import * as nh from "@/lib/services/nam-hoc";
 import * as cd from "@/lib/services/cham-diem";
 import * as hs from "@/lib/services/hoc-sinh";
@@ -83,9 +84,16 @@ describe("Phân công", () => {
   it("sửa tay phải có lý do, không tự chấm mình", async () => {
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[3].id, lopChamId: lopA[0].id, lyDo: " " })).rejects.toThrow(/lý do/);
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[0].id, lopChamId: lopA[0].id, lyDo: "x" })).rejects.toThrow(/tự chấm/);
+    // Một lớp cờ đỏ chỉ kiểm tra một lớp: 10A1 đang kiểm tra 12A1 → không giao thêm 11A1.
+    await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[2].id, lopChamId: lopA[0].id, lyDo: "Lớp 12A1 đi trại" })).rejects.toThrow(/chỉ kiểm tra 1 lớp/);
+    // CSDL cũng chặn khi chèn thẳng.
+    await expect(giaoDich(nguCanh(ptA), (c) => c.query(
+      `INSERT INTO phan_cong (truong_id, nam_hoc_id, tuan_id, lop_cham_id, lop_bi_cham_id, loai, ly_do, nguoi_cap_id) VALUES ($1,$2,$3,$4,$5,'SUA_TAY','x',$6)`,
+      [ptA.truong.id, ptA.namHoc!.id, tuanA, lopA[0].id, lopA[2].id, ptA.nguoiDung.id]))).rejects.toThrow(/một lớp/);
+    await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[3].id, lopChamId: "", lyDo: "Đổi lịch" });
     await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[2].id, lopChamId: lopA[0].id, lyDo: "Lớp 12A1 đi trại" });
     const ds = await cd.danhSachPhanCong(ptA, tuanA);
-    expect(ds.filter((x) => x.tenLopCham === "10A1").map((x) => x.tenLopBiCham).sort()).toEqual(["11A1", "12A1"]);
+    expect(ds.filter((x) => x.tenLopCham === "10A1").map((x) => x.tenLopBiCham)).toEqual(["11A1"]);
     expect(ds.find((x) => x.tenLopBiCham === "11A1")).toMatchObject({ loai: "SUA_TAY", lyDo: "Lớp 12A1 đi trại" });
   });
 });
@@ -93,7 +101,7 @@ describe("Phân công", () => {
 describe("Nhập điểm tổng", () => {
   it("cờ đỏ chỉ thấy và nhập được lớp được phân công", async () => {
     const b1 = await cd.bangNhapDiem(cd1, tuanA);
-    expect(b1.dong.map((d) => d.tenLop).sort()).toEqual(["11A1", "12A1"]);
+    expect(b1.dong.map((d) => d.tenLop).sort()).toEqual(["11A1"]);
     expect(b1.dong.every((d) => d.duocNhap)).toBe(true);
     await cd.luuDiem(cd1, { tuanId: tuanA, lopId: lopA[2].id, tinhTrang: "CO_DIEM", diem: "9,5" });
     await expect(cd.luuDiem(cd1, { tuanId: tuanA, lopId: lopA[1].id, tinhTrang: "CO_DIEM", diem: "9" })).rejects.toThrow(/không được phân công/);
@@ -116,14 +124,14 @@ describe("Nhập điểm tổng", () => {
   });
   it("ngoài ngưỡng phải xác nhận lần 2 và được ghi lại", async () => {
     await nh.luuNguong(ptA, { cheDoCham: "NHAP_TONG", toiThieu: "5", toiDa: "10" });
-    await expect(cd.luuDiem(cd1, { tuanId: tuanA, lopId: lopA[3].id, tinhTrang: "CO_DIEM", diem: "12" })).rejects.toBeInstanceOf(cd.CanXacNhan);
-    expect(await cd.luuDiem(cd1, { tuanId: tuanA, lopId: lopA[3].id, tinhTrang: "CO_DIEM", diem: "12", xacNhanNgoaiNguong: true })).toBe("12");
+    await expect(cd.luuDiem(ptA, { tuanId: tuanA, lopId: lopA[3].id, tinhTrang: "CO_DIEM", diem: "12" })).rejects.toBeInstanceOf(cd.CanXacNhan);
+    expect(await cd.luuDiem(ptA, { tuanId: tuanA, lopId: lopA[3].id, tinhTrang: "CO_DIEM", diem: "12", xacNhanNgoaiNguong: true })).toBe("12");
     const d = (await cd.bangNhapDiem(ptA, tuanA)).dong.find((x) => x.tenLop === "12A1")!;
     expect(d.diem?.ngoaiNguong).toBe(true);
   });
   it("sửa điểm giữ lịch sử; xóa đưa về chưa nhập", async () => {
     await cd.luuDiem(cd1, { tuanId: tuanA, lopId: lopA[2].id, tinhTrang: "CO_DIEM", diem: "8", uuDiem: "Sạch sẽ" });
-    await cd.xoaDiem(cd1, { tuanId: tuanA, lopId: lopA[3].id });
+    await cd.xoaDiem(ptA, { tuanId: tuanA, lopId: lopA[3].id });
     const b = await cd.bangNhapDiem(ptA, tuanA);
     expect(b.dong.find((x) => x.tenLop === "11A1")?.diem).toMatchObject({ diem: "8", uuDiem: "Sạch sẽ" });
     expect(b.dong.find((x) => x.tenLop === "12A1")?.diem).toBeNull();
