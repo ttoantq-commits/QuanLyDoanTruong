@@ -13,7 +13,7 @@ export function BanBaoCaoTuan({ p, bc, ky }: { p: PhienTruong; bc: BaoCaoTuan; k
     <article className="ban-in mx-auto max-w-[210mm] space-y-4 bg-white p-[12mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[18mm] font-van-ban print:max-w-none print:p-0 print:shadow-none print:ring-0">
       <div className="flex justify-between gap-4 text-center text-[13pt]">
         <div>
-          <div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div>
+          <div className="uppercase">BCH Đoàn trường {p.truong.ten}</div>
           <div>***</div>
         </div>
         <div>

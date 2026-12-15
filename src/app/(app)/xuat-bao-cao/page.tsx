@@ -191,7 +191,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
       {bc && !bc.chuaGui && !tuanDayDu && (
         <article className="font-van-ban mx-auto max-w-[210mm] space-y-4 bg-white p-[10mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[16mm] print:max-w-none print:p-0 print:shadow-none print:ring-0">
           <div className="flex justify-between gap-4 text-center text-[13pt]">
-            <div><div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div><div>***</div></div>
+            <div><div className="uppercase">BCH Đoàn trường {p.truong.ten}</div><div>***</div></div>
             <div>
               <div className="font-bold underline underline-offset-4">ĐOÀN TNCS HỒ CHÍ MINH</div>
               <div className="mt-2 italic">{ky.diaDanh ? `${ky.diaDanh}, ngày` : "Ngày"} {nay.getDate()} tháng {nay.getMonth() + 1} năm {nay.getFullYear()}</div>
