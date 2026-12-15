@@ -8,7 +8,7 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdGopYKeHoach, hdLuuKeHoach } from "@/app/actions/bao-cao";
 import { gioVN, ngayVN } from "@/lib/dinh-dang";
-import { ONgay } from "@/components/o-ngay";
+import { OGio, ONgay } from "@/components/o-ngay";
 
 export const metadata: Metadata = { title: "Kế hoạch tuần" };
 
@@ -39,10 +39,9 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Pro
             <div>
               <label className="nhan">Thời gian góp ý đến (mặc định 23:59 Chủ nhật)</label>
               <div className="flex flex-wrap items-center gap-2">
-                <input name="hanGio" className="o-nhap w-24" placeholder="17:00" inputMode="numeric" maxLength={5}
-                  defaultValue={han ? han.slice(11) : ""} pattern="\d{1,2}:\d{2}" title="giờ:phút, ví dụ 17:00" />
+                <div className="w-28"><OGio name="hanGio" defaultValue={han ? han.slice(11) : ""} /></div>
                 <span className="text-sm">ngày</span>
-                <div className="w-36"><ONgay name="hanNgay" defaultValue={kh.hanGopY ? `${han!.slice(6, 10)}-${han!.slice(3, 5)}-${han!.slice(0, 2)}` : ""} /></div>
+                <div className="w-40"><ONgay name="hanNgay" defaultValue={kh.hanGopY ? `${han!.slice(6, 10)}-${han!.slice(3, 5)}-${han!.slice(0, 2)}` : ""} /></div>
               </div>
             </div>
             <NutGui>Lưu kế hoạch</NutGui>
