@@ -1,7 +1,7 @@
 "use client";
 // Biểu đồ trang Tổng quan: SVG thuần, rê chuột hoặc chạm vào điểm / cột để xem số liệu.
 import { useEffect, useRef, useState } from "react";
-import { MAU, so } from "@/lib/bieu-do";
+import { MAU, MAU_CUOI, MAU_DAU, TEN_CUOI, mauHang, mucHang, so } from "@/lib/bieu-do";
 import { TheGon } from "@/components/the-gon";
 
 const CHUOI_MAU = [MAU.xanh, MAU.cam, MAU.ngoc];
@@ -191,9 +191,16 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
   const H = tren + ds.length * hang + 4;
   const x = (v: number) => trai + ((v - min) / (max - min || 1)) * (W - trai - phai);
   const coNoiBat = ds.some((d) => d.noiBat);
+  const hangCuoi = Math.max(0, ...ds.map((d) => d.hang ?? 0));
+  const nhom = (d: { hang?: number | null }) => (coHang ? mucHang(d.hang, hangCuoi) : null);
+  const coNhom = ds.some((d) => nhom(d));
   return (
     <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`Cao nhất: ${ds[0].nhan} (${so(ds[0].gt)}${donVi})`}>
-      {coNoiBat && <ChuGiai ds={[{ ten: "Lớp của bạn", mau: MAU.cam }, { ten: "Lớp khác", mau: MAU.xanh }]} />}
+      {(coNoiBat || coNhom) && <ChuGiai ds={[
+        ...(coNhom ? [...MAU_DAU.map((m, k) => ({ ten: `Hạng ${k + 1}`, mau: m })), ...MAU_CUOI.map((m, k) => ({ ten: TEN_CUOI[k], mau: m }))] : []),
+        ...(coNoiBat ? [{ ten: "Lớp của bạn", mau: MAU.cam }] : []),
+        { ten: coNhom ? "Các lớp khác" : "Lớp khác", mau: MAU.xanh },
+      ]} />}
       <div ref={ref}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
         {cham && m.map((t) => (
@@ -206,15 +213,16 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
         {ds.map((d, i) => {
           const yy = tren + i * hang;
           const x0 = x(Math.min(0, d.gt)), x1 = x(Math.max(0, d.gt));
-          const mau = d.noiBat ? MAU.cam : MAU.xanh;
+          const nh = nhom(d);
+          const mau = d.noiBat ? MAU.cam : mauHang(nh) ?? MAU.xanh;
           return (
             <g key={d.nhan} onPointerEnter={() => datChon(i)} onClick={() => datChon(i)}>
               <rect x={0} y={yy} width={W} height={hang} fill={chon === i ? "#f1f5f9" : "transparent"} />
-              {d.hang != null && <text x={16} y={yy + hang / 2 + 4} fontSize={11} fill={CHU_PHU} textAnchor="middle">{d.hang}</text>}
+              {d.hang != null && <text x={16} y={yy + hang / 2 + 4} fontSize={11} fill={mauHang(nh) ?? CHU_PHU} fontWeight={nh ? 700 : 400} textAnchor="middle">{d.hang}</text>}
               <text x={trai - 8} y={yy + hang / 2 + 4} fontSize={12} fill={CHU} textAnchor="end" fontWeight={d.noiBat ? 700 : 400}>{d.nhan}</text>
               {cham ? (
                 <>
-                  <line x1={x(min)} x2={x(d.gt)} y1={yy + hang / 2} y2={yy + hang / 2} stroke={d.noiBat ? "#fbd0b9" : "#cce3fd"} strokeWidth={2} />
+                  <line x1={x(min)} x2={x(d.gt)} y1={yy + hang / 2} y2={yy + hang / 2} stroke={d.noiBat ? "#fbd0b9" : nh ? (mauHang(nh) + "55") : "#cce3fd"} strokeWidth={2} />
                   <circle cx={x(d.gt)} cy={yy + hang / 2} r={5} fill={mau} stroke="#fff" strokeWidth={2} />
                 </>
               ) : <rect x={x0} y={yy + 4} width={Math.max(1, x1 - x0)} height={hang - 8} rx={4} fill={mau} />}

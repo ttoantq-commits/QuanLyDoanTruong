@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { xepHangTheo, type LoaiXepHang } from "@/lib/services/xep-hang";
+import { MAU_CUOI, MAU_DAU, TEN_CUOI, mauHang, mucHang, nenHang } from "@/lib/bieu-do";
 import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { diemVN, ngayVN } from "@/lib/dinh-dang";
@@ -24,6 +25,7 @@ export default async function TrangXepHang({ searchParams }: { searchParams: Pro
     : loai === "DOT" ? (dot.find((d) => d.id === sp.id) ?? dot[0])?.id : null;
   const kq = (loai === "TUAN" || loai === "DOT") && !id ? null : await xepHangTheo(p, loai, id);
   const ds = kq ? [...kq.dong].sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999)) : [];
+  const hangCuoi = Math.max(0, ...ds.map((d) => d.hang ?? 0));
   return (
     <div className="space-y-4">
       <div className="the space-y-3">
@@ -43,17 +45,27 @@ export default async function TrangXepHang({ searchParams }: { searchParams: Pro
           <p className="px-4 text-xs text-slate-500">
             {loai === "TUAN" ? "Điểm tuần của lớp." : `Điểm = tổng điểm các tuần lớp có điểm (${kq.soTuanTrongKhoang} tuần trong khoảng).`} Bằng điểm thì cùng hạng.
           </p>
+          {hangCuoi > 3 && (
+            <p className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-1 text-xs">
+              {MAU_DAU.map((m, k) => <span key={m} className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: m }} /> Hạng {k + 1}</span>)}
+              {MAU_CUOI.map((m, k) => <span key={m} className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: m }} /> {TEN_CUOI[k]}</span>)}
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="bang">
               <thead><tr><th>Hạng</th><th>Lớp</th><th className="text-right">{loai === "TUAN" ? "Điểm" : "Tổng điểm"}</th>{loai !== "TUAN" && <th className="text-right">Số tuần chấm</th>}</tr></thead>
               <tbody>
-                {ds.map((d) => (
-                  <tr key={d.lopId} className={d.hang === null ? "text-slate-400" : ""}>
-                    <td className="font-bold">{d.hang ?? "—"}</td><td>{d.tenLop}</td>
+                {ds.map((d) => {
+                  const nh = mucHang(d.hang, hangCuoi);
+                  return (
+                  <tr key={d.lopId} className={d.hang === null ? "text-slate-400" : nenHang(nh)}>
+                    <td className="font-bold" style={nh ? { boxShadow: `inset 5px 0 0 ${mauHang(nh)}` } : undefined}>{d.hang ?? "—"}</td>
+                    <td className={nh ? "font-semibold" : ""}>{d.tenLop}</td>
                     <td className="text-right font-semibold">{d.diem ? diemVN(d.diem) : "Chưa có điểm"}</td>
                     {loai !== "TUAN" && <td className="text-right">{d.soTuan}</td>}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
