@@ -6,7 +6,7 @@ import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdHuyDot, hdHuyTuan, hdLuuDot, hdSinhTuan, hdSuaTuan, hdThemTuan } from "@/app/actions/cau-hinh";
-import { ngayThuVN, ngayVN } from "@/lib/dinh-dang";
+import { ngayVN } from "@/lib/dinh-dang";
 import type { Tuan } from "@/lib/services/nam-hoc";
 import { NutXoa } from "@/components/nut-xoa";
 
@@ -88,22 +88,22 @@ export default async function TrangTuan() {
         </div>
         <p className="text-xs text-slate-500">Tuần tự sinh, Thứ Hai đến Chủ nhật. Tuần nghỉ (Tết, thi) có thể xóa.</p>
         <div className="rounded-lg border border-slate-200">
-          <div className="hidden grid-cols-[5rem_1fr_8rem_6rem] gap-3 border-b border-slate-100 py-2 pl-3 pr-14 text-xs font-semibold text-slate-500 sm:grid">
-            <span>Tuần</span><span>Từ – đến</span><span>Đợt</span><span>Trạng thái</span>
+          <div className="hidden grid-cols-[5rem_1fr_6rem] gap-3 border-b border-slate-100 py-2 pl-3 pr-14 text-xs font-semibold text-slate-500 sm:grid xl:grid-cols-[5rem_13rem_1fr_6rem]">
+            <span>Tuần</span><span className="hidden xl:block">Từ – đến</span><span className="text-center">Đợt</span><span className="text-center">Trạng thái</span>
           </div>
           <ul className="divide-y divide-slate-100">
             {tuan.map((t) => (
               <li key={t.id} className="relative px-3 py-2 text-sm">
                 <div className="pr-12 sm:hidden">
                   <b className="font-medium">{t.ten}</b>
-                  <span className="text-slate-500"> · {ngayVN(t.tuNgay).slice(0, 5)} – {ngayVN(t.denNgay)}{t.tenDot ? ` · ${t.tenDot}` : ""}</span>
+                  {t.tenDot && <span className="text-slate-500"> · {t.tenDot}</span>}
                   {t.trangThai === "DA_CHOT" && <span className="huy-hieu ml-2 bg-slate-200">Đã chốt</span>}
                 </div>
-                <div className="hidden grid-cols-[5rem_1fr_8rem_6rem] items-center gap-3 pr-12 sm:grid">
+                <div className="hidden grid-cols-[5rem_1fr_6rem] items-center gap-3 pr-12 sm:grid xl:grid-cols-[5rem_13rem_1fr_6rem]">
                   <b className="font-medium">{t.ten}</b>
-                  <span>{ngayThuVN(t.tuNgay)} – {ngayThuVN(t.denNgay)}</span>
-                  <span>{t.tenDot ?? <span className="text-slate-400">—</span>}</span>
-                  <span>{t.trangThai === "DA_CHOT" ? "Đã chốt" : "Mở"}</span>
+                  <span className="hidden whitespace-nowrap xl:block">{ngayVN(t.tuNgay)} – {ngayVN(t.denNgay)}</span>
+                  <span className="text-center">{t.tenDot ?? <span className="text-slate-400">—</span>}</span>
+                  <span className="text-center">{t.trangThai === "DA_CHOT" ? "Đã chốt" : "Mở"}</span>
                 </div>
                 {sua && t.trangThai === "MO" && (
                   <details name="sua">
