@@ -65,37 +65,37 @@ export default async function TrangTieuChi() {
         {(["NEN_NEP", "HOC_TAP"] as const).map((ph) => (
           <div key={ph} className="mt-4 border-t border-slate-100 pt-3">
             <h3 className="mb-1 font-bold text-doan">{ph === "NEN_NEP" ? "I. Nền nếp" : "II. Học tập"}</h3>
-        <div className="overflow-x-auto">
-          <table className="bang">
-            <thead><tr><th>STT</th><th>Tên tiêu chí</th><th>Nội dung</th><th className="text-right">Điểm</th><th>Ghi chú</th>{suaTc && <th></th>}</tr></thead>
-            <tbody>
-              {ds.filter((t) => t.phan === ph).map((t) => (
-                <tr key={t.id} className={t.dangDung ? "" : "text-slate-400"}>
-                  <td>{t.stt}</td>
-                  <td className="font-medium">{t.ten}{!t.dangDung && <span className="huy-hieu ml-1 bg-slate-200">Ngừng</span>}</td>
-                  <td className="max-w-xs whitespace-pre-line text-xs">{t.noiDung}</td>
-                  <td className={`text-right font-semibold ${Number(t.diem) < 0 ? "text-red-700" : "text-green-700"}`}>{Number(t.diem) > 0 ? "+" : ""}{diemVN(t.diem)}</td>
-                  <td className="text-xs">{t.ghiChu}</td>
-                  {suaTc && (
-                    <td>
-                      <details name="sua">
-                        <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
-                        <div className="mt-2 w-[min(80vw,32rem)] space-y-3 rounded-lg bg-slate-50 p-3">
-                          <FormHanhDong action={hdLuuTieuChi} className="space-y-3"><OTieuChi t={t} phan={t.phan} /><NutGui className="nut-phu nut-nho">Lưu</NutGui></FormHanhDong>
-                          <FormHanhDong action={hdDungTieuChi}>
-                            <input type="hidden" name="id" value={t.id} /><input type="hidden" name="dangDung" value={t.dangDung ? "0" : "1"} />
-                            <NutGui className="nut-phu nut-nho">{t.dangDung ? "Ngừng dùng" : "Dùng lại"}</NutGui>
-                          </FormHanhDong>
-                          <NutXoa action={hdXoaTieuChi} id={t.id} hoi={`Xóa mục "${t.ten}"? Mục đã dùng để chấm sẽ chuyển sang Ngừng.`} />
-                        </div>
-                      </details>
-                    </td>
-                  )}
-                </tr>
-              ))}
-              {ds.filter((t) => t.phan === ph).length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-400">Chưa có tiêu chí.</td></tr>}
-            </tbody>
-          </table>
+        <div className="rounded-lg border border-slate-200">
+          <div className="hidden grid-cols-[3rem_minmax(10rem,1.2fr)_minmax(0,2fr)_5rem_minmax(0,1fr)] gap-3 border-b border-slate-200 py-2 pl-3 pr-14 text-xs font-semibold text-slate-500 sm:grid">
+            <span>STT</span><span>Tên tiêu chí</span><span>Nội dung</span><span className="text-right">Điểm</span><span>Ghi chú</span>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {ds.filter((t) => t.phan === ph).map((t) => (
+              <li key={t.id} className={`relative py-2 pl-3 pr-14 text-sm ${t.dangDung ? "" : "text-slate-400"}`}>
+                <div className="grid grid-cols-[2rem_1fr_4rem] gap-3 sm:grid-cols-[3rem_minmax(10rem,1.2fr)_minmax(0,2fr)_5rem_minmax(0,1fr)]">
+                  <span>{t.stt}</span>
+                  <span className="font-medium">{t.ten}{!t.dangDung && <span className="huy-hieu ml-1 bg-slate-200">Ngừng</span>}</span>
+                  <span className="hidden whitespace-pre-line text-xs sm:block">{t.noiDung}</span>
+                  <span className={`text-right font-semibold ${Number(t.diem) < 0 ? "text-red-700" : "text-green-700"}`}>{Number(t.diem) > 0 ? "+" : ""}{diemVN(t.diem)}</span>
+                  <span className="hidden text-xs sm:block">{t.ghiChu}</span>
+                </div>
+                {suaTc && (
+                  <details name="sua">
+                    <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
+                    <FormHanhDong tuLuu action={hdLuuTieuChi} className="mt-2 space-y-3"><OTieuChi t={t} phan={t.phan} /></FormHanhDong>
+                    <div className="mt-2 flex flex-wrap items-center gap-4">
+                      <FormHanhDong action={hdDungTieuChi}>
+                        <input type="hidden" name="id" value={t.id} /><input type="hidden" name="dangDung" value={t.dangDung ? "0" : "1"} />
+                        <NutGui className="nut-phu nut-nho">{t.dangDung ? "Ngừng dùng" : "Dùng lại"}</NutGui>
+                      </FormHanhDong>
+                      <NutXoa action={hdXoaTieuChi} id={t.id} hoi={`Xóa mục "${t.ten}"? Mục đã dùng để chấm sẽ chuyển sang Ngừng.`} />
+                    </div>
+                  </details>
+                )}
+              </li>
+            ))}
+            {ds.filter((t) => t.phan === ph).length === 0 && <li className="py-4 text-center text-sm text-slate-400">Chưa có tiêu chí.</li>}
+          </ul>
         </div>
             {suaTc && (
               <div className="mt-2 space-y-2">
