@@ -4,7 +4,7 @@ import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachGiaoVien, phanCongTheoLop, SUA_GV } from "@/lib/services/giao-vien";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
-import { hdDatChuNhiem, hdSuaGiaoVien, hdThemBoMon, hdThemGiaoVien, hdXoaBoMon } from "@/app/actions/giao-vien";
+import { hdDatChuNhiem, hdNhapExcelGiaoVien, hdSuaGiaoVien, hdThemBoMon, hdThemGiaoVien, hdXoaBoMon, hdXoaGiaoVien } from "@/app/actions/giao-vien";
 
 export const metadata: Metadata = { title: "Giáo viên" };
 
@@ -26,19 +26,72 @@ export default async function TrangGiaoVien() {
         <section className="khoi-tao the">
           <h2 className="mb-3 font-bold">Thêm giáo viên</h2>
           <FormHanhDong action={hdThemGiaoVien} xoaSauKhiXong className="space-y-3">
-            <label className="nhan">Mỗi dòng một giáo viên: Họ tên; Môn dạy; Số điện thoại (môn và số điện thoại có thể bỏ trống)</label>
-            <textarea name="danhSach" rows={4} className="o-nhap" placeholder={"Nguyễn Văn An; Toán; 0912345678\nTrần Thị Bình; Ngữ văn"} required />
-            <NutGui>Thêm giáo viên</NutGui>
+            <label className="nhan">Mỗi dòng: Họ tên; Môn; Số điện thoại</label>
+            <textarea name="danhSach" rows={3} className="o-nhap" placeholder={"Nguyễn Văn An; Toán; 0912345678\nTrần Thị Bình; Ngữ văn"} required />
+            <NutGui>Thêm</NutGui>
+          </FormHanhDong>
+          <p className="mt-2 text-xs text-slate-500">Người đã có (trùng họ tên, cùng hoặc không có số điện thoại) sẽ được bỏ qua.</p>
+        </section>
+      )}
+      {sua && (
+        <section className="khoi-tao the space-y-2">
+          <h2 className="font-bold">Cập nhật theo file Excel</h2>
+          <p className="text-xs text-slate-500">Tải danh sách về, sửa / thêm dòng, rồi tải lên. Trùng người thì cập nhật, chưa có thì thêm.</p>
+          <a href="/api/giao-vien-excel" className="nut-phu nut-nho">⬇ Tải danh sách (.xlsx)</a>
+          <FormHanhDong action={hdNhapExcelGiaoVien} xoaSauKhiXong className="flex flex-wrap items-center gap-2">
+            <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              className="block min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
+            <NutGui>Tải lên</NutGui>
           </FormHanhDong>
         </section>
       )}
 
       <section className="the p-0">
-        <div className="px-4 pt-3 font-bold">Phân công theo lớp ({pc.length} lớp)</div>
-        <p className="px-4 pt-1 text-xs text-slate-500">Mỗi lớp có một giáo viên chủ nhiệm (GVCN) và nhiều giáo viên bộ môn.</p>
+        <div className="px-4 pt-3 font-bold">Danh sách giáo viên ({gv.length})</div>
+        <div className="hidden grid-cols-[2.5rem_1fr_10rem_9rem_5rem] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 md:grid">
+          <span>STT</span><span>Họ và tên</span><span>Môn</span><span>Điện thoại</span><span />
+        </div>
         <ul className="divide-y divide-slate-100">
+          {gv.map((g, i) => (
+            <li key={g.id} className="px-4 py-2">
+              <div className={`grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-3 text-sm md:grid-cols-[2.5rem_1fr_10rem_9rem_5rem] ${g.dangDung ? "" : "text-slate-400"}`}>
+                <span className="text-slate-400">{i + 1}</span>
+                <span className="min-w-0"><b className="font-semibold">{g.hoTen}</b>
+                  {!g.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
+                  <span className="block text-xs text-slate-500 md:hidden">{[g.mon, g.dienThoai].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="hidden md:block">{g.mon ?? ""}</span>
+                <span className="hidden md:block">{g.dienThoai ?? ""}</span>
+                {sua && (
+                  <FormHanhDong action={hdXoaGiaoVien} className="text-right" xacNhan={`Xóa giáo viên ${g.hoTen}?`}>
+                    <input type="hidden" name="id" value={g.id} />
+                    <button type="submit" className="text-xs text-red-700 hover:underline">Xóa</button>
+                  </FormHanhDong>
+                )}
+              </div>
+              {sua && (
+                <details name="sua">
+                  <summary className="sua cursor-pointer text-xs text-doan md:ml-[3.25rem]">Sửa</summary>
+                  <FormHanhDong action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-[1fr_10rem_10rem_auto_auto] sm:items-center">
+                    <input type="hidden" name="id" value={g.id} />
+                    <input name="hoTen" defaultValue={g.hoTen} className="o-nhap" required maxLength={100} />
+                    <input name="mon" defaultValue={g.mon ?? ""} className="o-nhap" placeholder="Môn" maxLength={100} />
+                    <input name="dienThoai" defaultValue={g.dienThoai ?? ""} className="o-nhap" placeholder="Số điện thoại" inputMode="tel" />
+                    <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={g.dangDung} /> Đang dùng</label>
+                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
+                  </FormHanhDong>
+                </details>
+              )}
+            </li>
+          ))}
+          {gv.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Chưa có giáo viên.</li>}
+        </ul>
+      </section>
+      <section className="the p-0">
+        <div className="px-4 pt-3 font-bold">Phân công theo lớp ({pc.length} lớp)</div>
+                <ul className="mt-2 grid gap-px bg-slate-100 md:grid-cols-2 xl:grid-cols-3">
           {pc.map((l) => (
-            <li key={l.lopId} className="space-y-2 px-4 py-3">
+            <li key={l.lopId} className="space-y-2 bg-white px-4 py-3">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-base font-bold">{l.tenLop}</span>
                 <span className="text-sm">GVCN: {l.chuNhiem ? <b>{l.chuNhiem.hoTen}</b> : <span className="text-amber-700">chưa có</span>}</span>
@@ -78,38 +131,10 @@ export default async function TrangGiaoVien() {
               )}
             </li>
           ))}
-          {pc.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Chưa có lớp. Thêm lớp ở mục Lớp trước.</li>}
+          {pc.length === 0 && <li className="bg-white px-4 py-4 text-sm text-slate-400">Chưa có lớp. Thêm lớp ở mục Lớp trước.</li>}
         </ul>
       </section>
 
-      <section className="the p-0">
-        <div className="px-4 pt-3 font-bold">Danh sách giáo viên ({gv.length})</div>
-        <ul className="divide-y divide-slate-100">
-          {gv.map((g) => (
-            <li key={g.id} className="px-4 py-2">
-              <div className="text-sm"><span className="font-semibold">{g.hoTen}</span>
-                {g.mon && <span className="text-slate-500"> · {g.mon}</span>}
-                {g.dienThoai && <span className="text-slate-500"> · {g.dienThoai}</span>}
-                {!g.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
-              </div>
-              {sua && (
-                <details name="sua">
-                  <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
-                  <FormHanhDong action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-[1fr_10rem_10rem_auto_auto] sm:items-center">
-                    <input type="hidden" name="id" value={g.id} />
-                    <input name="hoTen" defaultValue={g.hoTen} className="o-nhap" required maxLength={100} />
-                    <input name="mon" defaultValue={g.mon ?? ""} className="o-nhap" placeholder="Môn" maxLength={100} />
-                    <input name="dienThoai" defaultValue={g.dienThoai ?? ""} className="o-nhap" placeholder="Số điện thoại" inputMode="tel" />
-                    <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={g.dangDung} /> Đang dùng</label>
-                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
-                  </FormHanhDong>
-                </details>
-              )}
-            </li>
-          ))}
-          {gv.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Chưa có giáo viên.</li>}
-        </ul>
-      </section>
     </div>
   );
 }

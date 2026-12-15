@@ -33,7 +33,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
           </div>
         </div>
       </header>
-      <main className="noi-dung mx-auto max-w-5xl px-4 py-5 print:max-w-none print:p-0">{children}</main>
+      <main className="noi-dung mx-auto max-w-6xl px-4 py-5 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

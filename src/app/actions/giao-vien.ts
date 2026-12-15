@@ -20,7 +20,18 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 }
 
 export const hdThemGiaoVien = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => `Đã thêm ${await gv.themNhieuGiaoVien(p, s(f, "danhSach"), ip)} giáo viên.`);
+  chay(async (p, ip) => {
+    const r = await gv.themNhieuGiaoVien(p, s(f, "danhSach"), ip);
+    return `Đã thêm ${r.them} giáo viên.${r.boQua.length ? ` Bỏ qua ${r.boQua.length} người đã có: ${r.boQua.join(", ")}.` : ""}`;
+  });
+export const hdXoaGiaoVien = async (_: KetQua, f: FormData) => chay((p, ip) => gv.xoaGiaoVien(p, s(f, "id"), ip));
+export const hdNhapExcelGiaoVien = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const file = f.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new LoiNghiepVu("Hãy chọn file Excel (.xlsx).");
+    const r = await gv.nhapExcelGiaoVien(p, await file.arrayBuffer(), ip);
+    return `Đã cập nhật: thêm ${r.them}, sửa ${r.capNhat}, không đổi ${r.giuNguyen}.`;
+  });
 export const hdSuaGiaoVien = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await gv.suaGiaoVien(p, s(f, "id"), { hoTen: s(f, "hoTen"), mon: s(f, "mon"), dienThoai: s(f, "dienThoai"), dangDung: s(f, "dangDung") === "1" }, ip);

@@ -9,6 +9,15 @@ import { HO_TEN, ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 import { xepTheoTen } from "@/lib/dinh-dang";
+import ExcelJS from "exceljs";
+
+/** Khóa so trùng: họ tên bỏ dấu, viết thường, gộp khoảng trắng. */
+export const khoaTen = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
+const soDt = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "");
+/** Hai giáo viên được coi là một người khi trùng họ tên, trừ khi cả hai đều có số điện thoại và số khác nhau. */
+const trungNguoi = (a: { hoTen: string; dienThoai: string | null }, b: { hoTen: string; dienThoai: string | null }) =>
+  khoaTen(a.hoTen) === khoaTen(b.hoTen) && (!soDt(a.dienThoai) || !soDt(b.dienThoai) || soDt(a.dienThoai) === soDt(b.dienThoai));
 
 export const SUA_GV: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
 const XEM_GV: VaiTro[] = [...SUA_GV, "BGH", "GVCN"];
@@ -45,19 +54,26 @@ export async function themNhieuGiaoVien(p: PhienTruong, vanBan: string, ip?: str
   const ds = dong.map((d, i) => {
     const [ten, mon, sdt] = d.split(/\t|;/).map((s) => s.trim());
     try {
-      return { hoTen: kiemTra(HO_TEN, ten ?? ""), mon: rongThanhNull(kiemTra(MON, mon ?? "")), dienThoai: rongThanhNull(kiemTra(SDT, sdt ?? "")) };
+      return { hoTen: kiemTra(HO_TEN, (ten ?? "").replace(/\s+/g, " ")), mon: rongThanhNull(kiemTra(MON, mon ?? "")), dienThoai: rongThanhNull(kiemTra(SDT, sdt ?? "")) };
     } catch (e) {
       throw new LoiNghiepVu(`Dòng ${i + 1}: ${(e as Error).message}`);
     }
   });
   return giaoDich(nguCanh(p), async (c) => {
+    const co = (await c.query(`SELECT ho_ten, dien_thoai FROM giao_vien WHERE nam_hoc_id = $1`, [nh.id])).rows
+      .map((x) => ({ hoTen: x.ho_ten as string, dienThoai: x.dien_thoai as string | null }));
+    const boQua: string[] = [];
+    let them = 0;
     for (const g of ds) {
+      if (co.some((x) => trungNguoi(x, g))) { boQua.push(g.hoTen); continue; }
       const r = await c.query(
         `INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
         [p.truong.id, nh.id, g.hoTen, g.mon, g.dienThoai]);
       await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: g });
+      co.push(g);
+      them++;
     }
-    return ds.length;
+    return { them, boQua };
   });
 }
 
@@ -68,9 +84,124 @@ export async function suaGiaoVien(p: PhienTruong, id: string, v: { hoTen: string
   await giaoDich(nguCanh(p), async (c) => {
     const cu = (await c.query(`SELECT ho_ten, mon, dien_thoai, dang_dung FROM giao_vien WHERE id = $1 FOR UPDATE`, [id])).rows[0];
     if (!cu) throw new LoiNghiepVu("Không tìm thấy giáo viên.");
+    const khac = (await c.query(`SELECT ho_ten, dien_thoai FROM giao_vien WHERE nam_hoc_id = (SELECT nam_hoc_id FROM giao_vien WHERE id = $1) AND id <> $1`, [id])).rows;
+    const trung = khac.find((x) => trungNguoi({ hoTen: x.ho_ten, dienThoai: x.dien_thoai }, moi));
+    if (trung) throw new LoiNghiepVu(`Đã có giáo viên ${trung.ho_ten}${trung.dien_thoai ? ` (${trung.dien_thoai})` : ""}. Nếu là hai người khác nhau, hãy ghi số điện thoại khác nhau.`);
     await c.query(`UPDATE giao_vien SET ho_ten = $2, mon = $3, dien_thoai = $4, dang_dung = $5 WHERE id = $1`,
       [id, moi.hoTen, moi.mon, moi.dienThoai, moi.dangDung]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: id, hanhDong: "SUA", cu, moi });
+  });
+}
+
+/** Xóa giáo viên nhập nhầm. Đã gắn phân công, chức vụ, nhiệm vụ hoặc tài khoản thì không xóa (chuyển sang Ngừng). */
+export async function xoaGiaoVien(p: PhienTruong, id: string, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...SUA_GV);
+  kiemTra(ID, id);
+  return giaoDich(nguCanh(p), async (c) => {
+    const cu = (await c.query(`SELECT ho_ten, mon, dien_thoai, nguoi_dung_id FROM giao_vien WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+    if (!cu) throw new LoiNghiepVu("Không tìm thấy giáo viên.");
+    const dem = (await c.query(
+      `SELECT (SELECT count(*) FROM phan_cong_gv WHERE giao_vien_id = $1)::int AS pc,
+              (SELECT count(*) FROM chuc_vu_doan WHERE giao_vien_id = $1)::int AS cv,
+              (SELECT count(*) FROM nhiem_vu_nguoi WHERE giao_vien_id = $1)::int AS nv`, [id])).rows[0];
+    const ly = [dem.pc && "phân công lớp", dem.cv && "chức vụ Đoàn", dem.nv && "nhiệm vụ", cu.nguoi_dung_id && "tài khoản"].filter(Boolean);
+    if (ly.length) {
+      await c.query(`UPDATE giao_vien SET dang_dung = false WHERE id = $1`, [id]);
+      await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: id, hanhDong: "SUA", cu, moi: { dangDung: false }, lyDo: "Xóa nhưng còn dữ liệu liên quan" });
+      return `${cu.ho_ten} còn ${ly.join(", ")} nên chuyển sang Ngừng (không xóa hẳn).`;
+    }
+    await c.query(`DELETE FROM giao_vien WHERE id = $1`, [id]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: id, hanhDong: "HUY", cu, lyDo: "Xóa giáo viên" });
+    return `Đã xóa ${cu.ho_ten}.`;
+  });
+}
+
+// ---------- Excel: tải danh sách / cập nhật theo file ----------
+const COT_GV = ["STT", "Họ và tên", "Môn dạy", "Số điện thoại"] as const;
+const chuO = (v: ExcelJS.CellValue): string => {
+  if (v == null) return "";
+  if (typeof v === "object" && "richText" in v) return v.richText.map((r) => r.text).join("");
+  if (typeof v === "object" && "text" in v) return String(v.text);
+  if (typeof v === "object" && "result" in v) return String(v.result ?? "");
+  return String(v);
+};
+
+/** File Excel danh sách giáo viên hiện tại (dùng luôn làm file mẫu: sửa rồi tải lên lại). */
+export async function xuatExcelGiaoVien(p: PhienTruong): Promise<ArrayBuffer> {
+  const ds = await danhSachGiaoVien(p);
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Giáo viên");
+  ws.addRow([...COT_GV]);
+  const mau = ds.length ? ds.filter((g) => g.dangDung) : [{ hoTen: "Nguyễn Văn An", mon: "Toán", dienThoai: "0912345678" }, { hoTen: "Trần Thị Bình", mon: "Ngữ văn", dienThoai: "" }];
+  mau.forEach((g, i) => ws.addRow([i + 1, g.hoTen, g.mon ?? "", g.dienThoai ?? ""]));
+  ws.getRow(1).font = { bold: true };
+  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDBEAFE" } };
+  [6, 28, 16, 16].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  ws.getColumn(4).numFmt = "@";
+  ws.views = [{ state: "frozen", ySplit: 1 }];
+  return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+}
+
+/** Cập nhật theo file Excel: trùng người thì cập nhật môn / SĐT, chưa có thì thêm. Có lỗi thì không ghi gì. */
+export async function nhapExcelGiaoVien(p: PhienTruong, buf: ArrayBuffer, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...SUA_GV);
+  const nh = namHoc(p);
+  if (buf.byteLength > 4 * 1024 * 1024) throw new LoiNghiepVu("File quá 4 MB.");
+  const wb = new ExcelJS.Workbook();
+  try { await wb.xlsx.load(buf); } catch { throw new LoiNghiepVu("Không đọc được file. Hãy lưu dạng Excel .xlsx."); }
+  const ws = wb.worksheets.find((w) => w.rowCount > 0);
+  if (!ws) throw new LoiNghiepVu("File không có dữ liệu.");
+  const ten: Record<string, "hoTen" | "mon" | "dienThoai"> = {
+    "ho va ten": "hoTen", "ho ten": "hoTen", "ten giao vien": "hoTen", "giao vien": "hoTen",
+    "mon day": "mon", mon: "mon", "mon hoc": "mon", "so dien thoai": "dienThoai", "dien thoai": "dienThoai", sdt: "dienThoai",
+  };
+  let dau = 0;
+  const cot: Partial<Record<"hoTen" | "mon" | "dienThoai", number>> = {};
+  for (let r = 1; r <= Math.min(10, ws.rowCount) && !dau; r++) {
+    const tam: typeof cot = {};
+    ws.getRow(r).eachCell((cell, c) => { const k = ten[khoaTen(chuO(cell.value)).replace(/[:*]/g, "").trim()]; if (k && !tam[k]) tam[k] = c; });
+    if (tam.hoTen) { dau = r; Object.assign(cot, tam); }
+  }
+  if (!dau) throw new LoiNghiepVu("Không thấy cột “Họ và tên”. Hãy dùng file tải về từ trang này.");
+  const dong: { r: number; hoTen: string; mon: string | null; dienThoai: string | null }[] = [];
+  const loi: string[] = [];
+  for (let r = dau + 1; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const lay = (k: keyof typeof cot) => (cot[k] ? chuO(row.getCell(cot[k]!).value).replace(/\s+/g, " ").trim() : "");
+    const hoTen = lay("hoTen");
+    if (!hoTen) continue;
+    try {
+      dong.push({ r, hoTen: kiemTra(HO_TEN, hoTen), mon: rongThanhNull(kiemTra(MON, lay("mon"))), dienThoai: rongThanhNull(kiemTra(SDT, lay("dienThoai"))) });
+    } catch (e) { loi.push(`Dòng ${r} (${hoTen}): ${(e as Error).message}`); }
+  }
+  for (let i = 0; i < dong.length; i++) {
+    const j = dong.findIndex((x, k) => k < i && trungNguoi(x, dong[i]));
+    if (j >= 0) loi.push(`Dòng ${dong[i].r}: ${dong[i].hoTen} trùng với dòng ${dong[j].r}.`);
+  }
+  if (!dong.length && !loi.length) throw new LoiNghiepVu("File không có giáo viên nào.");
+  if (dong.length > 500) loi.push("Tối đa 500 giáo viên mỗi lần.");
+  if (loi.length) throw new LoiNghiepVu(`Chưa cập nhật gì vì có ${loi.length} lỗi:\n${loi.slice(0, 15).join("\n")}`);
+  return giaoDich(nguCanh(p), async (c) => {
+    const co = (await c.query(`SELECT id, ho_ten, mon, dien_thoai, dang_dung FROM giao_vien WHERE nam_hoc_id = $1`, [nh.id])).rows
+      .map((x) => ({ id: String(x.id), hoTen: x.ho_ten as string, mon: x.mon as string | null, dienThoai: x.dien_thoai as string | null, dangDung: x.dang_dung as boolean }));
+    let them = 0, capNhat = 0, giuNguyen = 0;
+    for (const d of dong) {
+      const x = co.find((g) => trungNguoi(g, d));
+      if (x) {
+        const moi = { hoTen: d.hoTen, mon: d.mon ?? x.mon, dienThoai: d.dienThoai ?? x.dienThoai };
+        if (moi.hoTen === x.hoTen && moi.mon === x.mon && moi.dienThoai === x.dienThoai && x.dangDung) { giuNguyen++; continue; }
+        await c.query(`UPDATE giao_vien SET ho_ten = $2, mon = $3, dien_thoai = $4, dang_dung = true WHERE id = $1`, [x.id, moi.hoTen, moi.mon, moi.dienThoai]);
+        Object.assign(x, moi, { dangDung: true });
+        capNhat++;
+      } else {
+        const r = await c.query(`INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+          [p.truong.id, nh.id, d.hoTen, d.mon, d.dienThoai]);
+        co.push({ id: String(r.rows[0].id), ...d, dangDung: true });
+        them++;
+      }
+    }
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: nh.id, hanhDong: "THEM", lyDo: "Cập nhật từ file Excel", moi: { them, capNhat } });
+    return { them, capNhat, giuNguyen };
   });
 }
 

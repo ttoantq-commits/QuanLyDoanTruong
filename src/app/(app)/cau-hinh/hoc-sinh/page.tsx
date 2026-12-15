@@ -55,20 +55,36 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
         </section>
       )}
       <section className="the p-0">
+        <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 lg:grid">
+          <span>STT</span><span>Họ và tên</span><span>Ngày sinh</span><span>GT</span><span>Chỗ ở</span><span>CCCD</span><span>Địa chỉ</span>
+        </div>
         <ul className="divide-y divide-slate-100">
           {ds.map((h) => (
             <li key={h.id} className="px-4 py-2">
               <div className={`text-sm ${h.dangDung ? "" : "text-slate-400 line-through"}`}>
-                <span className="inline-block w-8 text-slate-400">{h.stt ?? ""}</span><b className="font-medium">{h.hoTen}</b>
-                {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">Đoàn viên</span>}
-                <div className="ml-8 text-xs text-slate-500">
-                  {[h.ngaySinh && ngayVN(h.ngaySinh), h.gioiTinh, h.choO, h.ghiChu].filter(Boolean).join(" · ")}
-                  {(h.cccd || h.diaChi) && <div>{[h.cccd && `CCCD ${h.cccd}`, h.diaChi].filter(Boolean).join(" · ")}</div>}
+                <div className="lg:hidden">
+                  <span className="inline-block w-8 text-slate-400">{h.stt ?? ""}</span><b className="font-medium">{h.hoTen}</b>
+                  {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">Đoàn viên</span>}
+                  <div className="ml-8 text-xs text-slate-500">
+                    {[h.ngaySinh && ngayVN(h.ngaySinh), h.gioiTinh, h.choO, h.ghiChu].filter(Boolean).join(" · ")}
+                    {(h.cccd || h.diaChi) && <div>{[h.cccd && `CCCD ${h.cccd}`, h.diaChi].filter(Boolean).join(" · ")}</div>}
+                  </div>
+                </div>
+                <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] items-baseline gap-3 lg:grid">
+                  <span className="text-slate-400">{h.stt ?? ""}</span>
+                  <span className="min-w-0"><b className="font-medium">{h.hoTen}</b>
+                    {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">ĐV</span>}
+                    {h.ghiChu && <span className="block truncate text-xs text-slate-500">{h.ghiChu}</span>}</span>
+                  <span>{h.ngaySinh ? ngayVN(h.ngaySinh) : ""}</span>
+                  <span>{h.gioiTinh ?? ""}</span>
+                  <span className="truncate">{h.choO ?? ""}</span>
+                  <span className="tabular-nums">{h.cccd ?? ""}</span>
+                  <span className="truncate text-slate-600" title={h.diaChi ?? ""}>{h.diaChi ?? ""}</span>
                 </div>
               </div>
               {sua && (
                 <details name="sua">
-                  <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
+                  <summary className="sua cursor-pointer text-xs text-doan lg:ml-[3.25rem]">Sửa</summary>
                   <FormHanhDong action={hdSuaHocSinh} className="mt-1 grid grid-cols-[4rem_1fr] gap-3 sm:grid-cols-[4rem_1fr_auto_auto] sm:items-center">
                     <input type="hidden" name="id" value={h.id} />
                     <input name="stt" className="o-nhap" inputMode="numeric" defaultValue={h.stt ?? ""} />

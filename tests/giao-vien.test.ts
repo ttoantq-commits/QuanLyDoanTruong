@@ -45,7 +45,7 @@ describe("Tên kiểu Việt", () => {
 
 describe("Giáo viên", () => {
   it("thêm nhiều, phân GVCN (mỗi lớp một), GV bộ môn lấy môn mặc định", async () => {
-    expect(await gv.themNhieuGiaoVien(ptA, "Nguyễn Văn An; Toán; 0912345678\nTrần Thị Bình;Ngữ văn\nLê Cường")).toBe(3);
+    expect((await gv.themNhieuGiaoVien(ptA, "Nguyễn Văn An; Toán; 0912345678\nTrần Thị Bình;Ngữ văn\nLê Cường")).them).toBe(3);
     const ds = await gv.danhSachGiaoVien(ptA);
     expect(ds.map((g) => g.hoTen)).toEqual(["Nguyễn Văn An", "Trần Thị Bình", "Lê Cường"]);
     await gv.datChuNhiem(ptA, lop[0].id, ds[0].id);
@@ -138,5 +138,27 @@ describe("Barem chia phần", () => {
     expect(ds.map((t) => [t.phan, t.stt, t.ten])).toEqual([
       ["NEN_NEP", 1, "Đi học muộn"], ["HOC_TAP", 1, "Điểm 9-10"], ["HOC_TAP", 2, "Điểm dưới 5"],
     ]);
+  });
+});
+
+describe("Giáo viên: chống trùng, xóa, Excel", () => {
+  it("bỏ qua người đã có, xóa người nhập nhầm, cập nhật theo file", async () => {
+    const r = await gv.themNhieuGiaoVien(ptA, "nguyễn văn  an; Toán\nPhạm Thu Hà; Hóa học");
+    expect(r).toEqual({ them: 1, boQua: ["nguyễn văn an"] });
+    const ha = (await gv.danhSachGiaoVien(ptA)).find((g) => g.hoTen === "Phạm Thu Hà")!;
+    await expect(gv.suaGiaoVien(ptA, ha.id, { hoTen: "Lê Cường", mon: "", dienThoai: "", dangDung: true })).rejects.toThrow(/Đã có giáo viên/);
+    expect(await gv.xoaGiaoVien(ptA, ha.id)).toMatch(/Đã xóa/);
+    const buf = await gv.xuatExcelGiaoVien(ptA);
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0];
+    ws.addRow([99, "Đỗ Minh Khôi", "Tin học", "0987654321"]);
+    ws.getRow(2).getCell(3).value = "Toán học";
+    const kq = await gv.nhapExcelGiaoVien(ptA, (await wb.xlsx.writeBuffer()) as ArrayBuffer);
+    expect(kq.them).toBe(1);
+    expect(kq.capNhat).toBe(1);
+    ws.addRow([100, "Đỗ Minh Khôi", "", ""]);
+    await expect(gv.nhapExcelGiaoVien(ptA, (await wb.xlsx.writeBuffer()) as ArrayBuffer)).rejects.toThrow(/trùng với dòng/);
   });
 });
