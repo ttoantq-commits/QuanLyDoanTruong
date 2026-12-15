@@ -8,6 +8,7 @@ import { NutGui } from "@/components/nut-gui";
 import { hdHuyDot, hdHuyTuan, hdLuuDot, hdSinhTuan, hdSuaTuan, hdThemTuan } from "@/app/actions/cau-hinh";
 import { ngayThuVN, ngayVN } from "@/lib/dinh-dang";
 import type { Tuan } from "@/lib/services/nam-hoc";
+import { NutXoa } from "@/components/nut-xoa";
 
 export const metadata: Metadata = { title: "Tuần và đợt" };
 
@@ -40,30 +41,32 @@ export default async function TrangTuan() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-bold">Đợt thi đua ({dot.length})</h2>
         </div>
-        {dot.map((d) => (
-          <div key={d.id} className="rounded-lg border border-slate-200 p-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-semibold">{d.ten}</span>
-              <span className="text-sm text-slate-500">{(() => { const so = tuan.filter((t) => d.tuanIds.includes(t.id)).map((t) => t.soTuan); return so.length ? `Tuần ${Math.min(...so)} – ${Math.max(...so)} (${so.length} tuần)` : "Chưa có tuần"; })()}</span>
-              {d.trangThai === "DA_CHOT" && <span className="huy-hieu bg-slate-200">Đã chốt</span>}
-            </div>
-            {sua && d.trangThai === "MO" && (
-              <details name="sua" className="mt-2">
-                <summary className="sua cursor-pointer text-sm text-doan">Sửa đợt</summary>
-                <FormHanhDong action={hdLuuDot} className="mt-2 space-y-3">
-                  <input type="hidden" name="id" value={d.id} />
-                  <input name="ten" defaultValue={d.ten} className="o-nhap" required maxLength={100} />
-                  <ChonTuan tuan={tuan} chon={d.tuanIds} />
-                  <NutGui className="nut-phu nut-nho">Lưu đợt</NutGui>
-                </FormHanhDong>
-                <FormHanhDong action={hdHuyDot} className="mt-2" xacNhan={`Xóa ${d.ten}?`}>
-                  <input type="hidden" name="id" value={d.id} />
-                  <NutGui className="nut-nguy nut-nho">Xóa đợt</NutGui>
-                </FormHanhDong>
-              </details>
-            )}
-          </div>
-        ))}
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+          {dot.map((d) => {
+            const so = tuan.filter((t) => d.tuanIds.includes(t.id)).map((t) => t.soTuan);
+            return (
+              <li key={d.id} className="relative px-3 py-2 text-sm">
+                <div className="pr-12">
+                  <b className="font-semibold">{d.ten}</b>
+                  <span className="text-slate-500"> · {so.length ? `Tuần ${Math.min(...so)}–${Math.max(...so)} (${so.length} tuần)` : "Chưa có tuần"}</span>
+                  {d.trangThai === "DA_CHOT" && <span className="huy-hieu ml-2 bg-slate-200">Đã chốt</span>}
+                </div>
+                {sua && d.trangThai === "MO" && (
+                  <details name="sua">
+                    <summary className="sua absolute right-3 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
+                    <FormHanhDong tuLuu action={hdLuuDot} className="mt-2 space-y-3">
+                      <input type="hidden" name="id" value={d.id} />
+                      <div><label className="nhan">Tên đợt</label><input name="ten" defaultValue={d.ten} className="o-nhap" required maxLength={100} /></div>
+                      <ChonTuan tuan={tuan} chon={d.tuanIds} />
+                    </FormHanhDong>
+                    <NutXoa action={hdHuyDot} id={d.id} hoi={`Xóa ${d.ten}?`} className="mt-2 block" />
+                  </details>
+                )}
+              </li>
+            );
+          })}
+          {dot.length === 0 && <li className="px-3 py-3 text-sm text-slate-400">Chưa có đợt.</li>}
+        </ul>
         {sua && tuan.length > 0 && (
           <details className="khoi-tao rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer text-sm font-medium text-doan">+ Tạo đợt mới</summary>
@@ -83,41 +86,40 @@ export default async function TrangTuan() {
             <FormHanhDong action={hdSinhTuan}><NutGui className="nut-phu nut-nho">Sinh tiếp tuần còn thiếu</NutGui></FormHanhDong>
           )}
         </div>
-        <p className="text-xs text-slate-500">Tuần được tự sinh khi tạo năm học: mỗi tuần từ Thứ Hai đến Chủ nhật, tuần 1 bắt đầu từ Thứ Hai đầu tiên kể từ ngày bắt đầu năm học. Tuần nghỉ (Tết, thi) có thể hủy.</p>
-        <div className="overflow-x-auto">
-          <table className="bang">
-            <thead><tr><th>Tuần</th><th>Từ – đến</th><th>Đợt</th><th>Trạng thái</th>{sua && <th></th>}</tr></thead>
-            <tbody>
-              {tuan.map((t) => (
-                <tr key={t.id}>
-                  <td className="whitespace-nowrap font-medium">{t.ten}</td>
-                  <td className="whitespace-nowrap text-sm">{ngayThuVN(t.tuNgay)}<br />{ngayThuVN(t.denNgay)}</td>
-                  <td>{t.tenDot ?? <span className="text-slate-400">—</span>}</td>
-                  <td>{t.trangThai === "DA_CHOT" ? "Đã chốt" : "Mở"}</td>
-                  {sua && (
-                    <td>
-                      {t.trangThai === "MO" && (
-                        <details name="sua">
-                          <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
-                          <FormHanhDong action={hdSuaTuan} className="mt-1 flex flex-wrap gap-1">
-                            <input type="hidden" name="id" value={t.id} />
-                            <ONgay name="tuNgay" defaultValue={t.tuNgay} className="o-nhap w-36 py-1" required />
-                            <ONgay name="denNgay" defaultValue={t.denNgay} className="o-nhap w-36 py-1" required />
-                            <NutGui className="nut-phu nut-nho">Lưu</NutGui>
-                          </FormHanhDong>
-                          <FormHanhDong action={hdHuyTuan} className="mt-1" xacNhan={`Xóa ${t.ten}?`}>
-                            <input type="hidden" name="id" value={t.id} />
-                            <NutGui className="nut-nguy nut-nho">Xóa tuần</NutGui>
-                          </FormHanhDong>
-                        </details>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-              {tuan.length === 0 && <tr><td colSpan={5} className="py-4 text-center text-slate-400">Chưa có tuần. Bấm “Tự sinh tuần”.</td></tr>}
-            </tbody>
-          </table>
+        <p className="text-xs text-slate-500">Tuần tự sinh, Thứ Hai đến Chủ nhật. Tuần nghỉ (Tết, thi) có thể xóa.</p>
+        <div className="rounded-lg border border-slate-200">
+          <div className="hidden grid-cols-[5rem_1fr_8rem_6rem] gap-3 border-b border-slate-100 py-2 pl-3 pr-14 text-xs font-semibold text-slate-500 sm:grid">
+            <span>Tuần</span><span>Từ – đến</span><span>Đợt</span><span>Trạng thái</span>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {tuan.map((t) => (
+              <li key={t.id} className="relative px-3 py-2 text-sm">
+                <div className="pr-12 sm:hidden">
+                  <b className="font-medium">{t.ten}</b>
+                  <span className="text-slate-500"> · {ngayVN(t.tuNgay).slice(0, 5)} – {ngayVN(t.denNgay)}{t.tenDot ? ` · ${t.tenDot}` : ""}</span>
+                  {t.trangThai === "DA_CHOT" && <span className="huy-hieu ml-2 bg-slate-200">Đã chốt</span>}
+                </div>
+                <div className="hidden grid-cols-[5rem_1fr_8rem_6rem] items-center gap-3 pr-12 sm:grid">
+                  <b className="font-medium">{t.ten}</b>
+                  <span>{ngayThuVN(t.tuNgay)} – {ngayThuVN(t.denNgay)}</span>
+                  <span>{t.tenDot ?? <span className="text-slate-400">—</span>}</span>
+                  <span>{t.trangThai === "DA_CHOT" ? "Đã chốt" : "Mở"}</span>
+                </div>
+                {sua && t.trangThai === "MO" && (
+                  <details name="sua">
+                    <summary className="sua absolute right-3 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
+                    <FormHanhDong tuLuu action={hdSuaTuan} className="mt-2 grid gap-3 sm:flex sm:flex-wrap">
+                      <input type="hidden" name="id" value={t.id} />
+                      <div className="sm:w-40"><label className="nhan">Từ ngày</label><ONgay name="tuNgay" defaultValue={t.tuNgay} required /></div>
+                      <div className="sm:w-40"><label className="nhan">Đến ngày</label><ONgay name="denNgay" defaultValue={t.denNgay} required /></div>
+                    </FormHanhDong>
+                    <NutXoa action={hdHuyTuan} id={t.id} hoi={`Xóa ${t.ten}?`} className="mt-2 block" />
+                  </details>
+                )}
+              </li>
+            ))}
+            {tuan.length === 0 && <li className="px-3 py-3 text-sm text-slate-400">Chưa có tuần. Bấm “Sinh tiếp tuần còn thiếu”.</li>}
+          </ul>
         </div>
         {sua && (
           <details className="khoi-tao rounded-lg bg-slate-50 p-3">
