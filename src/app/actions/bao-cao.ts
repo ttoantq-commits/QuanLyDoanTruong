@@ -80,7 +80,7 @@ export const hdTuDienNhanXetKy = async (_: KetQua, f: FormData) =>
     const { tuDienNhanXetKy } = await import("@/lib/services/bao-cao-ky");
     const loai = LOAI_KY.find((x) => x === s(f, "loai")) ?? "NAM";
     await tuDienNhanXetKy(p, loai, s(f, "id") || null, ip);
-    return "Đã tự điền theo số liệu các chi đoàn. Dòng bạn tự nhập được giữ lại; xem lại, sửa rồi bấm Lưu.";
+    return "Đã tự điền theo số liệu các tập thể lớp. Dòng bạn tự nhập được giữ lại; xem lại, sửa rồi bấm Lưu.";
   });
 export const hdGuiBaoCaoCoDo = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {

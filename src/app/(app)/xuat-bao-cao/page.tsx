@@ -65,7 +65,7 @@ function BangChiDoan({ dong }: { dong: DongLopKy[] }) {
   if (!co.length) return <p className="italic">Chưa có ghi nhận nào của cờ đỏ trong kỳ này.</p>;
   return (
     <table className="bang-in">
-      <thead><tr><th className="w-16">Chi đoàn</th><th>Việc tốt, học tập tốt</th><th>Vi phạm nền nếp, học tập</th></tr></thead>
+      <thead><tr><th className="w-24">Tập thể lớp</th><th>Việc tốt, học tập tốt</th><th>Vi phạm nền nếp, học tập</th></tr></thead>
       <tbody>
         {co.map((d) => (
           <tr key={d.lopId}>
@@ -171,7 +171,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
         <section className="the space-y-3 print:hidden">
           <h2 className="font-bold">Nhận xét {bc.tieuDe.toLowerCase()}</h2>
           <FormHanhDong action={hdTuDienNhanXetKy}
-            xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế theo số liệu các chi đoàn trong kỳ. Dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
+            xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế theo số liệu các tập thể lớp trong kỳ. Dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
             <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} />
             <NutGui className="nut-phu">✨ Tự điền từ số liệu {TEN_LOAI_KY[loai].toLowerCase()}</NutGui>
           </FormHanhDong>
@@ -241,7 +241,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           )}
           {xem === "tong-hop" && loai !== "TUAN" && (
             <section>
-              <h3 className="font-bold">IV. THỐNG KÊ THEO CHI ĐOÀN</h3>
+              <h3 className="font-bold">IV. THỐNG KÊ THEO TẬP THỂ LỚP</h3>
               <BangChiDoan dong={bc.dong} />
             </section>
           )}

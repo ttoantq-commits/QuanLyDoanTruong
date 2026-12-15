@@ -187,10 +187,10 @@ export async function xuatExcelKy(p: PhienTruong, loai: LoaiKy, id: string | nul
   if (tc.cuoi.length) ws.addRow([`Ba lớp xếp cuối: ${moTaLop(tc.cuoi)}.`]);
   ws.columns = [7, 10, 10, 12, 10, 10, 12, 12, 11, 11].map((w) => ({ width: w }));
   if (loai !== "TUAN") {
-    const w = wb.addWorksheet("Theo chi đoàn");
-    w.addRow([`THỐNG KÊ THEO CHI ĐOÀN – ${bc.tieuDe.toUpperCase()}`]).font = { bold: true, size: 13 };
+    const w = wb.addWorksheet("Theo tập thể lớp");
+    w.addRow([`THỐNG KÊ THEO TẬP THỂ LỚP – ${bc.tieuDe.toUpperCase()}`]).font = { bold: true, size: 13 };
     w.addRow([]);
-    w.addRow(["Chi đoàn", "Việc tốt, học tập tốt", "Vi phạm nền nếp, học tập"]).font = { bold: true };
+    w.addRow(["Tập thể lớp", "Việc tốt, học tập tốt", "Vi phạm nền nếp, học tập"]).font = { bold: true };
     const lk = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${String(n).padStart(2, "0")} ${t.toLowerCase()}`).join("; ");
     for (const d of bc.dong) {
       w.addRow([d.tenLop, [lk(d.muc.viecTot), lk(d.muc.hocTapTot)].filter(Boolean).join("; "), [lk(d.muc.viPham), lk(d.muc.hocTapKem)].filter(Boolean).join("; ")])

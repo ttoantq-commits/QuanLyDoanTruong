@@ -22,7 +22,7 @@ export default function GioiThieu() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-doan text-xl font-bold text-white">TĐ</div>
         <h1 className="text-xl font-bold">Phần mềm Quản lý thi đua Đoàn trường</h1>
         <p className="text-sm text-slate-600">
-          Hỗ trợ Đoàn trường THPT tổ chức, theo dõi và tổng hợp thi đua giữa các chi đoàn: từ ghi nhận hằng ngày của đội cờ đỏ
+          Hỗ trợ Đoàn trường THPT tổ chức, theo dõi và tổng hợp thi đua giữa các tập thể lớp: từ ghi nhận hằng ngày của đội cờ đỏ
           đến xếp hạng và báo cáo tuần, đợt, học kỳ, năm học. Dùng được trên điện thoại và máy tính.
         </p>
         <p className="text-xs text-slate-400">Phiên bản {goi.version}</p>

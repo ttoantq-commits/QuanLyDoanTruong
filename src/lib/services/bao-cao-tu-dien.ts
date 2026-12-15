@@ -34,11 +34,11 @@ const chuan = (s: string) => s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "").re
 /** Dạng các dòng do máy viết (kể cả của phiên bản cũ) — luôn được thay bằng bản mới, không bị coi là dòng tự nhập. */
 const DONG_MAY = [
   /^Trong (tuần|đợt|học kỳ|năm học|\S+ \d+).*(đội cờ đỏ|được chấm điểm thi đua)/i,
-  /^- Còn \d+ lớp chưa có điểm/, /^- (Lớp|Các chi đoàn|Chi đoàn) (tiêu biểu|cần cố gắng)/,
+  /^- Còn \d+ lớp chưa có điểm/, /^- (Lớp|Các chi đoàn|Chi đoàn|Tập thể lớp) (tiêu biểu|cần cố gắng)/,
   /^- (Ba tập thể|Ba chi đoàn) (dẫn đầu|xếp cuối)/, /^- Lớp thực hiện tốt nền nếp, không có vi phạm/,
   /^- Lớp \S+ \([\d,]+ điểm, hạng \d+\):$/, /^- Lớp \S+ \(xếp thứ \S+\):$/, /^- Lớp \S+:$/, /^\+ (Nền nếp|Học tập)/,
   /^- Lớp \S+: (\d{2} |không có vi phạm)/, /^- Trong .*chưa được chấm điểm/, /^- Cờ đỏ chưa chấm điểm/,
-  /^- Chi đoàn (có nhiều|không có vi phạm|còn tuần chưa có điểm|xếp cuối nhiều nhất|trong 3 vị trí cuối)/,
+  /^- (Chi đoàn|Tập thể lớp) (có nhiều|không có vi phạm|còn tuần chưa có điểm|xếp cuối nhiều nhất|trong 3 vị trí cuối)/,
   /^- (Học tập|Nền nếp, việc tốt|Nền nếp): \d{2} .*\(nhiều nhất:/, /^- Có \d{2} học sinh có thành tích nổi bật/,
 ];
 /** Giữ các dòng người dùng tự nhập: dòng hiện có không nằm trong các bản máy viết trước (so sánh bỏ dấu chú thích) và không có dạng dòng máy viết. */
@@ -183,15 +183,15 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
 
   const tcKy = topVaCuoi(bc.dong);
   const uu: string[] = [];
-  if (tcKy.top.length) uu.push(`- Ba chi đoàn dẫn đầu: ${moTaDiem(tcKy.top)}.`);
+  if (tcKy.top.length) uu.push(`- Ba tập thể dẫn đầu: ${moTaDiem(tcKy.top)}.`);
   const nhieuTot = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viecTot + d.hocTapTot })).filter((x) => x.n).sort((a, b) => b.n - a.n);
-  if (nhieuTot.length) uu.push(`- Chi đoàn có nhiều việc tốt, thành tích học tập: ${nhieuTot.slice(0, 5).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
+  if (nhieuTot.length) uu.push(`- Tập thể lớp có nhiều việc tốt, thành tích học tập: ${nhieuTot.slice(0, 5).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
   const hocTot = theoNoiDung("hocTapTot");
   if (hocTot.length) uu.push(`- Học tập: ${cum(hocTot)}.`);
   const viecTot = theoNoiDung("viecTot");
   if (viecTot.length) uu.push(`- Nền nếp, việc tốt: ${cum(viecTot)}.`);
   const sach = bc.dong.filter((d) => d.diem !== null && !d.viPham && !d.hocTapKem).map((d) => d.tenLop);
-  if (sach.length) uu.push(`- Chi đoàn không có vi phạm: ${sach.join(", ")}.`);
+  if (sach.length) uu.push(`- Tập thể lớp không có vi phạm: ${sach.join(", ")}.`);
   if (bc.hsNoiBat.length) {
     const m = ghiChu(`Học sinh có thành tích nổi bật: ${bc.hsNoiBat.map((h) => `${h.hoTen} – ${h.tenLop} (${h.chiTiet})`).join("; ")}.`);
     uu.push(`- Có ${hai(bc.hsNoiBat.length)} học sinh có thành tích nổi bật${m}.`);
@@ -203,14 +203,14 @@ export function tuDienBaoCaoKy(bc: BaoCaoKy, truoc?: Partial<BanTuDien> | null):
   const hocKem = theoNoiDung("hocTapKem");
   if (hocKem.length) han.push(`- Học tập: ${cum(hocKem)}.`);
   const nhieuVp = bc.dong.map((d) => ({ lop: d.tenLop, n: d.viPham + d.hocTapKem })).filter((x) => x.n).sort((a, b) => b.n - a.n);
-  if (tcKy.cuoi.length) han.push(`- Ba chi đoàn xếp cuối: ${moTaDiem(tcKy.cuoi)}.`);
-  if (nhieuVp.length) han.push(`- Chi đoàn có nhiều vi phạm: ${nhieuVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
+  if (tcKy.cuoi.length) han.push(`- Ba tập thể xếp cuối: ${moTaDiem(tcKy.cuoi)}.`);
+  if (nhieuVp.length) han.push(`- Tập thể lớp có nhiều vi phạm: ${nhieuVp.slice(0, 3).map((x) => `${x.lop} (${hai(x.n)} lượt)`).join(", ")}.`);
   const cuoi = [cau("cuoi") && `xếp cuối nhiều nhất: ${cau("cuoi")}`, cau("cuoi3") && `trong 3 vị trí cuối nhiều nhất: ${cau("cuoi3")}`].filter(Boolean);
-  if (cuoi.length) han.push(`- Chi đoàn ${cuoi.join("; ")}.`);
+  if (cuoi.length) han.push(`- Tập thể lớp ${cuoi.join("; ")}.`);
   // So với số tuần đã chấm nhiều nhất (tuần tương lai chưa tính)
   const daCham = Math.max(0, ...bc.dong.map((d) => d.soTuan));
   const thieu = bc.dong.filter((d) => d.soTuan < daCham).map((d) => `${d.tenLop} (${d.soTuan}/${daCham} tuần)`);
-  if (thieu.length) han.push(`- Chi đoàn còn tuần chưa có điểm: ${thieu.join(", ")}.`);
+  if (thieu.length) han.push(`- Tập thể lớp còn tuần chưa có điểm: ${thieu.join(", ")}.`);
 
   const ghep = (may: string[], hienTai: string, truocDo?: string) => [...may, ...dongTuNhap(hienTai, truocDo)].join("\n");
   return {
