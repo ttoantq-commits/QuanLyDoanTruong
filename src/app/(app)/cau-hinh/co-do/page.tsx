@@ -37,7 +37,7 @@ export default async function TrangCoDo() {
             <ChonHocSinhLop lop={lop} hocSinh={hs} taiKhoan={{ ds: tk, tienTo, matKhauMacDinh: `${tienTo}@${new Date().getFullYear()}` }} />
             <NutGui className="nut-chinh w-full">Thêm</NutGui>
           </FormHanhDong>
-          <p className="mt-2 text-xs text-slate-500">Tên học sinh bắt buộc chọn trong danh sách lớp (gõ vài chữ để tìm). Tài khoản cờ đỏ do Quản trị trường tạo ở mục Tài khoản (vai trò Cờ đỏ). Cờ đỏ chỉ nhập điểm được cho lớp được phân công.</p>
+          
           </div>
         </details>
       )}
@@ -45,20 +45,19 @@ export default async function TrangCoDo() {
         <div className="px-4 pt-3 font-bold">Đội cờ đỏ ({ds.length})</div>
         <ul className="divide-y divide-slate-100">
           {ds.map((c) => (
-            <li key={c.id} className="px-4 py-2">
-              <div className="text-sm"><span className="font-semibold">{c.tenLop}</span> · {c.hoTen}
+            <li key={c.id} className="relative px-4 py-2">
+              <div className="pr-12 text-sm"><span className="font-semibold">{c.tenLop}</span> · {c.hoTen}
                 {c.tenDangNhap ? <span className="text-slate-500"> · {c.tenDangNhap}</span> : <span className="text-amber-700"> · chưa gắn tài khoản</span>}
                 {!c.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
               </div>
               {sua && (
                 <details name="sua">
-                  <summary className="sua cursor-pointer text-xs text-doan">Sửa</summary>
-                  <FormHanhDong action={hdSuaCoDo} className="mt-1 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center">
+                  <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
+                  <FormHanhDong tuLuu action={hdSuaCoDo} className="mt-2 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
                     <input type="hidden" name="id" value={c.id} />
                     <ChonHocSinhLop lop={lop} hocSinh={hs} lopCoDinh={c.lopId} tenMacDinh={c.hoTen} />
                     <ChonTk tk={tk} macDinh={c.nguoiDungId} />
                     <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={c.dangDung} /> Đang dùng</label>
-                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                   </FormHanhDong>
                   <NutXoa action={hdXoaCoDo} id={c.id} hoi={`Xóa ${c.hoTen} khỏi đội cờ đỏ?`} className="mt-2 block" />
                 </details>
