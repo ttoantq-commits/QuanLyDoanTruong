@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { NutXoa } from "@/components/nut-xoa";
+import { hdXoaHocSinh } from "@/app/actions/hoc-sinh";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { danhSachLop } from "@/lib/services/nam-hoc";
 import { coTheSuaHocSinh, danhSachHocSinh } from "@/lib/services/hoc-sinh";
@@ -8,6 +10,7 @@ import { ChonLop } from "@/components/chon-lop";
 import { hdNhapExcelHocSinh, hdSuaHocSinh, hdThemHocSinh } from "@/app/actions/hoc-sinh";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { ngayVN } from "@/lib/dinh-dang";
+import { OHocSinh } from "./o-hoc-sinh";
 
 export const metadata: Metadata = { title: "Học sinh" };
 
@@ -27,8 +30,8 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
         <section className="khoi-tao the">
           <h2 className="mb-1 font-bold">Nhập học sinh cả trường từ file Excel</h2>
           <p className="mb-2 text-xs text-slate-500">
-            Cột: <b>STT, Họ và tên, Lớp, Ngày sinh, Giới tính, CCCD, Địa chỉ, Đoàn viên, Chỗ ở, Ghi chú</b>. Ngày sinh dạng dd/mm/yyyy; Đoàn viên ghi “x” hoặc “Có”.
-            Lớp chưa có sẽ được tạo; học sinh đã có (cùng lớp, họ tên, ngày sinh) được cập nhật. Lỗi ở bất kỳ dòng nào thì không ghi dòng nào.
+            Cột: <b>STT, Họ và tên, Lớp, Ngày sinh, Giới tính, CCCD, Địa chỉ, Đoàn viên, Chỗ ở, Ghi chú</b>. CCCD bắt buộc. Ngày sinh dd/mm/yyyy.
+            Trùng CCCD thì cập nhật, chưa có thì thêm. Có lỗi thì không ghi dòng nào.
           </p>
           <a href="/api/mau-hoc-sinh" className="nut-phu nut-nho mb-2">⬇ Tải file mẫu</a>
           <FormHanhDong action={hdNhapExcelHocSinh} xoaSauKhiXong className="space-y-3">
@@ -45,11 +48,10 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
       </section>
       {sua && (
         <section className="khoi-tao the">
-          <h2 className="mb-1 font-bold">Thêm học sinh lớp {chon.ten}</h2>
-          <p className="mb-2 text-xs text-slate-500">Dán danh sách từ Excel: mỗi dòng một em, có thể kèm cột STT ở đầu. Ví dụ: <code>1⇥Nguyễn Văn An</code></p>
+          <h2 className="mb-3 font-bold">Thêm học sinh lớp {chon.ten}</h2>
           <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-3">
             <input type="hidden" name="lopId" value={chon.id} />
-            <textarea name="danhSach" rows={6} className="o-nhap font-mono text-sm" required placeholder={"1\tNguyễn Văn An\n2\tTrần Thị Bình"} />
+            <OHocSinh />
             <NutGui>Thêm</NutGui>
           </FormHanhDong>
         </section>
@@ -78,20 +80,22 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
                   <span>{h.ngaySinh ? ngayVN(h.ngaySinh) : ""}</span>
                   <span>{h.gioiTinh ?? ""}</span>
                   <span className="truncate">{h.choO ?? ""}</span>
-                  <span className="tabular-nums">{h.cccd ?? ""}</span>
+                  <span className={`tabular-nums ${h.cccd || !sua ? "" : "text-amber-700"}`}>{h.cccd ?? (sua ? "Thiếu" : "")}</span>
                   <span className="truncate text-slate-600" title={h.diaChi ?? ""}>{h.diaChi ?? ""}</span>
                 </div>
               </div>
               {sua && (
                 <details name="sua">
                   <summary className="sua cursor-pointer text-xs text-doan lg:ml-[3.25rem]">Sửa</summary>
-                  <FormHanhDong action={hdSuaHocSinh} className="mt-1 grid grid-cols-[4rem_1fr] gap-3 sm:grid-cols-[4rem_1fr_auto_auto] sm:items-center">
+                  <FormHanhDong action={hdSuaHocSinh} className="mt-2 space-y-3">
                     <input type="hidden" name="id" value={h.id} />
-                    <input name="stt" className="o-nhap" inputMode="numeric" defaultValue={h.stt ?? ""} />
-                    <input name="hoTen" className="o-nhap" required defaultValue={h.hoTen} />
-                    <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={h.dangDung} /> Còn học</label>
-                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
+                    <OHocSinh h={h} />
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={h.dangDung} /> Còn học</label>
+                      <NutGui className="nut-phu nut-nho">Lưu</NutGui>
+                    </div>
                   </FormHanhDong>
+                  <NutXoa action={hdXoaHocSinh} id={h.id} hoi={`Xóa học sinh ${h.hoTen}? Em đã có ghi nhận sẽ chuyển sang Ngừng.`} className="mt-2 block" />
                 </details>
               )}
             </li>

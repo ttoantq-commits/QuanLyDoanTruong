@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TaiLaiKhiQuayLai } from "@/components/tai-lai-khi-quay-lai";
 import { batBuocDangNhap, layPhienQtht } from "@/lib/auth/phien-hien-tai";
 import { MENU } from "@/lib/menu";
 import { MenuTrai } from "@/components/menu-trai";
@@ -33,6 +34,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
           </div>
         </div>
       </header>
+      <TaiLaiKhiQuayLai />
       <main className="noi-dung mx-auto max-w-6xl px-4 py-5 print:max-w-none print:p-0">{children}</main>
     </div>
   );

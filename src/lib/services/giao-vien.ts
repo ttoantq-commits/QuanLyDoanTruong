@@ -5,7 +5,7 @@ import { giaoDich } from "@/lib/db";
 import { LoiNghiepVu } from "@/lib/loi";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
-import { HO_TEN, ID, kiemTra } from "@/lib/services/kiem-tra";
+import { HO_TEN, ID, canCccd, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 import { xepTheoTen } from "@/lib/dinh-dang";
@@ -15,16 +15,18 @@ import ExcelJS from "exceljs";
 export const khoaTen = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
 const soDt = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "");
-/** Hai giáo viên được coi là một người khi trùng họ tên, trừ khi cả hai đều có số điện thoại và số khác nhau. */
-const trungNguoi = (a: { hoTen: string; dienThoai: string | null }, b: { hoTen: string; dienThoai: string | null }) =>
-  khoaTen(a.hoTen) === khoaTen(b.hoTen) && (!soDt(a.dienThoai) || !soDt(b.dienThoai) || soDt(a.dienThoai) === soDt(b.dienThoai));
+type NguoiSo = { hoTen: string; dienThoai: string | null; cccd?: string | null };
+/** Cùng một người: trùng CCCD. Khi một bên chưa có CCCD: trùng họ tên, trừ khi cả hai có SĐT khác nhau. */
+const trungNguoi = (a: NguoiSo, b: NguoiSo) =>
+  a.cccd && b.cccd ? a.cccd === b.cccd
+    : khoaTen(a.hoTen) === khoaTen(b.hoTen) && (!soDt(a.dienThoai) || !soDt(b.dienThoai) || soDt(a.dienThoai) === soDt(b.dienThoai));
 
 export const SUA_GV: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
 const XEM_GV: VaiTro[] = [...SUA_GV, "BGH", "GVCN"];
 const MON = z.string().trim().max(100, "Tên môn quá dài.");
 const SDT = z.string().trim().regex(/^$|^[0-9+ .-]{8,15}$/, "Số điện thoại không hợp lệ.");
 
-export type GiaoVien = { id: string; hoTen: string; mon: string | null; dienThoai: string | null; dangDung: boolean };
+export type GiaoVien = { id: string; hoTen: string; cccd: string | null; mon: string | null; dienThoai: string | null; dangDung: boolean };
 
 function namHoc(p: PhienTruong) {
   if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
@@ -37,14 +39,14 @@ export async function danhSachGiaoVien(p: PhienTruong, chiDangDung = false): Pro
   const nh = namHoc(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
-      `SELECT id, ho_ten, mon, dien_thoai, dang_dung FROM giao_vien WHERE nam_hoc_id = $1 ${chiDangDung ? "AND dang_dung" : ""}`, [nh.id]);
+      `SELECT id, ho_ten, cccd, mon, dien_thoai, dang_dung FROM giao_vien WHERE nam_hoc_id = $1 ${chiDangDung ? "AND dang_dung" : ""}`, [nh.id]);
     return xepTheoTen(r.rows, (x) => x.ho_ten).map((x) => ({
-      id: String(x.id), hoTen: x.ho_ten, mon: x.mon, dienThoai: x.dien_thoai, dangDung: x.dang_dung,
+      id: String(x.id), hoTen: x.ho_ten, cccd: x.cccd, mon: x.mon, dienThoai: x.dien_thoai, dangDung: x.dang_dung,
     }));
   });
 }
 
-/** Thêm nhiều giáo viên: mỗi dòng "Họ tên; Môn; Số điện thoại" (dấu ; hoặc Tab, môn và SĐT có thể bỏ trống). */
+/** Thêm nhiều giáo viên: mỗi dòng "Họ tên; CCCD; Môn; Số điện thoại" (dấu ; hoặc Tab; môn và SĐT có thể bỏ trống). */
 export async function themNhieuGiaoVien(p: PhienTruong, vanBan: string, ip?: string | null) {
   const vt = batBuocVaiTro(p, ...SUA_GV);
   const nh = namHoc(p);
@@ -52,43 +54,68 @@ export async function themNhieuGiaoVien(p: PhienTruong, vanBan: string, ip?: str
   if (!dong.length) throw new LoiNghiepVu("Chưa có giáo viên nào.");
   if (dong.length > 200) throw new LoiNghiepVu("Mỗi lần thêm tối đa 200 giáo viên.");
   const ds = dong.map((d, i) => {
-    const [ten, mon, sdt] = d.split(/\t|;/).map((s) => s.trim());
+    const [ten, so, mon, sdt] = d.split(/\t|;/).map((s) => s.trim());
     try {
-      return { hoTen: kiemTra(HO_TEN, (ten ?? "").replace(/\s+/g, " ")), mon: rongThanhNull(kiemTra(MON, mon ?? "")), dienThoai: rongThanhNull(kiemTra(SDT, sdt ?? "")) };
+      return { hoTen: kiemTra(HO_TEN, (ten ?? "").replace(/\s+/g, " ")), cccd: canCccd(so), mon: rongThanhNull(kiemTra(MON, mon ?? "")), dienThoai: rongThanhNull(kiemTra(SDT, sdt ?? "")) };
     } catch (e) {
       throw new LoiNghiepVu(`Dòng ${i + 1}: ${(e as Error).message}`);
     }
   });
   return giaoDich(nguCanh(p), async (c) => {
-    const co = (await c.query(`SELECT ho_ten, dien_thoai FROM giao_vien WHERE nam_hoc_id = $1`, [nh.id])).rows
-      .map((x) => ({ hoTen: x.ho_ten as string, dienThoai: x.dien_thoai as string | null }));
+    const co = (await c.query(`SELECT id, ho_ten, dien_thoai, cccd FROM giao_vien WHERE nam_hoc_id = $1`, [nh.id])).rows
+      .map((x) => ({ id: String(x.id), hoTen: x.ho_ten as string, dienThoai: x.dien_thoai as string | null, cccd: x.cccd as string | null }));
     const boQua: string[] = [];
     let them = 0;
     for (const g of ds) {
-      if (co.some((x) => trungNguoi(x, g))) { boQua.push(g.hoTen); continue; }
+      const x = co.find((x) => trungNguoi(x, g));
+      if (x) {
+        // Người cũ chưa có CCCD: bổ sung luôn.
+        if (!x.cccd) { await c.query(`UPDATE giao_vien SET cccd = $2 WHERE id = $1`, [x.id, g.cccd]); x.cccd = g.cccd; }
+        boQua.push(g.hoTen); continue;
+      }
       const r = await c.query(
-        `INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-        [p.truong.id, nh.id, g.hoTen, g.mon, g.dienThoai]);
+        `INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, cccd, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+        [p.truong.id, nh.id, g.hoTen, g.cccd, g.mon, g.dienThoai]);
       await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: g });
-      co.push(g);
+      co.push({ id: String(r.rows[0].id), ...g });
       them++;
     }
     return { them, boQua };
   });
 }
 
-export async function suaGiaoVien(p: PhienTruong, id: string, v: { hoTen: string; mon: string; dienThoai: string; dangDung: boolean }, ip?: string | null) {
+/** Thêm một giáo viên, nhập đủ: họ tên, CCCD, môn, số điện thoại. */
+export async function themGiaoVien(p: PhienTruong, v: { hoTen: string; cccd: string; mon: string; dienThoai: string }, ip?: string | null) {
+  const vt = batBuocVaiTro(p, ...SUA_GV);
+  const nh = namHoc(p);
+  const g = {
+    hoTen: kiemTra(HO_TEN, v.hoTen.replace(/\s+/g, " ")), cccd: canCccd(v.cccd),
+    mon: kiemTra(MON.min(1, "Chưa nhập môn dạy."), v.mon), dienThoai: kiemTra(SDT.min(1, "Chưa nhập số điện thoại."), v.dienThoai),
+  };
+  return giaoDich(nguCanh(p), async (c) => {
+    const x = (await c.query(`SELECT ho_ten FROM giao_vien WHERE nam_hoc_id = $1 AND cccd = $2`, [nh.id, g.cccd])).rows[0];
+    if (x) throw new LoiNghiepVu(`CCCD ${g.cccd} đã là của giáo viên ${x.ho_ten}.`);
+    const r = await c.query(
+      `INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, cccd, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+      [p.truong.id, nh.id, g.hoTen, g.cccd, g.mon, g.dienThoai]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: g });
+    return g.hoTen;
+  });
+}
+
+export async function suaGiaoVien(p: PhienTruong, id: string, v: { hoTen: string; cccd: string; mon: string; dienThoai: string; dangDung: boolean }, ip?: string | null) {
   const vt = batBuocVaiTro(p, ...SUA_GV);
   kiemTra(ID, id);
-  const moi = { hoTen: kiemTra(HO_TEN, v.hoTen), mon: rongThanhNull(kiemTra(MON, v.mon)), dienThoai: rongThanhNull(kiemTra(SDT, v.dienThoai)), dangDung: v.dangDung };
+  const moi = { hoTen: kiemTra(HO_TEN, v.hoTen), cccd: canCccd(v.cccd), mon: rongThanhNull(kiemTra(MON, v.mon)), dienThoai: rongThanhNull(kiemTra(SDT, v.dienThoai)), dangDung: v.dangDung };
   await giaoDich(nguCanh(p), async (c) => {
-    const cu = (await c.query(`SELECT ho_ten, mon, dien_thoai, dang_dung FROM giao_vien WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+    const cu = (await c.query(`SELECT ho_ten, cccd, mon, dien_thoai, dang_dung FROM giao_vien WHERE id = $1 FOR UPDATE`, [id])).rows[0];
     if (!cu) throw new LoiNghiepVu("Không tìm thấy giáo viên.");
-    const khac = (await c.query(`SELECT ho_ten, dien_thoai FROM giao_vien WHERE nam_hoc_id = (SELECT nam_hoc_id FROM giao_vien WHERE id = $1) AND id <> $1`, [id])).rows;
-    const trung = khac.find((x) => trungNguoi({ hoTen: x.ho_ten, dienThoai: x.dien_thoai }, moi));
-    if (trung) throw new LoiNghiepVu(`Đã có giáo viên ${trung.ho_ten}${trung.dien_thoai ? ` (${trung.dien_thoai})` : ""}. Nếu là hai người khác nhau, hãy ghi số điện thoại khác nhau.`);
-    await c.query(`UPDATE giao_vien SET ho_ten = $2, mon = $3, dien_thoai = $4, dang_dung = $5 WHERE id = $1`,
-      [id, moi.hoTen, moi.mon, moi.dienThoai, moi.dangDung]);
+    const khac = (await c.query(`SELECT ho_ten, dien_thoai, cccd FROM giao_vien WHERE nam_hoc_id = (SELECT nam_hoc_id FROM giao_vien WHERE id = $1) AND id <> $1`, [id])).rows;
+    const trung = khac.find((x) => trungNguoi({ hoTen: x.ho_ten, dienThoai: x.dien_thoai, cccd: x.cccd }, moi));
+    if (trung) throw new LoiNghiepVu(trung.cccd && trung.cccd === moi.cccd ? `CCCD ${moi.cccd} đã là của giáo viên ${trung.ho_ten}.`
+      : `Đã có giáo viên ${trung.ho_ten}${trung.dien_thoai ? ` (${trung.dien_thoai})` : ""} chưa có CCCD. Hãy nhập CCCD cho người đó trước.`);
+    await c.query(`UPDATE giao_vien SET ho_ten = $2, cccd = $3, mon = $4, dien_thoai = $5, dang_dung = $6 WHERE id = $1`,
+      [id, moi.hoTen, moi.cccd, moi.mon, moi.dienThoai, moi.dangDung]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "giao_vien", banGhiId: id, hanhDong: "SUA", cu, moi });
   });
 }
@@ -117,7 +144,7 @@ export async function xoaGiaoVien(p: PhienTruong, id: string, ip?: string | null
 }
 
 // ---------- Excel: tải danh sách / cập nhật theo file ----------
-const COT_GV = ["STT", "Họ và tên", "Môn dạy", "Số điện thoại"] as const;
+const COT_GV = ["STT", "Họ và tên", "CCCD", "Môn dạy", "Số điện thoại"] as const;
 const chuO = (v: ExcelJS.CellValue): string => {
   if (v == null) return "";
   if (typeof v === "object" && "richText" in v) return v.richText.map((r) => r.text).join("");
@@ -132,12 +159,13 @@ export async function xuatExcelGiaoVien(p: PhienTruong): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Giáo viên");
   ws.addRow([...COT_GV]);
-  const mau = ds.length ? ds.filter((g) => g.dangDung) : [{ hoTen: "Nguyễn Văn An", mon: "Toán", dienThoai: "0912345678" }, { hoTen: "Trần Thị Bình", mon: "Ngữ văn", dienThoai: "" }];
-  mau.forEach((g, i) => ws.addRow([i + 1, g.hoTen, g.mon ?? "", g.dienThoai ?? ""]));
+  const mau = ds.length ? ds.filter((g) => g.dangDung) : [{ hoTen: "Nguyễn Văn An", cccd: "008080001234", mon: "Toán", dienThoai: "0912345678" }, { hoTen: "Trần Thị Bình", cccd: "008180005678", mon: "Ngữ văn", dienThoai: "" }];
+  mau.forEach((g, i) => ws.addRow([i + 1, g.hoTen, g.cccd ?? "", g.mon ?? "", g.dienThoai ?? ""]));
   ws.getRow(1).font = { bold: true };
   ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDBEAFE" } };
-  [6, 28, 16, 16].forEach((w, i) => (ws.getColumn(i + 1).width = w));
-  ws.getColumn(4).numFmt = "@";
+  [6, 28, 16, 16, 16].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  ws.getColumn(3).numFmt = "@";
+  ws.getColumn(5).numFmt = "@";
   ws.views = [{ state: "frozen", ySplit: 1 }];
   return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
 }
@@ -151,19 +179,20 @@ export async function nhapExcelGiaoVien(p: PhienTruong, buf: ArrayBuffer, ip?: s
   try { await wb.xlsx.load(buf); } catch { throw new LoiNghiepVu("Không đọc được file. Hãy lưu dạng Excel .xlsx."); }
   const ws = wb.worksheets.find((w) => w.rowCount > 0);
   if (!ws) throw new LoiNghiepVu("File không có dữ liệu.");
-  const ten: Record<string, "hoTen" | "mon" | "dienThoai"> = {
+  const ten: Record<string, "hoTen" | "cccd" | "mon" | "dienThoai"> = {
     "ho va ten": "hoTen", "ho ten": "hoTen", "ten giao vien": "hoTen", "giao vien": "hoTen",
+    cccd: "cccd", "so cccd": "cccd", "can cuoc cong dan": "cccd", "cmnd/cccd": "cccd", "ma dinh danh": "cccd",
     "mon day": "mon", mon: "mon", "mon hoc": "mon", "so dien thoai": "dienThoai", "dien thoai": "dienThoai", sdt: "dienThoai",
   };
   let dau = 0;
-  const cot: Partial<Record<"hoTen" | "mon" | "dienThoai", number>> = {};
+  const cot: Partial<Record<"hoTen" | "cccd" | "mon" | "dienThoai", number>> = {};
   for (let r = 1; r <= Math.min(10, ws.rowCount) && !dau; r++) {
     const tam: typeof cot = {};
     ws.getRow(r).eachCell((cell, c) => { const k = ten[khoaTen(chuO(cell.value)).replace(/[:*]/g, "").trim()]; if (k && !tam[k]) tam[k] = c; });
     if (tam.hoTen) { dau = r; Object.assign(cot, tam); }
   }
   if (!dau) throw new LoiNghiepVu("Không thấy cột “Họ và tên”. Hãy dùng file tải về từ trang này.");
-  const dong: { r: number; hoTen: string; mon: string | null; dienThoai: string | null }[] = [];
+  const dong: { r: number; hoTen: string; cccd: string; mon: string | null; dienThoai: string | null }[] = [];
   const loi: string[] = [];
   for (let r = dau + 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
@@ -171,31 +200,31 @@ export async function nhapExcelGiaoVien(p: PhienTruong, buf: ArrayBuffer, ip?: s
     const hoTen = lay("hoTen");
     if (!hoTen) continue;
     try {
-      dong.push({ r, hoTen: kiemTra(HO_TEN, hoTen), mon: rongThanhNull(kiemTra(MON, lay("mon"))), dienThoai: rongThanhNull(kiemTra(SDT, lay("dienThoai"))) });
+      dong.push({ r, hoTen: kiemTra(HO_TEN, hoTen), cccd: canCccd(lay("cccd")), mon: rongThanhNull(kiemTra(MON, lay("mon"))), dienThoai: rongThanhNull(kiemTra(SDT, lay("dienThoai"))) });
     } catch (e) { loi.push(`Dòng ${r} (${hoTen}): ${(e as Error).message}`); }
   }
   for (let i = 0; i < dong.length; i++) {
     const j = dong.findIndex((x, k) => k < i && trungNguoi(x, dong[i]));
-    if (j >= 0) loi.push(`Dòng ${dong[i].r}: ${dong[i].hoTen} trùng với dòng ${dong[j].r}.`);
+    if (j >= 0) loi.push(`Dòng ${dong[i].r}: ${dong[i].hoTen} trùng CCCD với dòng ${dong[j].r}.`);
   }
   if (!dong.length && !loi.length) throw new LoiNghiepVu("File không có giáo viên nào.");
   if (dong.length > 500) loi.push("Tối đa 500 giáo viên mỗi lần.");
   if (loi.length) throw new LoiNghiepVu(`Chưa cập nhật gì vì có ${loi.length} lỗi:\n${loi.slice(0, 15).join("\n")}`);
   return giaoDich(nguCanh(p), async (c) => {
-    const co = (await c.query(`SELECT id, ho_ten, mon, dien_thoai, dang_dung FROM giao_vien WHERE nam_hoc_id = $1`, [nh.id])).rows
-      .map((x) => ({ id: String(x.id), hoTen: x.ho_ten as string, mon: x.mon as string | null, dienThoai: x.dien_thoai as string | null, dangDung: x.dang_dung as boolean }));
+    const co = (await c.query(`SELECT id, ho_ten, cccd, mon, dien_thoai, dang_dung FROM giao_vien WHERE nam_hoc_id = $1`, [nh.id])).rows
+      .map((x) => ({ id: String(x.id), hoTen: x.ho_ten as string, cccd: x.cccd as string | null, mon: x.mon as string | null, dienThoai: x.dien_thoai as string | null, dangDung: x.dang_dung as boolean }));
     let them = 0, capNhat = 0, giuNguyen = 0;
     for (const d of dong) {
       const x = co.find((g) => trungNguoi(g, d));
       if (x) {
-        const moi = { hoTen: d.hoTen, mon: d.mon ?? x.mon, dienThoai: d.dienThoai ?? x.dienThoai };
-        if (moi.hoTen === x.hoTen && moi.mon === x.mon && moi.dienThoai === x.dienThoai && x.dangDung) { giuNguyen++; continue; }
-        await c.query(`UPDATE giao_vien SET ho_ten = $2, mon = $3, dien_thoai = $4, dang_dung = true WHERE id = $1`, [x.id, moi.hoTen, moi.mon, moi.dienThoai]);
+        const moi = { hoTen: d.hoTen, cccd: d.cccd, mon: d.mon ?? x.mon, dienThoai: d.dienThoai ?? x.dienThoai };
+        if (moi.hoTen === x.hoTen && moi.cccd === x.cccd && moi.mon === x.mon && moi.dienThoai === x.dienThoai && x.dangDung) { giuNguyen++; continue; }
+        await c.query(`UPDATE giao_vien SET ho_ten = $2, cccd = $3, mon = $4, dien_thoai = $5, dang_dung = true WHERE id = $1`, [x.id, moi.hoTen, moi.cccd, moi.mon, moi.dienThoai]);
         Object.assign(x, moi, { dangDung: true });
         capNhat++;
       } else {
-        const r = await c.query(`INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-          [p.truong.id, nh.id, d.hoTen, d.mon, d.dienThoai]);
+        const r = await c.query(`INSERT INTO giao_vien (truong_id, nam_hoc_id, ho_ten, cccd, mon, dien_thoai) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+          [p.truong.id, nh.id, d.hoTen, d.cccd, d.mon, d.dienThoai]);
         co.push({ id: String(r.rows[0].id), ...d, dangDung: true });
         them++;
       }

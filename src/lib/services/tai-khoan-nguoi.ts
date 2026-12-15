@@ -15,7 +15,7 @@ import { ID, TEN_DANG_NHAP, kiemTra } from "@/lib/services/kiem-tra";
 import { ganTienTo, ganVaiTroTrongGd } from "@/lib/services/tai-khoan";
 import { SUA_TCD, tenChucVu, type ChucVu } from "@/lib/services/to-chuc-doan";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
-import { goiYTenDangNhap, homNayVN, ngayVN, soSanhHoTen } from "@/lib/dinh-dang";
+import { homNayVN, ngayVN, soSanhHoTen } from "@/lib/dinh-dang";
 import { TEN_VAI_TRO, type VaiTro } from "@/lib/vai-tro";
 
 export type LoaiNguoi = "GV" | "HS";
@@ -27,23 +27,23 @@ export function matKhauMacDinh(maTruong: string, nam = Number(homNayVN().slice(0
 
 // ================= Tạo tài khoản cho một giáo viên / học sinh =================
 
-type Nguoi = { id: string; hoTen: string; nguoiDungId: string | null; lopId: string | null; tenLop: string | null };
+type Nguoi = { id: string; hoTen: string; cccd: string | null; nguoiDungId: string | null; lopId: string | null; tenLop: string | null };
 
 async function layNguoi(c: PoolClient, p: PhienTruong, loai: LoaiNguoi, nguoiId: string, khoa = false): Promise<Nguoi> {
   if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
   const id = kiemTra(ID, nguoiId);
   const r = loai === "GV"
-    ? await c.query(`SELECT id, ho_ten, nguoi_dung_id, NULL AS lop_id, NULL AS ten_lop FROM giao_vien WHERE id = $1 AND nam_hoc_id = $2 ${khoa ? "FOR UPDATE" : ""}`, [id, p.namHoc.id])
-    : await c.query(`SELECT h.id, h.ho_ten, h.nguoi_dung_id, h.lop_id, l.ten AS ten_lop FROM hoc_sinh h JOIN lop l ON l.id = h.lop_id
+    ? await c.query(`SELECT id, ho_ten, cccd, nguoi_dung_id, NULL AS lop_id, NULL AS ten_lop FROM giao_vien WHERE id = $1 AND nam_hoc_id = $2 ${khoa ? "FOR UPDATE" : ""}`, [id, p.namHoc.id])
+    : await c.query(`SELECT h.id, h.ho_ten, h.cccd, h.nguoi_dung_id, h.lop_id, l.ten AS ten_lop FROM hoc_sinh h JOIN lop l ON l.id = h.lop_id
                       WHERE h.id = $1 AND h.nam_hoc_id = $2 ${khoa ? "FOR UPDATE OF h" : ""}`, [id, p.namHoc.id]);
   const x = r.rows[0];
   if (!x) throw new LoiNghiepVu(loai === "GV" ? "Không tìm thấy giáo viên trong năm học hiện tại." : "Không tìm thấy học sinh trong năm học hiện tại.");
-  return { id, hoTen: x.ho_ten, nguoiDungId: x.nguoi_dung_id ? String(x.nguoi_dung_id) : null, lopId: x.lop_id ? String(x.lop_id) : null, tenLop: x.ten_lop };
+  return { id, hoTen: x.ho_ten, cccd: x.cccd ?? null, nguoiDungId: x.nguoi_dung_id ? String(x.nguoi_dung_id) : null, lopId: x.lop_id ? String(x.lop_id) : null, tenLop: x.ten_lop };
 }
 
 /**
  * Bảo đảm người này có tài khoản (trong giao dịch đang mở). Đã có thì trả lại tài khoản cũ.
- * tenDangNhap bỏ trống = tự sinh từ họ tên, trùng thì thêm số; gõ tay mà trùng thì báo lỗi.
+ * tenDangNhap bỏ trống = <mã trường>.<CCCD> (bắt buộc có CCCD); gõ tay mà trùng thì báo lỗi.
  */
 export async function damBaoTaiKhoanNguoiTrongGd(
   c: PoolClient, p: PhienTruong, v: { loai: LoaiNguoi; nguoiId: string; tenDangNhap?: string | null }, ip?: string | null,
@@ -61,12 +61,10 @@ export async function damBaoTaiKhoanNguoiTrongGd(
     if ((await c.query(`SELECT 1 FROM nguoi_dung WHERE lower(ten_dang_nhap) = lower($1)`, [ten])).rowCount)
       throw new LoiNghiepVu(`Tên đăng nhập "${ten}" đã có người dùng. Hãy sửa lại.`);
   } else {
-    let goc = goiYTenDangNhap(tienTo, nguoi.hoTen);
-    if (goc.length < tienTo.length + 3) goc = `${tienTo}.nguoidung`;
-    ten = goc;
-    for (let i = 2; (await c.query(`SELECT 1 FROM nguoi_dung WHERE lower(ten_dang_nhap) = lower($1)`, [ten])).rowCount; i++) {
-      ten = `${goc.slice(0, 47)}${i}`;
-    }
+    if (!nguoi.cccd) throw new LoiNghiepVu(`${nguoi.hoTen} chưa có CCCD. Hãy nhập CCCD ở danh sách ${v.loai === "GV" ? "giáo viên" : "học sinh"} trước.`);
+    ten = `${tienTo}.${nguoi.cccd}`;
+    if ((await c.query(`SELECT 1 FROM nguoi_dung WHERE lower(ten_dang_nhap) = lower($1)`, [ten])).rowCount)
+      throw new LoiNghiepVu(`Tên đăng nhập "${ten}" đã có người dùng.`);
   }
   const matKhau = matKhauMacDinh(p.truong.ma);
   const r = await c.query(
@@ -103,7 +101,7 @@ export async function taoTaiKhoanChoNguoi(
   });
 }
 
-export type NguoiChon = { id: string; hoTen: string; ghiChu: string | null; lopId: string | null; tenDangNhap: string | null };
+export type NguoiChon = { id: string; hoTen: string; cccd: string | null; ghiChu: string | null; lopId: string | null; tenDangNhap: string | null };
 
 /** Danh sách giáo viên, học sinh (kèm tài khoản đã có) để chọn khi tạo tài khoản / giao nhiệm vụ. */
 export async function nguoiDeChon(p: PhienTruong): Promise<{ giaoVien: NguoiChon[]; hocSinh: NguoiChon[] }> {
@@ -111,15 +109,15 @@ export async function nguoiDeChon(p: PhienTruong): Promise<{ giaoVien: NguoiChon
   if (!p.namHoc) return { giaoVien: [], hocSinh: [] };
   return giaoDich(nguCanh(p), async (c) => {
     const g = await c.query(
-      `SELECT g.id, g.ho_ten, g.mon, n.ten_dang_nhap FROM giao_vien g LEFT JOIN nguoi_dung n ON n.id = g.nguoi_dung_id
+      `SELECT g.id, g.ho_ten, g.cccd, g.mon, n.ten_dang_nhap FROM giao_vien g LEFT JOIN nguoi_dung n ON n.id = g.nguoi_dung_id
         WHERE g.nam_hoc_id = $1 AND g.dang_dung`, [p.namHoc!.id]);
     const h = await c.query(
-      `SELECT h.id, h.ho_ten, h.lop_id, n.ten_dang_nhap FROM hoc_sinh h LEFT JOIN nguoi_dung n ON n.id = h.nguoi_dung_id
+      `SELECT h.id, h.ho_ten, h.cccd, h.lop_id, n.ten_dang_nhap FROM hoc_sinh h LEFT JOIN nguoi_dung n ON n.id = h.nguoi_dung_id
         WHERE h.nam_hoc_id = $1 AND h.dang_dung`, [p.namHoc!.id]);
     return {
-      giaoVien: g.rows.map((x) => ({ id: String(x.id), hoTen: x.ho_ten, ghiChu: x.mon, lopId: null, tenDangNhap: x.ten_dang_nhap }))
+      giaoVien: g.rows.map((x) => ({ id: String(x.id), hoTen: x.ho_ten, cccd: x.cccd ?? null, ghiChu: x.mon, lopId: null, tenDangNhap: x.ten_dang_nhap }))
         .sort((a, b) => soSanhHoTen(a.hoTen, b.hoTen)),
-      hocSinh: h.rows.map((x) => ({ id: String(x.id), hoTen: x.ho_ten, ghiChu: null, lopId: String(x.lop_id), tenDangNhap: x.ten_dang_nhap }))
+      hocSinh: h.rows.map((x) => ({ id: String(x.id), hoTen: x.ho_ten, cccd: x.cccd ?? null, ghiChu: null, lopId: String(x.lop_id), tenDangNhap: x.ten_dang_nhap }))
         .sort((a, b) => soSanhHoTen(a.hoTen, b.hoTen)),
     };
   });

@@ -6,7 +6,7 @@ import { giaoDich } from "@/lib/db";
 import { KhongCoQuyen, LoiNghiepVu } from "@/lib/loi";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
-import { HO_TEN, ID, kiemTra } from "@/lib/services/kiem-tra";
+import { HO_TEN, ID, canCccd, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 import { xepTheoTen } from "@/lib/dinh-dang";
@@ -58,7 +58,16 @@ export async function danhSachHocSinh(p: PhienTruong, lopId: string, chiDangDung
   });
 }
 
-/** Thêm nhiều học sinh bằng cách dán: mỗi dòng một em, có thể kèm STT ở đầu ("1  Nguyễn Văn An" hoặc "1<Tab>Nguyễn Văn An"). */
+/** CCCD đã dùng cho em khác trong năm học? Báo lỗi kèm tên, lớp. */
+async function kiemTraCccdTrung(c: PoolClient, namHocId: string, cccd: string[], boQuaId?: string) {
+  if (!cccd.length) return;
+  const r = (await c.query(
+    `SELECT h.cccd, h.ho_ten, l.ten FROM hoc_sinh h JOIN lop l ON l.id = h.lop_id WHERE h.nam_hoc_id = $1 AND h.cccd = ANY($2) AND ($3::bigint IS NULL OR h.id <> $3) LIMIT 1`,
+    [namHocId, cccd, boQuaId ?? null])).rows[0];
+  if (r) throw new LoiNghiepVu(`CCCD ${r.cccd} đã là của ${r.ho_ten} lớp ${r.ten}.`);
+}
+
+/** Thêm nhiều học sinh bằng cách dán: mỗi dòng "Họ tên; CCCD" (hoặc Tab), có thể kèm STT ở đầu ("1  Nguyễn Văn An<Tab>008210001234"). */
 export async function themNhieuHocSinh(p: PhienTruong, lopId: string, vanBan: string, ip?: string | null) {
   kiemTra(ID, lopId);
   const vt = quyenSua(p, lopId);
@@ -68,20 +77,29 @@ export async function themNhieuHocSinh(p: PhienTruong, lopId: string, vanBan: st
   if (dong.length > 100) throw new LoiNghiepVu("Mỗi lần thêm tối đa 100 học sinh.");
   const ds = dong.map((s, i) => {
     const m = s.match(/^(\d{1,3})[.)]?\s+(.+)$/) ?? s.match(/^(\d{1,3})\t(.+)$/);
-    const hoTen = (m ? m[2] : s).split("\t")[0].replace(/\s+/g, " ").trim();
+    const phan = (m ? m[2] : s).split(/\t|;/).map((x) => x.trim()).filter(Boolean);
+    const cuoi = phan.length === 1 ? phan[0].match(/^(.*\D)\s+([\d.]{9,15})$/) : null; // "Nguyễn An 008210001234"
+    if (cuoi) phan.splice(0, 1, cuoi[1], cuoi[2]);
+    const hoTen = (phan[0] ?? "").replace(/\s+/g, " ");
     const r = HO_TEN.safeParse(hoTen);
     if (!r.success) throw new LoiNghiepVu(`Dòng ${i + 1}: ${r.error.issues[0].message}`);
-    return { stt: m ? Number(m[1]) : null, hoTen: r.data };
+    let cccd: string;
+    try { cccd = canCccd(phan.slice(1).find((x) => /^[\d\s.]+$/.test(x)) ?? ""); }
+    catch (e) { throw new LoiNghiepVu(`Dòng ${i + 1} (${r.data}): ${(e as Error).message}`); }
+    return { stt: m ? Number(m[1]) : null, hoTen: r.data, cccd };
   });
+  const lap = ds.findIndex((h, i) => ds.findIndex((x) => x.cccd === h.cccd) < i);
+  if (lap >= 0) throw new LoiNghiepVu(`Dòng ${lap + 1}: CCCD ${ds[lap].cccd} bị lặp.`);
   return giaoDich(nguCanh(p), async (c) => {
     const tenLop = await kiemTraLop(c, nh.id, lopId);
+    await kiemTraCccdTrung(c, nh.id, ds.map((h) => h.cccd));
     const sttMax = (await c.query(`SELECT coalesce(max(stt),0)::int AS m FROM hoc_sinh WHERE lop_id = $1`, [lopId])).rows[0].m as number;
     let tiep = sttMax;
     for (const h of ds) {
       const stt = h.stt ?? ++tiep;
       if (h.stt) tiep = Math.max(tiep, h.stt);
-      await c.query(`INSERT INTO hoc_sinh (truong_id, nam_hoc_id, lop_id, stt, ho_ten) VALUES ($1,$2,$3,$4,$5)`,
-        [p.truong.id, nh.id, lopId, stt, h.hoTen]);
+      await c.query(`INSERT INTO hoc_sinh (truong_id, nam_hoc_id, lop_id, stt, ho_ten, cccd) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [p.truong.id, nh.id, lopId, stt, h.hoTen, h.cccd]);
     }
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "hoc_sinh", banGhiId: lopId, hanhDong: "THEM", moi: { lop: tenLop, soHocSinh: ds.length } });
     return ds.length;
@@ -90,15 +108,72 @@ export async function themNhieuHocSinh(p: PhienTruong, lopId: string, vanBan: st
 
 const SUA = z.object({ hoTen: HO_TEN, stt: z.string().trim().regex(/^\d{0,3}$/, "STT phải là số."), dangDung: z.boolean() });
 
-export async function suaHocSinh(p: PhienTruong, id: string, v: { hoTen: string; stt: string; dangDung: boolean }, ip?: string | null) {
+/** Thông tin đầy đủ của một học sinh (form Thêm / Sửa). */
+export type NhapHocSinh = {
+  hoTen: string; stt: string; cccd: string; ngaySinh: string; gioiTinh: string; diaChi: string;
+  doanVien: boolean; choO: string; ghiChu: string; dangDung?: boolean;
+};
+const CHI_TIET = z.object({
+  hoTen: HO_TEN,
+  stt: z.string().trim().regex(/^\d{0,3}$/, "STT phải là số."),
+  ngaySinh: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Chưa nhập ngày sinh (dd/mm/yyyy)."),
+  gioiTinh: z.enum(["Nam", "Nữ"], { error: "Chưa chọn giới tính." }),
+  diaChi: z.string().trim().min(1, "Chưa nhập địa chỉ.").max(300, "Địa chỉ quá dài."),
+  doanVien: z.boolean(),
+  choO: z.string().trim().max(100, "Chỗ ở quá dài."),
+  ghiChu: z.string().trim().max(500, "Ghi chú quá dài."),
+});
+function docChiTiet(v: NhapHocSinh) {
+  const d = kiemTra(CHI_TIET, v);
+  return { ...d, cccd: canCccd(v.cccd), stt: d.stt === "" ? null : Number(d.stt), choO: d.choO || null, ghiChu: d.ghiChu || null };
+}
+
+/** Thêm một học sinh, nhập đủ thông tin (họ tên, CCCD, ngày sinh, giới tính, địa chỉ bắt buộc). */
+export async function themHocSinh(p: PhienTruong, lopId: string, v: NhapHocSinh, ip?: string | null) {
+  kiemTra(ID, lopId);
+  const vt = quyenSua(p, lopId);
+  const nh = namHoc(p);
+  const d = docChiTiet(v);
+  return giaoDich(nguCanh(p), async (c) => {
+    const tenLop = await kiemTraLop(c, nh.id, lopId);
+    await kiemTraCccdTrung(c, nh.id, [d.cccd]);
+    const stt = d.stt ?? ((await c.query(`SELECT coalesce(max(stt),0)::int + 1 AS m FROM hoc_sinh WHERE lop_id = $1`, [lopId])).rows[0].m as number);
+    const r = await c.query(
+      `INSERT INTO hoc_sinh (truong_id, nam_hoc_id, lop_id, stt, ho_ten, cccd, ngay_sinh, gioi_tinh, dia_chi, doan_vien, cho_o, ghi_chu)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+      [p.truong.id, nh.id, lopId, stt, d.hoTen, d.cccd, d.ngaySinh, d.gioiTinh, d.diaChi, d.doanVien, d.choO, d.ghiChu]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "hoc_sinh", banGhiId: String(r.rows[0].id), hanhDong: "THEM", moi: { lop: tenLop, ...d } });
+    return d.hoTen;
+  });
+}
+
+/** Sửa đủ thông tin một học sinh. */
+export async function suaChiTietHocSinh(p: PhienTruong, id: string, v: NhapHocSinh, ip?: string | null) {
   kiemTra(ID, id);
-  const d = kiemTra(SUA, v);
+  const d = docChiTiet(v);
   const nh = namHoc(p);
   await giaoDich(nguCanh(p), async (c) => {
-    const cu = (await c.query(`SELECT lop_id, stt, ho_ten, dang_dung FROM hoc_sinh WHERE id = $1 AND nam_hoc_id = $2 FOR UPDATE`, [id, nh.id])).rows[0];
+    const cu = (await c.query(`SELECT lop_id, stt, ho_ten, cccd, ngay_sinh, gioi_tinh, dia_chi, doan_vien, cho_o, ghi_chu, dang_dung FROM hoc_sinh WHERE id = $1 AND nam_hoc_id = $2 FOR UPDATE`, [id, nh.id])).rows[0];
     if (!cu) throw new LoiNghiepVu("Không tìm thấy học sinh.");
     const vt = quyenSua(p, String(cu.lop_id));
-    await c.query(`UPDATE hoc_sinh SET ho_ten = $2, stt = $3, dang_dung = $4 WHERE id = $1`, [id, d.hoTen, d.stt === "" ? null : Number(d.stt), d.dangDung]);
+    await kiemTraCccdTrung(c, nh.id, [d.cccd], id);
+    await c.query(
+      `UPDATE hoc_sinh SET ho_ten = $2, stt = $3, cccd = $4, ngay_sinh = $5, gioi_tinh = $6, dia_chi = $7, doan_vien = $8, cho_o = $9, ghi_chu = $10, dang_dung = $11 WHERE id = $1`,
+      [id, d.hoTen, d.stt, d.cccd, d.ngaySinh, d.gioiTinh, d.diaChi, d.doanVien, d.choO, d.ghiChu, v.dangDung ?? true]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "hoc_sinh", banGhiId: id, hanhDong: "SUA", cu, moi: { ...d, dangDung: v.dangDung ?? true } });
+  });
+}
+
+export async function suaHocSinh(p: PhienTruong, id: string, v: { hoTen: string; stt: string; cccd: string; dangDung: boolean }, ip?: string | null) {
+  kiemTra(ID, id);
+  const d = { ...kiemTra(SUA, v), cccd: canCccd(v.cccd) };
+  const nh = namHoc(p);
+  await giaoDich(nguCanh(p), async (c) => {
+    const cu = (await c.query(`SELECT lop_id, stt, ho_ten, cccd, dang_dung FROM hoc_sinh WHERE id = $1 AND nam_hoc_id = $2 FOR UPDATE`, [id, nh.id])).rows[0];
+    if (!cu) throw new LoiNghiepVu("Không tìm thấy học sinh.");
+    const vt = quyenSua(p, String(cu.lop_id));
+    await kiemTraCccdTrung(c, nh.id, [d.cccd], id);
+    await c.query(`UPDATE hoc_sinh SET ho_ten = $2, stt = $3, dang_dung = $4, cccd = $5 WHERE id = $1`, [id, d.hoTen, d.stt === "" ? null : Number(d.stt), d.dangDung, d.cccd]);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "hoc_sinh", banGhiId: id, hanhDong: "SUA", cu, moi: d });
   });
 }

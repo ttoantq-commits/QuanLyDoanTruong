@@ -106,7 +106,7 @@ export async function docExcelHocSinh(buf: ArrayBuffer): Promise<{ dong: DongHs[
     const gtRaw = boDau(chu(lay("gioiTinh")));
     const gioiTinh = !gtRaw ? null : ["nam", "m", "male"].includes(gtRaw) ? "Nam" : ["nu", "f", "female"].includes(gtRaw) ? "Nữ" : (e.push("giới tính phải là Nam/Nữ"), null);
     let cccd: string | null = chu(lay("cccd")).replace(/[\s.'’]/g, "");
-    if (!cccd) cccd = null;
+    if (!cccd) { cccd = null; e.push("thiếu CCCD"); }
     else if (/^\d{9,12}$/.test(cccd)) { if (cccd.length > 9) cccd = cccd.padStart(12, "0"); } // ô số làm mất số 0 đầu
     else { e.push("CCCD phải gồm 12 chữ số"); cccd = null; }
     const dvRaw = boDau(chu(lay("doanVien")));
@@ -144,13 +144,20 @@ export async function nhapExcelHocSinh(p: PhienTruong, buf: ArrayBuffer, ip?: st
       lopCo.set(ten, id);
       lopMoi.push(ten);
     }
-    const cu = (await c.query(`SELECT id, lop_id, ho_ten, ngay_sinh FROM hoc_sinh WHERE nam_hoc_id = $1`, [namHocId])).rows;
+    const cu = (await c.query(`SELECT id, lop_id, ho_ten, ngay_sinh, cccd FROM hoc_sinh WHERE nam_hoc_id = $1`, [namHocId])).rows;
     const khoaHs = (lopId: string, ten: string, ns: string | null) => `${lopId}|${boDau(ten)}|${ns ?? ""}`;
-    const daCo = new Map(cu.map((x) => [khoaHs(String(x.lop_id), x.ho_ten, x.ngay_sinh), String(x.id)]));
+    const daCo = new Map(cu.filter((x) => !x.cccd).map((x) => [khoaHs(String(x.lop_id), x.ho_ten, x.ngay_sinh), String(x.id)]));
+    const theoCccd = new Map(cu.filter((x) => x.cccd).map((x) => [String(x.cccd), { id: String(x.id), hoTen: String(x.ho_ten), lopId: String(x.lop_id) }]));
+    const tenLop = new Map([...lopCo].map(([t, i]) => [i, t]));
+    const trung: string[] = [];
     let them = 0, capNhat = 0;
     for (const d of dong) {
       const lopId = lopCo.get(d.lop)!;
-      const id = daCo.get(khoaHs(lopId, d.hoTen, d.ngaySinh));
+      // Cùng CCCD = cùng một em (sửa được họ tên); chưa có CCCD thì so họ tên + ngày sinh trong lớp.
+      const k = theoCccd.get(d.cccd!);
+      if (k && k.lopId !== lopId) { trung.push(`Dòng ${d.dong}: CCCD ${d.cccd} đã là của ${k.hoTen} lớp ${tenLop.get(k.lopId) ?? "khác"}.`); continue; }
+      const id = k?.id ?? daCo.get(khoaHs(lopId, d.hoTen, d.ngaySinh));
+      if (!k) daCo.delete(khoaHs(lopId, d.hoTen, d.ngaySinh));
       const gt = [d.stt, d.hoTen, d.ngaySinh, d.gioiTinh, d.cccd, d.diaChi, d.doanVien, d.choO, d.ghiChu];
       if (id) {
         await c.query(`UPDATE hoc_sinh SET stt = coalesce($2, stt), ho_ten = $3, ngay_sinh = $4, gioi_tinh = $5, cccd = $6, dia_chi = $7, doan_vien = $8, cho_o = $9, ghi_chu = $10, dang_dung = true WHERE id = $1`, [id, ...gt]);
@@ -158,10 +165,11 @@ export async function nhapExcelHocSinh(p: PhienTruong, buf: ArrayBuffer, ip?: st
       } else {
         await c.query(`INSERT INTO hoc_sinh (truong_id, nam_hoc_id, lop_id, stt, ho_ten, ngay_sinh, gioi_tinh, cccd, dia_chi, doan_vien, cho_o, ghi_chu)
                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, [p.truong.id, namHocId, lopId, ...gt]);
-        daCo.set(khoaHs(lopId, d.hoTen, d.ngaySinh), "moi");
+        theoCccd.set(d.cccd!, { id: "moi", hoTen: d.hoTen, lopId });
         them++;
       }
     }
+    if (trung.length) throw new LoiNghiepVu(`Chưa nhập gì vì có ${trung.length} lỗi:\n${trung.slice(0, 15).join("\n")}`);
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "hoc_sinh", banGhiId: namHocId, hanhDong: "THEM", lyDo: "Nhập từ file Excel", moi: { them, capNhat, lopMoi } });
     return { them, capNhat, lopMoi };
   });
@@ -173,7 +181,7 @@ export async function taoFileMau(): Promise<ArrayBuffer> {
   const ws = wb.addWorksheet("Học sinh");
   ws.addRow([...COT_MAU]);
   ws.addRow([1, "Nguyễn Văn An", "10A1", "15/03/2010", "Nam", "008210001234", "Thôn 1, xã Minh Quang", "x", "Ở nhà", ""]);
-  ws.addRow([2, "Trần Thị Bình", "10A1", "02/11/2010", "Nữ", "", "Tổ 3, thị trấn", "", "Nội trú", "Lớp trưởng"]);
+  ws.addRow([2, "Trần Thị Bình", "10A1", "02/11/2010", "Nữ", "008310005678", "Tổ 3, thị trấn", "", "Nội trú", "Lớp trưởng"]);
   ws.getRow(1).font = { bold: true };
   ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDBEAFE" } };
   [6, 24, 8, 12, 10, 16, 30, 10, 12, 20].forEach((w, i) => (ws.getColumn(i + 1).width = w));

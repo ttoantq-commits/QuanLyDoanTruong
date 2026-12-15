@@ -20,10 +20,8 @@ async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: str
 }
 
 export const hdThemGiaoVien = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => {
-    const r = await gv.themNhieuGiaoVien(p, s(f, "danhSach"), ip);
-    return `Đã thêm ${r.them} giáo viên.${r.boQua.length ? ` Bỏ qua ${r.boQua.length} người đã có: ${r.boQua.join(", ")}.` : ""}`;
-  });
+  chay(async (p, ip) =>
+    `Đã thêm ${await gv.themGiaoVien(p, { hoTen: s(f, "hoTen"), cccd: s(f, "cccd"), mon: s(f, "mon"), dienThoai: s(f, "dienThoai") }, ip)}.`);
 export const hdXoaGiaoVien = async (_: KetQua, f: FormData) => chay((p, ip) => gv.xoaGiaoVien(p, s(f, "id"), ip));
 export const hdNhapExcelGiaoVien = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
@@ -34,13 +32,21 @@ export const hdNhapExcelGiaoVien = async (_: KetQua, f: FormData) =>
   });
 export const hdSuaGiaoVien = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await gv.suaGiaoVien(p, s(f, "id"), { hoTen: s(f, "hoTen"), mon: s(f, "mon"), dienThoai: s(f, "dienThoai"), dangDung: s(f, "dangDung") === "1" }, ip);
+    await gv.suaGiaoVien(p, s(f, "id"), { hoTen: s(f, "hoTen"), cccd: s(f, "cccd"), mon: s(f, "mon"), dienThoai: s(f, "dienThoai"), dangDung: s(f, "dangDung") === "1" }, ip);
     return "Đã lưu.";
   });
 export const hdDatChuNhiem = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await gv.datChuNhiem(p, s(f, "lopId"), s(f, "giaoVienId") || null, ip);
     return "Đã lưu GVCN.";
+  });
+/** Từ danh sách giáo viên: chọn lớp chủ nhiệm cho một giáo viên (bỏ lớp cũ nếu đổi). */
+export const hdDatLopChuNhiem = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const gvId = s(f, "giaoVienId"), lop = s(f, "lopId"), cu = s(f, "lopCu");
+    if (cu && cu !== lop) await gv.datChuNhiem(p, cu, null, ip);
+    if (lop) await gv.datChuNhiem(p, lop, gvId, ip);
+    return "Đã lưu lớp chủ nhiệm.";
   });
 export const hdThemBoMon = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {

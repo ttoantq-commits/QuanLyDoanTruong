@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { NutXoa } from "@/components/nut-xoa";
+import { hdXoaNamHoc } from "@/app/actions/cau-hinh";
 import { ONgay } from "@/components/o-ngay";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
@@ -83,6 +85,7 @@ export default async function TrangNamHoc() {
                   <OHocKy hk={n.hocKy ?? hocKyMacDinh(n.tuNgay, n.denNgay)} />
                   <NutGui className="nut-phu">Lưu</NutGui>
                 </FormHanhDong>
+                {!n.hienTai && <NutXoa action={hdXoaNamHoc} id={n.id} hoi={`Xóa năm học ${n.ten}? Chỉ xóa được khi chưa có lớp, điểm.`} className="mt-2 block" />}
                 <p className="mt-1 text-xs text-slate-500">Cách chấm bị khóa khi năm học đã có điểm. Để trống cả 4 ô học kỳ thì tự chia: HK1 = 18 tuần đầu.</p>
               </details>
             )}

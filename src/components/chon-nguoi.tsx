@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChonTimKiem } from "@/components/chon-tim-kiem";
 
-export type NguoiDeChon = { id: string; hoTen: string; ghiChu: string | null; lopId: string | null; tenDangNhap: string | null };
+export type NguoiDeChon = { id: string; hoTen: string; cccd?: string | null; ghiChu: string | null; lopId: string | null; tenDangNhap: string | null };
 export type LoaiChon = "HS" | "GV" | "KHAC";
 
 export function ChonNguoi({ giaoVien, hocSinh, lop, coKhac, tenTruongLoai = "loai", onDoi }: {

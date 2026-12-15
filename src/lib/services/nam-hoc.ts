@@ -157,6 +157,28 @@ export function doanKhoi(ten: string): number | null {
 }
 
 /** Tạo nhiều lớp một lần: mỗi dòng một tên lớp (có thể kèm sĩ số: "10A1;42" hoặc "10A1 42"). */
+/** Thêm một lớp, nhập đủ: tên, khối, sĩ số. Trả về id lớp. */
+export async function taoLop(p: PhienTruong, v: { ten: string; khoi: string; siSo: string }, ip?: string | null): Promise<string> {
+  const vt = batBuocVaiTro(p, "PHU_TRACH");
+  const nh = namHocHienTai(p);
+  const ten = kiemTra(z.string().trim().min(1, "Chưa nhập tên lớp.").max(30, "Tên lớp quá dài.").regex(/^\S+$/, "Tên lớp không có khoảng trắng (vd 10A1)."), v.ten).toUpperCase();
+  const khoi = kiemTra(z.coerce.number({ error: "Chưa chọn khối." }).int().min(1, "Chưa chọn khối.").max(12, "Khối không hợp lệ."), v.khoi);
+  const siSo = kiemTra(z.coerce.number({ error: "Chưa nhập sĩ số." }).int("Sĩ số phải là số nguyên.").min(1, "Chưa nhập sĩ số.").max(200, "Sĩ số không hợp lệ."), v.siSo);
+  const k = doanKhoi(ten);
+  if (k && k !== khoi) throw new LoiNghiepVu(`Lớp ${ten} không thuộc khối ${khoi}.`);
+  return giaoDich(nguCanh(p), async (c) => {
+    try {
+      const r = await c.query(`INSERT INTO lop (truong_id, nam_hoc_id, ten, khoi, si_so) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [p.truong.id, nh.id, ten, khoi, siSo]);
+      const id = String(r.rows[0].id);
+      await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "lop", banGhiId: id, hanhDong: "THEM", moi: { ten, khoi, siSo } });
+      return id;
+    } catch (e) {
+      if ((e as { code?: string }).code === "23505") throw new LoiNghiepVu(`Lớp "${ten}" đã có trong năm học.`);
+      throw e;
+    }
+  });
+}
+
 export async function taoNhieuLop(p: PhienTruong, vanBan: string, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH");
   const nh = namHocHienTai(p);

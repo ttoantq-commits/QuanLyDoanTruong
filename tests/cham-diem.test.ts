@@ -154,7 +154,7 @@ describe("Chấm theo tiêu chí: ghi lỗi / việc tốt cho từng học sinh
     const t1 = await nh.luuTieuChi(dtB, { stt: "1", ten: "Đi học muộn", noiDung: "", diem: "-2", ghiChu: "" });
     const t2 = await nh.luuTieuChi(dtB, { stt: "2", ten: "Nhặt được của rơi", noiDung: "", diem: "1,5", ghiChu: "" });
     await cd.luuDiemGoc(dtB, "100");
-    expect(await hs.themNhieuHocSinh(ptB, lopB[0].id, "1\tNguyễn An\n2. Trần Bình\nLê Chi")).toBe(3);
+    expect(await hs.themNhieuHocSinh(ptB, lopB[0].id, "1\tNguyễn An\t001210000101\n2. Trần Bình; 001210000102\nLê Chi 001210000103")).toBe(3);
     const ds = await hs.danhSachHocSinh(ptB, lopB[0].id);
     expect(ds.map((x) => [x.stt, x.hoTen])).toEqual([[1, "Nguyễn An"], [2, "Trần Bình"], [3, "Lê Chi"]]);
     const an = ds[0].id;
@@ -199,8 +199,8 @@ describe("Chấm theo tiêu chí: ghi lỗi / việc tốt cho từng học sinh
   });
   it("năm học nhập tổng điểm thì không ghi lỗi/việc tốt; GVCN chỉ sửa danh sách lớp mình", async () => {
     await expect(cd.ghiNhan(ptA, { tuanId: tuanA2, lopId: lopA[0].id, hocSinhId: "", tieuChiId: "1" })).rejects.toThrow();
-    await expect(hs.themNhieuHocSinh(cd1, lopA[0].id, "Ai đó")).rejects.toThrow(/quyền/);
-    expect(await hs.themNhieuHocSinh(ptA, lopA[0].id, "Phạm Dũng")).toBe(1);
+    await expect(hs.themNhieuHocSinh(cd1, lopA[0].id, "Ai đó; 001210000104")).rejects.toThrow(/quyền/);
+    expect(await hs.themNhieuHocSinh(ptA, lopA[0].id, "Phạm Dũng; 001210000105")).toBe(1);
     expect((await hs.danhSachHocSinh(cd1, lopA[0].id)).length).toBe(1);
   });
 });

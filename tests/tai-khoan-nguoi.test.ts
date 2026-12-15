@@ -25,26 +25,26 @@ beforeAll(async () => {
   await lamMoi();
   await nh.taoNhieuLop(qtt, "10A1\n10A2");
   lop = await nh.danhSachLop(qtt);
-  await hs.themNhieuHocSinh(qtt, lop[0].id, "Ma Công Tuấn Anh\nNguyễn Văn Bình");
-  await hs.themNhieuHocSinh(qtt, lop[1].id, "Ma Công Tuấn Anh");
-  await gv.themNhieuGiaoVien(qtt, "Trần Thị Hoa; Toán");
+  await hs.themNhieuHocSinh(qtt, lop[0].id, "Ma Công Tuấn Anh; 001210000301\nNguyễn Văn Bình; 001210000302");
+  await hs.themNhieuHocSinh(qtt, lop[1].id, "Ma Công Tuấn Anh; 001210000303");
+  await gv.themNhieuGiaoVien(qtt, "Trần Thị Hoa; 001080000301; Toán");
 });
 afterAll(async () => { await dongPool(); });
 
 const ma = () => A.ma.toLowerCase();
 
 describe("Tài khoản theo người", () => {
-  it("tự sinh tên đăng nhập, trùng thì thêm số, mật khẩu mặc định; không tạo trùng cho cùng người", async () => {
+  it("tên đăng nhập mặc định = mã trường.CCCD, mật khẩu mặc định; không tạo trùng cho cùng người", async () => {
     const ng = await tkn.nguoiDeChon(qtt);
     const [a1, b1] = ng.hocSinh.filter((h) => h.lopId === lop[0].id).sort((x, y) => x.hoTen.localeCompare(y.hoTen));
     const a2 = ng.hocSinh.find((h) => h.lopId === lop[1].id)!;
     const r1 = await tkn.taoTaiKhoanChoNguoi(qtt, { loai: "HS", nguoiId: a1.id, vaiTro: ["CAN_BO_LOP"] });
-    expect(r1.tenDangNhap).toBe(`${ma()}.macongtuananh`);
+    expect(r1.tenDangNhap).toBe(`${ma()}.001210000301`);
     expect(r1.matKhau).toBe(tkn.matKhauMacDinh(A.ma));
     const r2 = await tkn.taoTaiKhoanChoNguoi(qtt, { loai: "HS", nguoiId: a2.id, vaiTro: [] });
-    expect(r2.tenDangNhap).toBe(`${ma()}.macongtuananh2`);
+    expect(r2.tenDangNhap).toBe(`${ma()}.001210000303`);
     await expect(tkn.taoTaiKhoanChoNguoi(qtt, { loai: "HS", nguoiId: a1.id, vaiTro: [] })).rejects.toThrow(/đã có tài khoản/);
-    await expect(tkn.taoTaiKhoanChoNguoi(qtt, { loai: "HS", nguoiId: b1.id, tenDangNhap: "macongtuananh", vaiTro: [] })).rejects.toThrow(/đã có người dùng/);
+    await expect(tkn.taoTaiKhoanChoNguoi(qtt, { loai: "HS", nguoiId: b1.id, tenDangNhap: "001210000301", vaiTro: [] })).rejects.toThrow(/đã có người dùng/);
     const r3 = await tkn.taoTaiKhoanChoNguoi(qtt, { loai: "HS", nguoiId: b1.id, tenDangNhap: "binh10a1", vaiTro: [] });
     expect(r3.tenDangNhap).toBe(`${ma()}.binh10a1`);
 
@@ -61,7 +61,7 @@ describe("Tài khoản theo người", () => {
     await expect(tkn.giaoNhiemVuNguoi(qtt, { loai: "GV", nguoiId: hoa.id, nhiemVu: "CO_DO" })).rejects.toThrow(/chỉ giao cho học sinh/);
     await gv.datChuNhiem(qtt, lop[1].id, hoa.id);
     const r = await tkn.giaoNhiemVuNguoi(qtt, { loai: "GV", nguoiId: hoa.id, nhiemVu: "GVCN", tuNgay: "2026-09-01" });
-    expect(r.tenDangNhap).toBe(`${ma()}.tranthihoa`);
+    expect(r.tenDangNhap).toBe(`${ma()}.001080000301`);
     expect(r.matKhau).toBe(tkn.matKhauMacDinh(A.ma));
     const p = (await dangNhapLai(A.ma, r.tenDangNhap, r.matKhau!)).phien;
     expect(p.vaiTro).toEqual([{ vaiTro: "GVCN", lopId: lop[1].id, tenLop: "10A2" }]);

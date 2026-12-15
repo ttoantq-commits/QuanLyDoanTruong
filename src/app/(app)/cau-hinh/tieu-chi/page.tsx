@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { NutXoa } from "@/components/nut-xoa";
+import { hdXoaTieuChi } from "@/app/actions/cau-hinh";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachTieuChi } from "@/lib/services/nam-hoc";
@@ -83,6 +85,7 @@ export default async function TrangTieuChi() {
                             <input type="hidden" name="id" value={t.id} /><input type="hidden" name="dangDung" value={t.dangDung ? "0" : "1"} />
                             <NutGui className="nut-phu nut-nho">{t.dangDung ? "Ngừng dùng" : "Dùng lại"}</NutGui>
                           </FormHanhDong>
+                          <NutXoa action={hdXoaTieuChi} id={t.id} hoi={`Xóa mục "${t.ten}"? Mục đã dùng để chấm sẽ chuyển sang Ngừng.`} />
                         </div>
                       </details>
                     </td>

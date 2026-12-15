@@ -1,9 +1,11 @@
 "use server";
+import { datChuNhiem } from "@/lib/services/giao-vien";
 import { revalidatePath } from "next/cache";
 import { thongDiepLoi } from "@/lib/loi";
 import { LoiNghiepVu } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
+import * as xoa from "@/lib/services/xoa-cau-hinh";
 import * as nh from "@/lib/services/nam-hoc";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -36,7 +38,11 @@ export const hdDatNamHienTai = async (_: KetQua, f: FormData) =>
     return "Đã đổi năm học hiện tại.";
   });
 export const hdTaoLop = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => `Đã thêm ${await nh.taoNhieuLop(p, s(f, "danhSach"), ip)} lớp.`);
+  chay(async (p, ip) => {
+    const id = await nh.taoLop(p, { ten: s(f, "ten"), khoi: s(f, "khoi"), siSo: s(f, "siSo") }, ip);
+    if (s(f, "gvcn")) await datChuNhiem(p, id, s(f, "gvcn"), ip);
+    return `Đã thêm lớp ${s(f, "ten").trim().toUpperCase()}.`;
+  });
 export const hdSuaLop = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
     await nh.suaLop(p, s(f, "id"), { ten: s(f, "ten"), siSo: s(f, "siSo"), dangDung: s(f, "dangDung") === "1" }, ip);
@@ -114,3 +120,8 @@ export const hdDungTieuChi = async (_: KetQua, f: FormData) =>
   });
 export const hdNhapNhieuTieuChi = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => `Đã thêm ${await nh.nhapNhieuTieuChi(p, s(f, "vanBan"), ip, s(f, "phan") || "NEN_NEP")} tiêu chí.`);
+
+export const hdXoaLop = async (_: KetQua, f: FormData) => chay((p, ip) => xoa.xoaLop(p, s(f, "id"), ip));
+export const hdXoaCoDo = async (_: KetQua, f: FormData) => chay((p, ip) => xoa.xoaCoDo(p, s(f, "id"), ip));
+export const hdXoaTieuChi = async (_: KetQua, f: FormData) => chay((p, ip) => xoa.xoaTieuChi(p, s(f, "id"), ip));
+export const hdXoaNamHoc = async (_: KetQua, f: FormData) => chay((p, ip) => xoa.xoaNamHoc(p, s(f, "id"), ip));

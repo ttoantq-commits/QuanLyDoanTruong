@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { NutXoa } from "@/components/nut-xoa";
+import { hdXoaCoDo } from "@/app/actions/cau-hinh";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachCoDo, danhSachLop, taiKhoanCoDo } from "@/lib/services/nam-hoc";
@@ -56,6 +58,7 @@ export default async function TrangCoDo() {
                     <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={c.dangDung} /> Đang dùng</label>
                     <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                   </FormHanhDong>
+                  <NutXoa action={hdXoaCoDo} id={c.id} hoi={`Xóa ${c.hoTen} khỏi đội cờ đỏ?`} className="mt-2 block" />
                 </details>
               )}
             </li>

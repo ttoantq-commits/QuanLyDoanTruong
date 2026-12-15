@@ -56,9 +56,9 @@ export default async function TrangTuan() {
                   <ChonTuan tuan={tuan} chon={d.tuanIds} />
                   <NutGui className="nut-phu nut-nho">Lưu đợt</NutGui>
                 </FormHanhDong>
-                <FormHanhDong action={hdHuyDot} className="mt-2" xacNhan={`Hủy ${d.ten}?`}>
+                <FormHanhDong action={hdHuyDot} className="mt-2" xacNhan={`Xóa ${d.ten}?`}>
                   <input type="hidden" name="id" value={d.id} />
-                  <NutGui className="nut-nguy nut-nho">Hủy đợt</NutGui>
+                  <NutGui className="nut-nguy nut-nho">Xóa đợt</NutGui>
                 </FormHanhDong>
               </details>
             )}
@@ -105,9 +105,9 @@ export default async function TrangTuan() {
                             <ONgay name="denNgay" defaultValue={t.denNgay} className="o-nhap w-36 py-1" required />
                             <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                           </FormHanhDong>
-                          <FormHanhDong action={hdHuyTuan} className="mt-1" xacNhan={`Hủy ${t.ten}?`}>
+                          <FormHanhDong action={hdHuyTuan} className="mt-1" xacNhan={`Xóa ${t.ten}?`}>
                             <input type="hidden" name="id" value={t.id} />
-                            <NutGui className="nut-nguy nut-nho">Hủy tuần</NutGui>
+                            <NutGui className="nut-nguy nut-nho">Xóa tuần</NutGui>
                           </FormHanhDong>
                         </details>
                       )}

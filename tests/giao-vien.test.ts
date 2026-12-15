@@ -45,7 +45,7 @@ describe("Tên kiểu Việt", () => {
 
 describe("Giáo viên", () => {
   it("thêm nhiều, phân GVCN (mỗi lớp một), GV bộ môn lấy môn mặc định", async () => {
-    expect((await gv.themNhieuGiaoVien(ptA, "Nguyễn Văn An; Toán; 0912345678\nTrần Thị Bình;Ngữ văn\nLê Cường")).them).toBe(3);
+    expect((await gv.themNhieuGiaoVien(ptA, "Nguyễn Văn An; 001080000001; Toán; 0912345678\nTrần Thị Bình;001080000002;Ngữ văn\nLê Cường; 001080000003")).them).toBe(3);
     const ds = await gv.danhSachGiaoVien(ptA);
     expect(ds.map((g) => g.hoTen)).toEqual(["Nguyễn Văn An", "Trần Thị Bình", "Lê Cường"]);
     await gv.datChuNhiem(ptA, lop[0].id, ds[0].id);
@@ -65,7 +65,7 @@ describe("Giáo viên", () => {
 describe("Tổ chức Đoàn", () => {
   it("tên chức vụ theo giáo viên / lớp của học sinh; lớp trưởng chỉ cho học sinh", async () => {
     const g = (await gv.danhSachGiaoVien(ptA))[0];
-    await hs.themNhieuHocSinh(ptA, lop[1].id, "Phạm Minh Đức");
+    await hs.themNhieuHocSinh(ptA, lop[1].id, "Phạm Minh Đức; 001210000201");
     const h = (await hs.danhSachHocSinh(ptA, lop[1].id))[0];
     await tcd.luuChucVu(dtA, { loai: "GV", nguoiId: g.id, chucVu: ["BI_THU_CD", "BI_THU"] });
     await tcd.luuChucVu(dtA, { loai: "HS", nguoiId: h.id, chucVu: ["LOP_TRUONG", "PHO_BI_THU_CD"] });
@@ -142,23 +142,33 @@ describe("Barem chia phần", () => {
 });
 
 describe("Giáo viên: chống trùng, xóa, Excel", () => {
-  it("bỏ qua người đã có, xóa người nhập nhầm, cập nhật theo file", async () => {
-    const r = await gv.themNhieuGiaoVien(ptA, "nguyễn văn  an; Toán\nPhạm Thu Hà; Hóa học");
+  it("CCCD bắt buộc; trùng CCCD bỏ qua; thêm một người đủ thông tin; xóa người nhập nhầm; cập nhật theo file", async () => {
+    await expect(gv.themNhieuGiaoVien(ptA, "Ai Đó; ; Toán")).rejects.toThrow(/CCCD/);
+    const r = await gv.themNhieuGiaoVien(ptA, "nguyễn văn  an; 001080000001; Toán\nPhạm Thu Hà; 001080000009; Hóa học");
     expect(r).toEqual({ them: 1, boQua: ["nguyễn văn an"] });
+    await expect(gv.themGiaoVien(ptA, { hoTen: "Hà Trùng", cccd: "001080000009", mon: "Sử", dienThoai: "0911111111" })).rejects.toThrow(/đã là của/);
+    await expect(gv.themGiaoVien(ptA, { hoTen: "Thiếu Môn", cccd: "001080000010", mon: "", dienThoai: "0911111111" })).rejects.toThrow(/môn/);
+    expect(await gv.themGiaoVien(ptA, { hoTen: "Vũ Lan", cccd: "1080000010", mon: "Sử", dienThoai: "0911111111" })).toBe("Vũ Lan");
+    expect((await gv.danhSachGiaoVien(ptA)).find((g) => g.hoTen === "Vũ Lan")!.cccd).toBe("001080000010");
     const ha = (await gv.danhSachGiaoVien(ptA)).find((g) => g.hoTen === "Phạm Thu Hà")!;
-    await expect(gv.suaGiaoVien(ptA, ha.id, { hoTen: "Lê Cường", mon: "", dienThoai: "", dangDung: true })).rejects.toThrow(/Đã có giáo viên/);
+    await expect(gv.suaGiaoVien(ptA, ha.id, { hoTen: "Phạm Thu Hà", cccd: "001080000001", mon: "", dienThoai: "", dangDung: true })).rejects.toThrow(/đã là của/);
     expect(await gv.xoaGiaoVien(ptA, ha.id)).toMatch(/Đã xóa/);
     const buf = await gv.xuatExcelGiaoVien(ptA);
     const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf);
     const ws = wb.worksheets[0];
-    ws.addRow([99, "Đỗ Minh Khôi", "Tin học", "0987654321"]);
-    ws.getRow(2).getCell(3).value = "Toán học";
+    expect(ws.getRow(1).getCell(3).value).toBe("CCCD");
+    // Cột CCCD trống thì báo lỗi; điền đủ thì cập nhật được
+    for (let r = 2; r <= ws.rowCount; r++) if (!ws.getRow(r).getCell(3).value) ws.getRow(r).getCell(3).value = `00108000${String(100 + r).padStart(4, "0")}`;
+    ws.addRow([99, "Đỗ Minh Khôi", "", "Tin học", "0987654321"]);
+    await expect(gv.nhapExcelGiaoVien(ptA, (await wb.xlsx.writeBuffer()) as ArrayBuffer)).rejects.toThrow(/CCCD/);
+    ws.getRow(ws.rowCount).getCell(3).value = "001080000099";
+    ws.getRow(2).getCell(4).value = "Toán học";
     const kq = await gv.nhapExcelGiaoVien(ptA, (await wb.xlsx.writeBuffer()) as ArrayBuffer);
     expect(kq.them).toBe(1);
-    expect(kq.capNhat).toBe(1);
-    ws.addRow([100, "Đỗ Minh Khôi", "", ""]);
-    await expect(gv.nhapExcelGiaoVien(ptA, (await wb.xlsx.writeBuffer()) as ArrayBuffer)).rejects.toThrow(/trùng với dòng/);
+    expect(kq.capNhat).toBeGreaterThanOrEqual(1);
+    ws.addRow([100, "Đỗ Minh Khôi", "001080000099", "", ""]);
+    await expect(gv.nhapExcelGiaoVien(ptA, (await wb.xlsx.writeBuffer()) as ArrayBuffer)).rejects.toThrow(/trùng CCCD với dòng/);
   });
 });

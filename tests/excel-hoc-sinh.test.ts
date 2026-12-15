@@ -55,7 +55,7 @@ describe("Nhập học sinh từ Excel", () => {
 
     const tot = await file([
       [1, "Nguyễn An", "10A1", "28/02/2010", "Nam", "001210000001", "Xã A", "x", "Nội trú"],
-      [2, "Trần Bình", "11B1", "01/01/2010", "Nữ", "", "", "", "", "Lớp trưởng"],
+      [2, "Trần Bình", "11B1", "01/01/2010", "Nữ", "001310000002", "", "", "", "Lớp trưởng"],
     ]);
     expect(await nhapExcelHocSinh(p, tot)).toEqual({ them: 2, capNhat: 0, lopMoi: ["11B1"] });
     const lop = await danhSachLop(p);

@@ -27,7 +27,7 @@ export function FormTaoTaiKhoan({ tienTo, giaoVien, hocSinh, lop, matKhauMacDinh
   }, []);
   const doi = (l: LoaiChon, n: NguoiDeChon | null) => {
     datLoai(l); datNguoi(n); datDaSua(false);
-    datTen(n ? goiYTenDangNhap(tienTo, n.hoTen).slice(tienTo.length + 1) : "");
+    datTen(n?.cccd ?? "");
   };
   const daCo = nguoi?.tenDangNhap;
   const khac = loai === "KHAC";
@@ -49,7 +49,7 @@ export function FormTaoTaiKhoan({ tienTo, giaoVien, hocSinh, lop, matKhauMacDinh
               )}
               {(khac || nguoi) && (
                 <div>
-                  <label className="nhan">Tên đăng nhập (tự sinh, sửa được)</label>
+                  <label className="nhan">Tên đăng nhập {khac ? "" : "(mặc định = CCCD)"}</label>
                   <div className="flex items-center">
                     <span className="rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2 py-2 text-slate-500">{tienTo}.</span>
                     <input name="tenDangNhap" className="o-nhap rounded-l-none" required={khac} pattern="[A-Za-z0-9._\-]{2,40}" autoCapitalize="none"
@@ -60,7 +60,9 @@ export function FormTaoTaiKhoan({ tienTo, giaoVien, hocSinh, lop, matKhauMacDinh
               )}
             </div>
             {!khac && nguoi && (
-              <p className="text-xs text-slate-500">Mật khẩu ban đầu: <b>{matKhauMacDinh}</b>, phải đổi khi đăng nhập lần đầu. Tên trùng thì hệ thống tự thêm số (…2, …3).</p>
+              nguoi.cccd
+                ? <p className="text-xs text-slate-500">Mật khẩu ban đầu: <b>{matKhauMacDinh}</b>, phải đổi khi đăng nhập lần đầu.</p>
+                : <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{nguoi.hoTen} chưa có CCCD. Hãy nhập CCCD ở danh sách trước.</p>
             )}
             <div>
               <span className="nhan">Vai trò (chọn một hoặc nhiều, có thể để trống)</span>
