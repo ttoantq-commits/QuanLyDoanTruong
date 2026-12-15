@@ -64,20 +64,12 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string, tuanChonId
     const tuanCuoi = tatCa[tatCa.length - 1];
     const thangNay = (tuanCuoi?.tu ?? hom).slice(0, 7);
     const hk1 = new Set((await tuanTrongKy(c, nh, "HK1")).tuanIds);
-    const kyMacDinh: KyTongQuan = tuanCuoi && !hk1.has(String(tuanCuoi.id)) ? "HK2" : "HK1";
-    const ky = (Object.keys(TEN_KY_TQ) as KyTongQuan[]).find((k) => k === kyChon) ?? kyMacDinh;
-    // Xem theo tuần: mặc định tuần gần nhất đã chấm từ một nửa số lớp trở lên.
-    const soLop = Number((await c.query(`SELECT count(*)::int AS n FROM lop WHERE nam_hoc_id = $1 AND dang_dung`, [nh.id])).rows[0].n);
-    const demCham = new Map<string, number>((await c.query(
-      `SELECT tuan_id, count(*)::int AS n FROM diem_tuan d JOIN tuan t ON t.id = d.tuan_id
-        WHERE t.nam_hoc_id = $1 AND d.huy_luc IS NULL AND d.tinh_trang = 'CO_DIEM' GROUP BY tuan_id`, [nh.id])).rows
-      .map((r) => [String(r.tuan_id), Number(r.n)]));
+    // USER RULE: mặc định xem Tuần hiện tại.
+    const ky = (Object.keys(TEN_KY_TQ) as KyTongQuan[]).find((k) => k === kyChon) ?? "TUAN";
     const dsTuanChon = [...tatCa].reverse().map((t) => ({ id: String(t.id), ten: t.ten }));
     let tuanChon: string | null = null;
     if (ky === "TUAN") {
-      tuanChon = dsTuanChon.find((t) => t.id === tuanChonId)?.id
-        ?? dsTuanChon.find((t) => (demCham.get(t.id) ?? 0) * 2 >= soLop && soLop > 0)?.id
-        ?? dsTuanChon.find((t) => demCham.has(t.id))?.id ?? dsTuanChon[0]?.id ?? null;
+      tuanChon = dsTuanChon.find((t) => t.id === tuanChonId)?.id ?? dsTuanChon[0]?.id ?? null; // tuần hiện tại
     }
     const { tuanIds, tieuDe } = ky === "TUAN" ? { tuanIds: tuanChon ? [tuanChon] : [], tieuDe: dsTuanChon.find((t) => t.id === tuanChon)?.ten ?? "Tuần" }
       : ky === "THANG" ? await tuanTrongKy(c, nh, "THANG", thangNay) : await tuanTrongKy(c, nh, ky);
