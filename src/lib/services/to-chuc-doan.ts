@@ -125,15 +125,16 @@ const NHAN_GON: Partial<Record<ChucVu, string>> = {
 };
 
 /** Danh sách đánh số theo nhóm: BCH (Bí thư → Phó → UVBTV → UVBCH), chi đoàn / cán sự (lớp tăng dần), cờ đỏ (lớp tăng dần). */
+/** Danh sách đánh số theo nhóm, cả trường: BCH (Bí thư → Phó → UVBTV → UVBCH), chi đoàn / cán sự / cờ đỏ (lớp tăng dần › tên › họ). */
 export async function danhSachTheoNhom(p: PhienTruong, nhom: NhomTcd): Promise<DongTcd[]> {
   batBuocVaiTro(p, ...XEM_TCD);
   const nh = namHoc(p);
-  const pham = await lopCuaToi(p);
+  // USER RULE 15/12: danh sách theo nhóm hiện ĐẦY ĐỦ cả trường cho mọi người xem được trang (chỉ họ tên + chức vụ).
   if (nhom === "codo") {
     return giaoDich(nguCanh(p), async (c) => {
       const r = (await c.query(
         `SELECT c.ho_ten, c.lop_id, l.ten AS ten_lop, l.khoi, length(l.ten) AS dai FROM co_do c JOIN lop l ON l.id = c.lop_id
-          WHERE c.nam_hoc_id = $1 AND c.dang_dung`, [nh.id])).rows.filter((x) => !pham || pham.has(String(x.lop_id)));
+          WHERE c.nam_hoc_id = $1 AND c.dang_dung`, [nh.id])).rows;
       return r.sort((a, b) => (a.khoi ?? 99) - (b.khoi ?? 99) || a.dai - b.dai || a.ten_lop.localeCompare(b.ten_lop) || soSanhHoTen(a.ho_ten, b.ho_ten))
         .map((x) => ({ hoTen: x.ho_ten, chucVu: `Cờ đỏ lớp ${x.ten_lop}`, phu: null }));
     });
@@ -146,8 +147,7 @@ export async function danhSachTheoNhom(p: PhienTruong, nhom: NhomTcd): Promise<D
          LEFT JOIN giao_vien g ON g.id = cv.giao_vien_id
          LEFT JOIN hoc_sinh h ON h.id = cv.hoc_sinh_id
          LEFT JOIN lop l ON l.id = h.lop_id
-        WHERE cv.nam_hoc_id = $1 AND cv.chuc_vu = ANY($2::text[])`, [nh.id, chon])).rows
-      .filter((x) => !pham || CAP_TRUONG.includes(x.chuc_vu) || (x.lop_id && pham.has(String(x.lop_id))));
+        WHERE cv.nam_hoc_id = $1 AND cv.chuc_vu = ANY($2::text[])`, [nh.id, chon])).rows;
     if (nhom === "bch") {
       // Mỗi người một dòng, chức vụ cao nhất; giáo viên trước học sinh cùng chức vụ.
       const m = new Map<string, (typeof r)[number]>();
