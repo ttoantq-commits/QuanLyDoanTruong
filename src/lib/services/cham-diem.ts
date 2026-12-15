@@ -18,8 +18,9 @@ const XEM: VaiTro[] = ["QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH", "CO
 /** Vai trò được nhập điểm cho mọi lớp (không cần phân công). */
 const NHAP_MOI_LOP: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG"];
 const THU_TU_LOP = `l.khoi NULLS LAST, length(l.ten), l.ten`;
-/** Thứ tự xoay vòng: khối 12 → 10, trong khối lớp số lớn trước (12C6, 12C5, …, 12C1, 11B7, …, 10A1). */
-const THU_TU_XOAY = `l.khoi DESC NULLS LAST, length(l.ten) DESC, l.ten DESC`;
+/** Thứ tự xoay vòng: 10A1, 10A2, …, 10A8, 11B1, …, 12C6 (vòng lại 10A1).
+ *  Tuần 1: 10A1 kiểm tra 10A2, …, 12C6 kiểm tra 10A1; tuần 2: 10A1 kiểm tra 10A3, … */
+const THU_TU_XOAY = THU_TU_LOP;
 const LY_DO = z.string().trim().min(1, "Vui lòng nhập lý do.").max(500, "Lý do quá dài.");
 const GHI_CHU = z.string().trim().max(2000, "Nội dung quá dài.");
 

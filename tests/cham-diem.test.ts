@@ -67,6 +67,10 @@ describe("Tiện ích điểm", () => {
     }
     expect(cd.xoayVong(5, 1)).not.toEqual(cd.xoayVong(5, 2));
     expect(cd.xoayVong(1, 1)).toEqual([]);
+    // Tuần 1: lớp i kiểm tra lớp i+1, lớp cuối kiểm tra lớp đầu; tuần 2: i kiểm tra i+2.
+    expect(cd.xoayVong(4, 1)).toEqual([[0, 1], [1, 2], [2, 3], [3, 0]]);
+    expect(cd.xoayVong(4, 2)).toEqual([[0, 2], [1, 3], [2, 0], [3, 1]]);
+    expect(cd.xoayVong(4, 4)).toEqual(cd.xoayVong(4, 1)); // hết vòng (n − 1 tuần) thì quay lại, bỏ bước tự kiểm tra
   });
 });
 
@@ -77,20 +81,20 @@ describe("Phân công", () => {
     expect(await cd.sinhPhanCong(ptA, tuanA)).toBe(4);
     const ds = await cd.danhSachPhanCong(ptA, tuanA);
     expect(ds.length).toBe(4);
-    // thứ tự xoay 12A1, 11A1, 10A2, 10A1; tuần 1: mỗi lớp kiểm tra lớp liền sau, lớp cuối quay về đầu
-    expect(ds.map((x) => [x.tenLopCham, x.tenLopBiCham])).toEqual([["10A1", "12A1"], ["10A2", "10A1"], ["11A1", "10A2"], ["12A1", "11A1"]]);
+    // thứ tự xoay 10A1, 10A2, 11A1, 12A1; tuần 1: mỗi lớp kiểm tra lớp liền sau, lớp cuối quay về đầu
+    expect(ds.map((x) => [x.tenLopCham, x.tenLopBiCham])).toEqual([["10A1", "10A2"], ["10A2", "11A1"], ["11A1", "12A1"], ["12A1", "10A1"]]);
     expect(ds.every((x) => x.loai === "XOAY_VONG")).toBe(true);
   });
   it("sửa tay phải có lý do, không tự chấm mình", async () => {
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[3].id, lopChamId: lopA[0].id, lyDo: " " })).rejects.toThrow(/lý do/);
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[0].id, lopChamId: lopA[0].id, lyDo: "x" })).rejects.toThrow(/tự chấm/);
-    // Một lớp cờ đỏ chỉ kiểm tra một lớp: 10A1 đang kiểm tra 12A1 → không giao thêm 11A1.
+    // Một lớp cờ đỏ chỉ kiểm tra một lớp: 10A1 đang kiểm tra 10A2 → không giao thêm 11A1.
     await expect(cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[2].id, lopChamId: lopA[0].id, lyDo: "Lớp 12A1 đi trại" })).rejects.toThrow(/chỉ kiểm tra 1 lớp/);
     // CSDL cũng chặn khi chèn thẳng.
     await expect(giaoDich(nguCanh(ptA), (c) => c.query(
       `INSERT INTO phan_cong (truong_id, nam_hoc_id, tuan_id, lop_cham_id, lop_bi_cham_id, loai, ly_do, nguoi_cap_id) VALUES ($1,$2,$3,$4,$5,'SUA_TAY','x',$6)`,
       [ptA.truong.id, ptA.namHoc!.id, tuanA, lopA[0].id, lopA[2].id, ptA.nguoiDung.id]))).rejects.toThrow(/một lớp/);
-    await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[3].id, lopChamId: "", lyDo: "Đổi lịch" });
+    await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[1].id, lopChamId: "", lyDo: "Đổi lịch" });
     await cd.doiPhanCong(ptA, { tuanId: tuanA, lopBiChamId: lopA[2].id, lopChamId: lopA[0].id, lyDo: "Lớp 12A1 đi trại" });
     const ds = await cd.danhSachPhanCong(ptA, tuanA);
     expect(ds.filter((x) => x.tenLopCham === "10A1").map((x) => x.tenLopBiCham)).toEqual(["11A1"]);

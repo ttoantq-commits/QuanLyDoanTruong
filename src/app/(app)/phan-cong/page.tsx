@@ -57,7 +57,7 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               </select>
             </div>
             <NutGui>Phân công xoay vòng</NutGui>
-            <p className="text-xs text-slate-500">Phân công tự động: tuần chưa phân công được hệ thống tự xoay vòng: khối 12 → 10, lớp số lớn kiểm tra lớp liền sau (12C6 › 12C5 … 12C1 › 11B7 … 10A1 › 12C6), mỗi tuần dịch thêm một lớp. Bấm nút này để phân công lại; tuần đã chốt hoặc đã khóa không bị thay.</p>
+            <p className="text-xs text-slate-500">Xoay vòng: tuần 1 lớp kiểm tra lớp liền sau (10A1 › 10A2 … 12C6 › 10A1), tuần 2 cách 2 lớp, …; không lớp nào tự kiểm tra. Tuần đã chốt/khóa không bị thay.</p>
           </FormHanhDong>
         )}
       </div>
