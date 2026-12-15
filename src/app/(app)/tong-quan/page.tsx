@@ -199,9 +199,11 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
           </div>
           {aiCham && aiCham.ds.length > 0 && (
             <div className="the space-y-1 text-sm">
-              <div className="font-bold">Cờ đỏ kiểm tra lớp mình · {aiCham.tuan}</div>
               {aiCham.ds.map((x) => (
-                <p key={x.lop}>Lớp <b>{x.lop}</b> ← cờ đỏ lớp <b>{x.lopCham}</b>{x.coDo.length ? `: ${x.coDo.join(", ")}` : ""}</p>
+                <p key={x.lop}>
+                  <b>Cờ đỏ kiểm tra {aiCham.ds.length > 1 ? `lớp ${x.lop} ` : ""}{aiCham.tuan}:</b>{" "}
+                  {x.coDo.length ? x.coDo.map((t) => `${t} - Lớp ${x.lopCham}`).join("; ") : `Lớp ${x.lopCham} (chưa có danh sách cờ đỏ)`}
+                </p>
               ))}
             </div>
           )}
