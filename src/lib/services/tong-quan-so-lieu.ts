@@ -34,7 +34,11 @@ export type SoLieuTongQuan = {
   /** Kỳ trước cùng loại (để so sánh số vi phạm): tháng trước / HK1 với HK2. */
   viPhamKyTruoc: number | null;
   tuanChuaChot: number;
+  /** Cả năm (đến hôm nay), cho thẻ Xếp hạng có tab Tuần / Tháng / Học kỳ / Năm học. */
+  namTuan: TuanNam[];
+  diemNam: Record<string, Record<string, number>>;
 };
+export type TuanNam = { id: string; soTuan: number; ten: string; tuNgay: string; thang: string; hk: 1 | 2 };
 
 export const xemToanTruong = (p: PhienTruong) => coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH");
 export const lopCuaToi = (p: PhienTruong) =>
@@ -68,6 +72,15 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string): Promise<S
     const lop: LopTq[] = (await c.query(
       `SELECT id, ten, khoi FROM lop WHERE nam_hoc_id = $1 AND dang_dung ORDER BY khoi NULLS LAST, length(ten), ten`, [nh.id])).rows
       .map((l) => ({ id: String(l.id), ten: l.ten, khoi: l.khoi }));
+    const namTuan: TuanNam[] = tatCa.map((t) => ({
+      id: String(t.id), soTuan: t.so_tuan, ten: t.ten, tuNgay: t.tu, thang: String(t.tu).slice(0, 7), hk: hk1.has(String(t.id)) ? 1 : 2,
+    }));
+    const diemNam: SoLieuTongQuan["diemNam"] = {};
+    for (const x of (await c.query(
+      `SELECT tuan_id, lop_id, diem::float AS diem FROM diem_tuan
+        WHERE tuan_id = ANY($1::bigint[]) AND huy_luc IS NULL AND tinh_trang = 'CO_DIEM' AND diem IS NOT NULL`, [namTuan.map((t) => t.id)])).rows) {
+      (diemNam[String(x.lop_id)] ??= {})[String(x.tuan_id)] = Number(x.diem);
+    }
     const dt = (await c.query(
       `SELECT tuan_id, lop_id, diem::float AS diem FROM diem_tuan
         WHERE tuan_id = ANY($1::bigint[]) AND huy_luc IS NULL AND tinh_trang = 'CO_DIEM' AND diem IS NOT NULL`, [ids])).rows;
@@ -140,7 +153,7 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string): Promise<S
       ky, tieuDeKy: ky === "THANG" ? tenThang(thangNay) : tieuDe,
       tuan, lop, diem, hangTuan, tong, demLop, demTuan,
       loiTruong: sapXep(loiT), loiLop: Object.fromEntries([...loiL].map(([l, m]) => [l, sapXep(m)])),
-      hsLop, viPhamKyTruoc, tuanChuaChot,
+      hsLop, viPhamKyTruoc, tuanChuaChot, namTuan, diemNam,
     };
   });
 }
@@ -171,4 +184,49 @@ export async function soLieuQuanTri(p: PhienTruong) {
     ngay.push({ ngay: d, n: Number(dn.find((x) => x.ngay === d)?.nguoi ?? 0) });
   }
   return { ...tk, nguoi7Ngay: d7, dangNhap: ngay };
+}
+
+/** Cờ đỏ: thống kê các lượt mình đã ghi nhận trong năm học (không có xếp hạng). */
+export type SoLieuCoDo = {
+  tuan: { id: string; soTuan: number; ten: string; tuNgay: string }[];
+  theoTuan: Record<string, { tot: number; xau: number }>;
+  tuanNay: { ten: string; luot: number; soNgay: number; lop: string[] } | null;
+  tong: number; tot: number; xau: number;
+  lop: { ten: string; so: number }[];
+  muc: { ten: string; so: number }[];
+};
+
+export async function soLieuCoDo(p: PhienTruong): Promise<SoLieuCoDo | null> {
+  if (!p.namHoc || !coVaiTro(p, "CO_DO") || xemToanTruong(p)) return null;
+  const nh = p.namHoc;
+  return giaoDich(nguCanh(p), async (c) => {
+    const tuan = (await c.query(
+      `SELECT id, so_tuan, ten, to_char(tu_ngay,'YYYY-MM-DD') AS tu FROM tuan
+        WHERE nam_hoc_id = $1 AND NOT da_huy AND tu_ngay <= $2::date ORDER BY so_tuan`, [nh.id, homNayVN()])).rows
+      .map((t) => ({ id: String(t.id), soTuan: t.so_tuan, ten: t.ten, tuNgay: t.tu }));
+    const gn = (await c.query(
+      `SELECT g.tuan_id, l.ten AS lop, g.ten_chup, g.diem_chup::float AS diem, g.ngay::text AS ngay
+         FROM ghi_nhan g JOIN lop l ON l.id = g.lop_id
+        WHERE g.nam_hoc_id = $1 AND g.nguoi_ghi_id = $2 AND g.huy_luc IS NULL`, [nh.id, p.nguoiDung.id])).rows;
+    const theoTuan: SoLieuCoDo["theoTuan"] = Object.fromEntries(tuan.map((t) => [t.id, { tot: 0, xau: 0 }]));
+    const lop = new Map<string, number>(), muc = new Map<string, number>();
+    let tot = 0;
+    for (const x of gn) {
+      const d = theoTuan[String(x.tuan_id)];
+      if (d) { if (x.diem > 0) d.tot++; else d.xau++; }
+      if (x.diem > 0) tot++;
+      lop.set(x.lop, (lop.get(x.lop) ?? 0) + 1);
+      muc.set(x.ten_chup, (muc.get(x.ten_chup) ?? 0) + 1);
+    }
+    const cuoi = tuan[tuan.length - 1];
+    const cuaTuan = cuoi ? gn.filter((x) => String(x.tuan_id) === cuoi.id) : [];
+    const sx = (m: Map<string, number>) => [...m].map(([ten, so]) => ({ ten, so })).sort((a, b) => b.so - a.so || a.ten.localeCompare(b.ten, "vi"));
+    return {
+      tuan, theoTuan, tong: gn.length, tot, xau: gn.length - tot, lop: sx(lop), muc: sx(muc),
+      tuanNay: cuoi ? {
+        ten: cuoi.ten, luot: cuaTuan.length, soNgay: new Set(cuaTuan.map((x) => x.ngay)).size,
+        lop: [...new Set(cuaTuan.map((x) => String(x.lop)))].sort(),
+      } : null,
+    };
+  });
 }

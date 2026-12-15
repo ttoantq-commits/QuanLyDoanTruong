@@ -1,7 +1,8 @@
 // Các khối số liệu trên Tổng quan: toàn trường (quản trị, BGH), lớp mình (GVCN, cán bộ lớp), quản trị tài khoản.
 import Link from "next/link";
-import type { SoLieuTongQuan, soLieuQuanTri } from "@/lib/services/tong-quan-so-lieu";
-import { BieuDoCotNgang, BieuDoDuong, BieuDoTron } from "@/components/bieu-do-tong-quan";
+import type { SoLieuCoDo, SoLieuTongQuan, soLieuQuanTri } from "@/lib/services/tong-quan-so-lieu";
+import { BieuDoDuong, BieuDoTron } from "@/components/bieu-do-tong-quan";
+import { TheXepHang } from "@/components/the-xep-hang";
 import { MAU, so } from "@/lib/bieu-do";
 import { ngayVN } from "@/lib/dinh-dang";
 
@@ -27,6 +28,10 @@ function Doi({ nay, truoc, hangTot, xauKhiTang }: { nay: number | null; truoc: n
   if (hangTot) return <span className={tot ? "text-green-700" : "text-red-700"}>{tot ? "▲ lên" : "▼ xuống"} {Math.abs(nay - truoc)} bậc so với tuần trước</span>;
   return <span className={tot ? "text-green-700" : "text-red-700"}>{tang ? "▲" : "▼"} {so(Math.abs(nay - truoc))} so với trước</span>;
 }
+
+/** Tuần có số liệu: đã có lớp được chấm hoặc có lượt ghi nhận (tuần chưa chấm không tính là 0). */
+const coSoTuan = (s: SoLieuTongQuan, tuanId: string) =>
+  Object.keys(s.hangTuan[tuanId] ?? {}).length > 0 || (s.demTuan[tuanId]?.tot ?? 0) + (s.demTuan[tuanId]?.xau ?? 0) > 0;
 
 function diemTbKhoi(s: SoLieuTongQuan, khoi: number | null, tuanId: string) {
   return tb(s.lop.filter((l) => khoi === null || l.khoi === khoi).map((l) => s.diem[l.id]?.[tuanId]).filter((v): v is number => v !== undefined));
@@ -74,6 +79,94 @@ function BangNhiet({ s, lopNoiBat }: { s: SoLieuTongQuan; lopNoiBat?: string[] }
   );
 }
 
+type Y = { loai: "tot" | "xau" | "tt"; chu: React.ReactNode };
+const DAU = { tot: "▲", xau: "▼", tt: "•" } as const;
+const MAU_Y = { tot: "text-green-700", xau: "text-red-700", tt: "text-slate-500" } as const;
+
+function NhanDinh({ tieuDe, ds }: { tieuDe: string; ds: Y[] }) {
+  if (!ds.length) return null;
+  return (
+    <section className="the space-y-2">
+      <h3 className="font-semibold">{tieuDe}</h3>
+      <ul className="space-y-1.5 text-sm">
+        {ds.map((y, i) => (
+          <li key={i} className="flex gap-2"><span className={`shrink-0 ${MAU_Y[y.loai]}`}>{DAU[y.loai]}</span><span className="min-w-0">{y.chu}</span></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const noi = (ds: string[], toiDa = 6) => (ds.length > toiDa ? `${ds.slice(0, toiDa).join(", ")} và ${ds.length - toiDa} lớp khác` : ds.join(", "));
+const tuanCoDiem = (s: SoLieuTongQuan) => s.tuan.filter((t) => Object.keys(s.hangTuan[t.id] ?? {}).length > 0);
+
+/** Điểm cần chú ý cho Bí thư Đoàn, Phụ trách, Quản trị, BGH. */
+function nhanDinhTruong(s: SoLieuTongQuan): Y[] {
+  const ten = (id: string) => s.lop.find((l) => l.id === id)?.ten ?? "";
+  const ds: Y[] = [];
+  const tcd = tuanCoDiem(s);
+  const moiNhat = tcd[tcd.length - 1];
+  if (moiNhat) {
+    const chua = s.lop.filter((l) => s.hangTuan[moiNhat.id][l.id] === undefined).map((l) => l.ten);
+    if (chua.length) ds.push({ loai: "xau", chu: <>{moiNhat.ten} còn <b>{chua.length}</b> lớp chưa có điểm: {noi(chua)}.</> });
+  }
+  // So sánh trên các tuần đã chấm từ một nửa số lớp trở lên (tránh tuần mới chấm vài lớp).
+  const du = tcd.filter((t) => Object.keys(s.hangTuan[t.id]).length * 2 >= s.lop.length);
+  const cuoi = du[du.length - 1], truoc = du[du.length - 2];
+  if (cuoi) {
+    const h = s.hangTuan[cuoi.id];
+    const nhat = Object.keys(h).filter((l) => h[l] === 1).map(ten);
+    ds.push({ loai: "tot", chu: <>{cuoi.ten}: <b>{nhat.join(", ")}</b> xếp thứ nhất.</> });
+    if (truoc) {
+      const ht = s.hangTuan[truoc.id];
+      const doi = Object.keys(h).filter((l) => ht[l] !== undefined).map((l) => ({ l, d: ht[l] - h[l] }));
+      const len = doi.filter((x) => x.d >= 3).sort((a, b) => b.d - a.d);
+      const xuong = doi.filter((x) => x.d <= -3).sort((a, b) => a.d - b.d);
+      if (len.length) ds.push({ loai: "tot", chu: <>Tiến bộ so với {truoc.ten}: {len.slice(0, 5).map((x) => `${ten(x.l)} (lên ${x.d} bậc)`).join(", ")}.</> });
+      if (xuong.length) ds.push({ loai: "xau", chu: <>Tụt hạng so với {truoc.ten}: {xuong.slice(0, 5).map((x) => `${ten(x.l)} (xuống ${-x.d} bậc)`).join(", ")}.</> });
+      const nhomCuoi = (tid: string) => {
+        const hh = s.hangTuan[tid]; const n = Math.max(0, ...Object.values(hh));
+        return new Set(Object.keys(hh).filter((l) => n > 3 && hh[l] > n - 3));
+      };
+      const a = nhomCuoi(cuoi.id), b = nhomCuoi(truoc.id);
+      const lienTiep = [...a].filter((l) => b.has(l)).map(ten);
+      if (lienTiep.length) ds.push({ loai: "xau", chu: <>Hai tuần liền nằm trong nhóm 3 hạng cuối: <b>{lienTiep.join(", ")}</b>. Nên trao đổi với GVCN.</> });
+    }
+  }
+  const vp = s.lop.map((l) => ({ l: l.ten, n: (s.demLop[l.id]?.viPham ?? 0) + (s.demLop[l.id]?.hocKem ?? 0) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  if (vp.length) ds.push({ loai: "xau", chu: <>Nhiều vi phạm nhất {s.tieuDeKy.toLowerCase()}: {vp.slice(0, 3).map((x) => `${x.l} (${x.n})`).join(", ")}.</> });
+  const tongLoi = s.loiTruong.reduce((a, x) => a + x.so, 0);
+  if (s.loiTruong[0]) ds.push({ loai: "tt", chu: <>Lỗi phổ biến nhất: <b>{s.loiTruong[0].ten}</b>, {s.loiTruong[0].so}/{tongLoi} lượt ({Math.round((s.loiTruong[0].so / tongLoi) * 100)}%).</> });
+  return ds;
+}
+
+/** Nhận định nhanh cho GVCN, cán bộ lớp về lớp mình. */
+function nhanDinhLop(s: SoLieuTongQuan, lopId: string): Y[] {
+  const lop = s.lop.find((l) => l.id === lopId)!;
+  const ds: Y[] = [];
+  const tcd = tuanCoDiem(s).filter((t) => s.diem[lopId]?.[t.id] !== undefined);
+  const cuoi = tcd[tcd.length - 1];
+  if (cuoi) {
+    const d = s.diem[lopId][cuoi.id], k = diemTbKhoi(s, lop.khoi, cuoi.id);
+    if (k !== null && d !== k) ds.push({ loai: d > k ? "tot" : "xau", chu: <>{cuoi.ten}: {so(d)} điểm, {d > k ? "cao" : "thấp"} hơn bình quân khối {lop.khoi} <b>{so(Math.abs(d - k))}</b> điểm.</> });
+    const top = tcd.filter((t) => s.hangTuan[t.id][lopId] <= 3).length;
+    const day = tcd.filter((t) => { const nn = Math.max(0, ...Object.values(s.hangTuan[t.id])); return nn > 3 && s.hangTuan[t.id][lopId] > nn - 3; }).length;
+    if (top) ds.push({ loai: "tot", chu: <>{top}/{tcd.length} tuần {s.tieuDeKy.toLowerCase()} lớp nằm trong 3 hạng đầu.</> });
+    if (day) ds.push({ loai: "xau", chu: <>{day}/{tcd.length} tuần lớp nằm trong 3 hạng cuối.</> });
+    const ba = tcd.slice(-3).map((t) => s.diem[lopId][t.id]);
+    if (ba.length === 3 && ba[0] > ba[1] && ba[1] > ba[2]) ds.push({ loai: "xau", chu: <>Điểm giảm 3 tuần liền ({ba.map(so).join(" → ")}).</> });
+    if (ba.length === 3 && ba[0] < ba[1] && ba[1] < ba[2]) ds.push({ loai: "tot", chu: <>Điểm tăng 3 tuần liền ({ba.map(so).join(" → ")}).</> });
+  }
+  const loi = s.loiLop[lopId] ?? [];
+  if (loi[0]) ds.push({ loai: "xau", chu: <>Lỗi lặp lại nhiều nhất: <b>{loi[0].ten}</b> ({loi[0].so} lượt){loi[1] ? `, tiếp theo là ${loi[1].ten} (${loi[1].so})` : ""}.</> });
+  const hs = s.hsLop[lopId] ?? [];
+  const lap = hs.filter((h) => h.xau >= 2);
+  if (lap.length) ds.push({ loai: "xau", chu: <>Học sinh vi phạm từ 2 lần: {lap.slice(0, 6).map((h) => `${h.hoTen} (${h.xau})`).join(", ")}{lap.length > 6 ? ` và ${lap.length - 6} em khác` : ""}. Cần nhắc nhở.</> });
+  const tot = [...hs].filter((h) => h.tot >= 2).sort((a, b) => b.tot - a.tot);
+  if (tot.length) ds.push({ loai: "tot", chu: <>Đáng khen: {tot.slice(0, 5).map((h) => `${h.hoTen} (${h.tot} việc tốt)`).join(", ")}.</> });
+  return ds;
+}
+
 export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
   const tenLop = (id: string) => s.lop.find((l) => l.id === id)?.ten ?? "";
   const cuoi = s.tuan[s.tuan.length - 1];
@@ -95,17 +188,17 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
         <O nhan={`Vi phạm ${s.tieuDeKy.toLowerCase()}`} gt={viPham}
           phu={<>{viecTot} việc tốt{s.viPhamKyTruoc !== null && <> · <Doi nay={viPham} truoc={s.viPhamKyTruoc} xauKhiTang /></>}</>} />
       </div>
+      <NhanDinh tieuDe="Điểm cần chú ý" ds={nhanDinhTruong(s)} />
       <div className="grid items-start gap-3 sm:grid-cols-2">
-        <BieuDoCotNgang cham tieuDe={`Xếp hạng ${s.tieuDeKy.toLowerCase()}`} phu="Tổng điểm các tuần có điểm; chạm vào một lớp để xem hạng."
-          ds={coHang.map((d) => ({ nhan: tenLop(d.lopId), gt: d.tong!, chuThich: `hạng ${d.hang} · ${d.soTuan} tuần` }))} />
+        <TheXepHang tuan={s.namTuan} lop={s.lop} diem={s.diemNam} />
         <div className="grid min-w-0 gap-3">
           <BieuDoDuong tieuDe="Điểm bình quân theo khối qua các tuần" phu="Bình quân điểm tuần của các lớp trong khối."
             nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" điểm"
             chuoi={khoi.map((k) => ({ ten: `Khối ${k}`, gt: s.tuan.map((t) => diemTbKhoi(s, k, t.id)) }))} />
           <BieuDoDuong demSo tieuDe="Việc tốt và vi phạm toàn trường theo tuần" nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" lượt"
             chuoi={[
-              { ten: "Việc tốt, học tập tốt", mau: MAU.ngoc, gt: s.tuan.map((t) => s.demTuan[t.id]?.tot ?? 0) },
-              { ten: "Vi phạm", mau: MAU.cam, gt: s.tuan.map((t) => s.demTuan[t.id]?.xau ?? 0) },
+              { ten: "Việc tốt, học tập tốt", mau: MAU.ngoc, gt: s.tuan.map((t) => (coSoTuan(s, t.id) ? s.demTuan[t.id]?.tot ?? 0 : null)) },
+              { ten: "Vi phạm", mau: MAU.cam, gt: s.tuan.map((t) => (coSoTuan(s, t.id) ? s.demTuan[t.id]?.xau ?? 0 : null)) },
             ]} />
         </div>
         <BieuDoTron tieuDe={`Lỗi vi phạm nhiều nhất ${s.tieuDeKy.toLowerCase()}`} ds={s.loiTruong} />
@@ -125,7 +218,6 @@ export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string
   const tong = s.tong.find((d) => d.lopId === lopId);
   const soLopCoHang = s.tong.filter((d) => d.hang !== null).length;
   const dem = s.demLop[lopId] ?? { viPham: 0, viecTot: 0, hocTot: 0, hocKem: 0 };
-  const cungKhoi = s.tong.filter((d) => s.lop.find((l) => l.id === d.lopId)?.khoi === lop.khoi && d.tong !== null);
   const hs = s.hsLop[lopId] ?? [];
   return (
     <section className="space-y-3">
@@ -137,6 +229,7 @@ export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string
         <O nhan="Vi phạm / việc tốt" gt={<><span className="text-red-700">{dem.viPham + dem.hocKem}</span> / <span className="text-green-700">{dem.viecTot + dem.hocTot}</span></>}
           phu={`Nền nếp ${dem.viPham}, học tập ${dem.hocKem} vi phạm`} />
       </div>
+      <NhanDinh tieuDe="Nhận định nhanh" ds={nhanDinhLop(s, lopId)} />
       <div className="grid items-start gap-3 sm:grid-cols-2">
         <BieuDoDuong tieuDe="Điểm của lớp qua các tuần" phu={`So với bình quân khối ${lop.khoi ?? ""} và toàn trường.`}
           nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" điểm"
@@ -148,8 +241,7 @@ export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string
         <BieuDoDuong tieuDe="Thứ hạng của lớp qua các tuần" phu="Càng lên cao hạng càng tốt (hạng 1 ở trên cùng)." daoTruc
           nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)}
           chuoi={[{ ten: "Hạng", mau: MAU.cam, gt: s.tuan.map((t) => s.hangTuan[t.id]?.[lopId] ?? null) }]} />
-        <BieuDoCotNgang cham tieuDe={`So với các lớp khối ${lop.khoi ?? ""}`.trim()} phu={`Tổng điểm ${s.tieuDeKy.toLowerCase()}.`}
-          ds={cungKhoi.map((d) => ({ nhan: s.lop.find((l) => l.id === d.lopId)!.ten, gt: d.tong!, noiBat: d.lopId === lopId, chuThich: `hạng trường ${d.hang}` }))} />
+        <TheXepHang tuan={s.namTuan} lop={s.lop} diem={s.diemNam} lopNoiBat={[lopId]} />
         <BieuDoTron tieuDe="Các lỗi vi phạm của lớp" ds={s.loiLop[lopId] ?? []} />
       </div>
       {hs.length > 0 && (
@@ -185,6 +277,30 @@ export function KhoiQuanTri({ q }: { q: NonNullable<Awaited<ReturnType<typeof so
       </div>
       <BieuDoDuong demSo tieuDe="Số người đăng nhập theo ngày (14 ngày qua)" donVi=" người"
         nhanX={q.dangNhap.map((d) => ngayVN(d.ngay).slice(0, 5))} chuoi={[{ ten: "Người đăng nhập", gt: q.dangNhap.map((d) => d.n) }]} />
+    </section>
+  );
+}
+
+export function KhoiCoDo({ c }: { c: SoLieuCoDo }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-bold">Ghi nhận của tôi</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <O nhan={c.tuanNay ? `${c.tuanNay.ten}` : "Tuần này"} gt={`${c.tuanNay?.luot ?? 0} lượt`}
+          phu={c.tuanNay?.lop.length ? `Lớp ${c.tuanNay.lop.join(", ")}` : "Chưa ghi nhận lượt nào"} mau={c.tuanNay?.luot ? "text-green-700" : "text-amber-700"} />
+        <O nhan="Số ngày đã ghi tuần này" gt={`${c.tuanNay?.soNgay ?? 0} ngày`} phu="Nên theo dõi đều các ngày trong tuần" />
+        <O nhan="Cả năm học" gt={`${c.tong} lượt`} phu={<><span className="text-green-700">{c.tot} tốt</span> · <span className="text-red-700">{c.xau} vi phạm</span></>} />
+        <O nhan="Đã chấm" gt={`${c.lop.length} lớp`} phu={c.lop.slice(0, 4).map((l) => `${l.ten} (${l.so})`).join(", ")} />
+      </div>
+      {c.tong === 0 ? <p className="text-sm italic text-slate-500">Biểu đồ sẽ hiện khi bạn bắt đầu ghi nhận ở mục Nhập điểm tuần.</p> : <div className="grid items-start gap-3 sm:grid-cols-2">
+        <BieuDoDuong demSo tieuDe="Số lượt tôi ghi nhận theo tuần" donVi=" lượt"
+          nhanX={c.tuan.map((t) => `T${t.soTuan}`)} nhanDayDu={c.tuan.map((t) => `${t.ten} (${ngayVN(t.tuNgay)})`)}
+          chuoi={[
+            { ten: "Việc tốt, học tập tốt", mau: MAU.ngoc, gt: c.tuan.map((t) => c.theoTuan[t.id].tot) },
+            { ten: "Vi phạm", mau: MAU.cam, gt: c.tuan.map((t) => c.theoTuan[t.id].xau) },
+          ]} />
+        <BieuDoTron tieuDe="Các mục tôi ghi nhận nhiều nhất" ds={c.muc} />
+      </div>}
     </section>
   );
 }

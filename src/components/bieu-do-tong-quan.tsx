@@ -32,7 +32,8 @@ function moc(a: number, b: number, soMoc = 4): number[] {
   return ds;
 }
 
-function Khung({ tieuDe, phu, children }: { tieuDe: string; phu?: string; children: React.ReactNode }) {
+function Khung({ tieuDe, phu, children }: { tieuDe?: string; phu?: string; children: React.ReactNode }) {
+  if (!tieuDe) return <div className="min-w-0 space-y-2">{phu && <div className="text-xs text-slate-500">{phu}</div>}{children}</div>;
   return (
     <figure className="the m-0 min-w-0 space-y-2">
       <figcaption><div className="font-semibold">{tieuDe}</div>{phu && <div className="text-xs text-slate-500">{phu}</div>}</figcaption>
@@ -58,16 +59,43 @@ function ChuGiai({ ds }: { ds: { ten: string; mau: string; net?: boolean }[] }) 
 export type Chuoi = { ten: string; gt: (number | null)[]; mau?: string; net?: boolean };
 
 /** Đường theo tuần (nhiều chuỗi). daoTruc: số nhỏ ở trên (dùng cho thứ hạng). */
-export function BieuDoDuong({ tieuDe, phu, nhanX, chuoi, donVi = "", daoTruc, nhanDayDu, demSo }: {
+export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo }: {
   tieuDe: string; phu?: string; nhanX: string[]; chuoi: Chuoi[]; donVi?: string; daoTruc?: boolean; nhanDayDu?: string[];
   /** Số đếm (lượt, người): trục bắt đầu từ 0, mốc là số nguyên. */
   demSo?: boolean;
 }) {
   const [chon, datChon] = useState<number | null>(null);
   const [ref, W] = useRong();
+  // Bỏ chuỗi không có số liệu và các tuần đầu / cuối mà mọi chuỗi đều trống (tránh một chấm lẻ loi ở góc).
+  const coSoLieu = chuoi0.filter((c) => c.gt.some((v) => v !== null));
+  const coSo = (i: number) => coSoLieu.some((c) => c.gt[i] !== null);
+  let dau = 0, cuoi = nhanX0.length - 1;
+  while (dau <= cuoi && !coSo(dau)) dau++;
+  while (cuoi >= dau && !coSo(cuoi)) cuoi--;
+  const nhanX = nhanX0.slice(dau, cuoi + 1);
+  const nhanDayDu = nhanDayDu0?.slice(dau, cuoi + 1);
+  const chuoi = coSoLieu.map((c) => ({ ...c, gt: c.gt.slice(dau, cuoi + 1) }));
   const tatCa = chuoi.flatMap((c) => c.gt.filter((v): v is number => v !== null));
   if (!tatCa.length || nhanX.length === 0) return <Khung tieuDe={tieuDe} phu={phu}><p className="text-sm italic text-slate-400">Chưa có số liệu.</p></Khung>;
-  const m = daoTruc ? moc(1, Math.max(2, ...tatCa)) : demSo ? moc(0, Math.max(4, ...tatCa)) : moc(Math.min(...tatCa), Math.max(...tatCa));
+  if (nhanX.length === 1) {
+    // Mới có một tuần: hiện số thay cho đường.
+    return (
+      <Khung tieuDe={tieuDe} phu={phu}>
+        <p className="text-xs text-slate-500">Mới có số liệu {nhanDayDu?.[0] ?? nhanX[0]}; biểu đồ đường sẽ hiện khi có từ 2 tuần.</p>
+        <ul className="grid gap-1 text-sm sm:grid-cols-2">
+          {chuoi.map((c, ci) => (
+            <li key={c.ten} className="flex items-center gap-2">
+              <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.mau ?? CHUOI_MAU[ci % CHUOI_MAU.length] }} />
+              <span className="min-w-0 flex-1">{c.ten}</span><b className="tabular-nums">{so(c.gt[0]!)}{donVi}</b>
+            </li>
+          ))}
+        </ul>
+      </Khung>
+    );
+  }
+  const nho = Math.min(...tatCa), lon = Math.max(...tatCa);
+  const dem = Math.max(1, (lon - nho) * 0.15, Math.abs(lon) * 0.05);
+  const m = daoTruc ? moc(1, Math.max(2, ...tatCa)) : demSo ? moc(0, Math.max(4, ...tatCa)) : moc(nho - (lon - nho < 1 ? dem : 0), lon + (lon - nho < 1 ? dem : 0));
   const [lo, hi] = daoTruc ? [1, m[m.length - 1]] : [m[0], m[m.length - 1]];
   const trai = 44, phai = 12, tren = 12, duoi = 26, H = 220;
   const buoc = nhanX.length > 1 ? (W - trai - phai) / (nhanX.length - 1) : 0;
@@ -90,7 +118,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX, chuoi, donVi = "", daoTruc, nh
               <text x={trai - 6} y={y(t) + 4} fontSize={11} fill={CHU_PHU} textAnchor="end">{so(t)}</text>
             </g>
           ))}
-          {nhanX.map((n, i) => (i % thua === 0 || i === nhanX.length - 1) && (
+          {nhanX.map((n, i) => ((i % thua === 0 && nhanX.length - 1 - i >= thua) || i === nhanX.length - 1) && (
             <text key={i} x={x(i)} y={H - 8} fontSize={11} fill={CHU_PHU} textAnchor="middle">{n}</text>
           ))}
           {chon !== null && <line x1={x(chon)} x2={x(chon)} y1={tren} y2={H - duoi} stroke={CHU_PHU} strokeWidth={1} />}
@@ -135,7 +163,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX, chuoi, donVi = "", daoTruc, nh
 
 /** Cột ngang xếp hạng; nổi bật lớp của người xem. */
 export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham }: {
-  tieuDe: string; phu?: string; ds: { nhan: string; gt: number; noiBat?: boolean; chuThich?: string }[]; donVi?: string;
+  tieuDe?: string; phu?: string; ds: { nhan: string; gt: number; noiBat?: boolean; chuThich?: string; hang?: number | null }[]; donVi?: string;
   /** Biểu đồ chấm (trục không bắt đầu từ 0) cho tổng điểm sát nhau; mặc định là cột từ 0. */
   cham?: boolean;
 }) {
@@ -144,7 +172,8 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham }: {
   if (!ds.length) return <Khung tieuDe={tieuDe} phu={phu}><p className="text-sm italic text-slate-400">Chưa có số liệu.</p></Khung>;
   const m = cham ? moc(Math.min(...ds.map((d) => d.gt)), Math.max(...ds.map((d) => d.gt))) : [];
   const min = cham ? m[0] : Math.min(0, ...ds.map((d) => d.gt)), max = cham ? m[m.length - 1] : Math.max(0, ...ds.map((d) => d.gt));
-  const trai = 52, phai = 72, hang = 22, tren = cham ? 20 : 4;
+  const coHang = ds.some((d) => d.hang != null);
+  const trai = coHang ? 80 : 52, phai = 72, hang = 22, tren = cham ? 20 : 4;
   const H = tren + ds.length * hang + 4;
   const x = (v: number) => trai + ((v - min) / (max - min || 1)) * (W - trai - phai);
   const coNoiBat = ds.some((d) => d.noiBat);
@@ -167,6 +196,7 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham }: {
           return (
             <g key={d.nhan} onPointerEnter={() => datChon(i)} onClick={() => datChon(i)}>
               <rect x={0} y={yy} width={W} height={hang} fill={chon === i ? "#f1f5f9" : "transparent"} />
+              {d.hang != null && <text x={16} y={yy + hang / 2 + 4} fontSize={11} fill={CHU_PHU} textAnchor="middle">{d.hang}</text>}
               <text x={trai - 8} y={yy + hang / 2 + 4} fontSize={12} fill={CHU} textAnchor="end" fontWeight={d.noiBat ? 700 : 400}>{d.nhan}</text>
               {cham ? (
                 <>
@@ -210,7 +240,7 @@ export function BieuDoTron({ tieuDe, phu, ds, donVi = " lượt" }: { tieuDe: st
   const dangChon = chon !== null ? cung[chon] : null;
   return (
     <Khung tieuDe={tieuDe} phu={phu}>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-col items-center gap-4 min-[520px]:flex-row">
         <svg viewBox="0 0 160 160" className="h-40 w-40 shrink-0" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
           {cung.map((c, i) => (
             <path key={c.ten} d={c.d} fill={c.mau} stroke="#fff" strokeWidth={2} opacity={chon === null || chon === i ? 1 : 0.45}
@@ -219,7 +249,7 @@ export function BieuDoTron({ tieuDe, phu, ds, donVi = " lượt" }: { tieuDe: st
           <text x={cx} y={cy - 2} textAnchor="middle" fontSize={20} fontWeight={700} fill={CHU}>{dangChon ? dangChon.so : tong}</text>
           <text x={cx} y={cy + 15} textAnchor="middle" fontSize={10} fill={CHU_PHU}>{dangChon ? `${Math.round((dangChon.so / tong) * 100)}%` : "tổng"}</text>
         </svg>
-        <ul className="min-w-0 flex-1 space-y-1 text-sm">
+        <ul className="w-full min-w-0 flex-1 space-y-1.5 text-sm">
           {cung.map((c, i) => (
             <li key={c.ten} className={`flex items-start gap-2 ${chon === i ? "font-semibold" : ""}`} onPointerEnter={() => datChon(i)} onClick={() => datChon(i)}>
               <span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.mau }} />

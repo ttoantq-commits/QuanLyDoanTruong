@@ -11,8 +11,8 @@ import { hdHuyNhiemVu, hdNhacCoDo, hdXongNhiemVu } from "@/app/actions/bao-cao";
 import { laGiaoDuoc, nguoiNhanCoThe, nhiemVuCuaToi, nhiemVuDaGiao, TEN_DOI_TUONG } from "@/lib/services/nhiem-vu";
 import { FormGiaoNhiemVu } from "@/components/form-giao-nhiem-vu";
 import { diemVN, gioVN, homNayVN, ngayVN, thuVN } from "@/lib/dinh-dang";
-import { TEN_KY_TQ, lopCuaToi, soLieuQuanTri, soLieuTongQuan, xemToanTruong, type KyTongQuan } from "@/lib/services/tong-quan-so-lieu";
-import { KhoiLop, KhoiQuanTri, KhoiToanTruong } from "@/components/khoi-so-lieu";
+import { TEN_KY_TQ, lopCuaToi, soLieuCoDo, soLieuQuanTri, soLieuTongQuan, xemToanTruong, type KyTongQuan } from "@/lib/services/tong-quan-so-lieu";
+import { KhoiCoDo, KhoiLop, KhoiQuanTri, KhoiToanTruong } from "@/components/khoi-so-lieu";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 
 const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
@@ -41,7 +41,9 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
     giaoDuoc ? nhiemVuDaGiao(p).catch(() => []) : [],
     giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
   ]);
-  const [soLieu, qt] = await Promise.all([soLieuTongQuan(p, sp.ky).catch(() => null), soLieuQuanTri(p).catch(() => null)]);
+  const [soLieu, qt, soLieuCd] = await Promise.all([
+    soLieuTongQuan(p, sp.ky).catch(() => null), soLieuQuanTri(p).catch(() => null), soLieuCoDo(p).catch(() => null),
+  ]);
   const lopMinh = lopCuaToi(p);
   const tenVaiTroLop = (lopId: string) => p.vaiTro.filter((v) => v.lopId === lopId).map((v) => (v.vaiTro === "GVCN" ? "Chủ nhiệm" : "Cán bộ lớp")).join(", ");
   const homNay = homNayVN();
@@ -190,6 +192,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
           {xemToanTruong(p) && <KhoiToanTruong s={soLieu} />}
         </section>
       )}
+      {soLieuCd && <KhoiCoDo c={soLieuCd} />}
       {qt && <KhoiQuanTri q={qt} />}
 
       <section className="grid gap-3 sm:grid-cols-2">
