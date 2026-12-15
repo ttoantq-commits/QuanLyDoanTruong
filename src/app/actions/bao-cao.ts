@@ -38,7 +38,7 @@ export const hdGuiBaoCao = async (_: KetQua, f: FormData) =>
     return gui ? "Đã gửi báo cáo. GVCN đã xem được." : "Đã thu hồi báo cáo.";
   });
 export const hdLuuKeHoach = async (_: KetQua, f: FormData) =>
-  chay(async (p, ip) => { await bc.luuKeHoach(p, s(f, "tuanId"), s(f, "noiDung"), ip); return "Đã lưu kế hoạch tuần."; });
+  chay(async (p, ip) => { await bc.luuKeHoach(p, s(f, "tuanId"), s(f, "noiDung"), ip, bc.hanGopY(s(f, "hanGio"), s(f, "hanNgay"))); return "Đã lưu kế hoạch tuần."; });
 export const hdGopYKeHoach = async (_: KetQua, f: FormData) =>
   chay(async (p) => { await bc.gopYKeHoach(p, s(f, "tuanId"), s(f, "noiDung")); return "Đã gửi góp ý."; });
 export const hdGuiPhanHoi = async (_: KetQua, f: FormData) =>

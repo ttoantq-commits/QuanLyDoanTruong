@@ -641,3 +641,14 @@ describe("An toàn và toàn vẹn dữ liệu (rà soát 2026-12)", () => {
     for (const f of fs.readdirSync("db/migrations")) expect(() => kiemTraMigration(f, fs.readFileSync(`db/migrations/${f}`, "utf8"))).not.toThrow();
   });
 });
+
+describe("Hạn góp ý kế hoạch tuần", () => {
+  it("đổi giờ VN đúng và kiểm tra dữ liệu", async () => {
+    const { hanGopY } = await import("@/lib/services/bao-cao");
+    expect(hanGopY("17:00", "2026-12-20")!.toISOString()).toBe("2026-12-20T10:00:00.000Z");
+    expect(hanGopY("", "")).toBeNull();
+    expect(hanGopY("", "2026-12-20")!.toISOString()).toBe("2026-12-20T16:59:00.000Z");
+    expect(() => hanGopY("25:00", "2026-12-20")).toThrow(/Giờ/);
+    expect(() => hanGopY("17:00", "sai")).toThrow(/Ngày/);
+  });
+});

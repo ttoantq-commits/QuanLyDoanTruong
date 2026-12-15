@@ -179,7 +179,17 @@ export async function guiBaoCao(p: PhienTruong, tuanId: string, guiDi: boolean, 
 /** Bí thư Đoàn trường (tài khoản Đoàn trường), Phụ trách, Quản trị trường nhập kế hoạch tuần. */
 export const SUA_KE_HOACH: VaiTro[] = ["DOAN_TRUONG", "PHU_TRACH", "QUAN_TRI_TRUONG"];
 
-export async function luuKeHoach(p: PhienTruong, tuanId: string, noiDung: string, ip?: string | null) {
+/** "17:00" + "2026-12-20" (giờ Việt Nam) → mốc thời gian; cả hai trống → null. */
+export function hanGopY(gio: string, ngay: string): Date | null {
+  gio = gio.trim(); ngay = ngay.trim();
+  if (!gio && !ngay) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) throw new LoiNghiepVu("Ngày nhận góp ý chưa đúng (dd/mm/yyyy).");
+  const m = (gio || "23:59").match(/^(\d{1,2})[:hH.](\d{2})?$/);
+  if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) throw new LoiNghiepVu("Giờ nhận góp ý chưa đúng (giờ:phút, ví dụ 17:00).");
+  return new Date(`${ngay}T${m[1].padStart(2, "0")}:${m[2] ?? "00"}:00+07:00`);
+}
+
+export async function luuKeHoach(p: PhienTruong, tuanId: string, noiDung: string, ip?: string | null, han: Date | null = null) {
   const vt = batBuocVaiTro(p, ...SUA_KE_HOACH);
   kiemTra(ID, tuanId);
   const nd = kiemTra(z.string().trim().max(10000, "Kế hoạch quá dài."), noiDung);
@@ -187,10 +197,10 @@ export async function luuKeHoach(p: PhienTruong, tuanId: string, noiDung: string
   await giaoDich(nguCanh(p), async (c) => {
     if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
     await c.query(
-      `INSERT INTO ke_hoach_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id) VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now()`,
-      [p.truong.id, nh.id, tuanId, nd, p.nguoiDung.id]);
-    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "ke_hoach_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd } });
+      `INSERT INTO ke_hoach_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id, han_gop_y) VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (tuan_id) DO UPDATE SET noi_dung = EXCLUDED.noi_dung, nguoi_sua_id = EXCLUDED.nguoi_sua_id, sua_luc = now(), han_gop_y = EXCLUDED.han_gop_y`,
+      [p.truong.id, nh.id, tuanId, nd, p.nguoiDung.id, han]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "ke_hoach_tuan", banGhiId: tuanId, hanhDong: "SUA", moi: { noiDung: nd, hanGopY: han?.toISOString() ?? null } });
   });
 }
 
@@ -202,6 +212,8 @@ export async function gopYKeHoach(p: PhienTruong, tuanId: string, noiDung: strin
   const nh = namHoc(p);
   await giaoDich(nguCanh(p), async (c) => {
     if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    const han = (await c.query(`SELECT han_gop_y FROM ke_hoach_tuan WHERE tuan_id = $1`, [tuanId])).rows[0]?.han_gop_y;
+    if (han && new Date(han).getTime() < Date.now()) throw new LoiNghiepVu("Đã hết thời gian nhận góp ý kế hoạch tuần này.");
     await c.query(`INSERT INTO gop_y_ke_hoach (truong_id, nam_hoc_id, tuan_id, nguoi_gui_id, noi_dung) VALUES ($1,$2,$3,$4,$5)`,
       [p.truong.id, nh.id, tuanId, p.nguoiDung.id, nd]);
   });
@@ -302,13 +314,15 @@ export async function docKeHoach(p: PhienTruong, tuanId: string) {
     const t = (await c.query(`SELECT id, ten, tu_ngay, den_ngay FROM tuan WHERE id = $1 AND nam_hoc_id = $2 AND NOT da_huy`, [tuanId, nh.id])).rows[0];
     if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
     const kh = (await c.query(
-      `SELECT k.noi_dung, n.ho_ten, k.sua_luc FROM ke_hoach_tuan k JOIN nguoi_dung n ON n.id = k.nguoi_sua_id WHERE k.tuan_id = $1`, [tuanId])).rows[0];
+      `SELECT k.noi_dung, n.ho_ten, k.sua_luc, k.han_gop_y FROM ke_hoach_tuan k JOIN nguoi_dung n ON n.id = k.nguoi_sua_id WHERE k.tuan_id = $1`, [tuanId])).rows[0];
     const gy = (await c.query(
       `SELECT g.id, n.ho_ten, g.noi_dung, g.gui_luc FROM gop_y_ke_hoach g JOIN nguoi_dung n ON n.id = g.nguoi_gui_id WHERE g.tuan_id = $1 ORDER BY g.id`, [tuanId])).rows;
     return {
       tuan: { id: String(t.id), ten: t.ten as string, tuNgay: t.tu_ngay as string, denNgay: t.den_ngay as string },
       noiDung: (kh?.noi_dung ?? "") as string, nguoiSua: (kh?.ho_ten ?? null) as string | null,
       suaLuc: kh ? new Date(kh.sua_luc).toISOString() : null,
+      hanGopY: kh?.han_gop_y ? new Date(kh.han_gop_y).toISOString() : null,
+      hetHanGopY: !!kh?.han_gop_y && new Date(kh.han_gop_y).getTime() < Date.now(),
       gopY: gy.map((x) => ({ id: String(x.id), nguoiGui: x.ho_ten as string, noiDung: x.noi_dung as string, guiLuc: new Date(x.gui_luc).toISOString() })),
       suaDuoc: coVaiTro(p, ...SUA_KE_HOACH),
     };
