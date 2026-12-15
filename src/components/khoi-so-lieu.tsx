@@ -222,9 +222,21 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
   );
 }
 
-export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string; vaiTro: string }) {
+/** Một dòng "Tuần n: x điểm, hạng h · a vi phạm · b việc tốt" (hạng dense trong toàn trường). */
+function dongTuanLop(s: SoLieuTongQuan, lopId: string, tuanId: string, nhan: string) {
+  const d = s.diemNam[lopId]?.[tuanId];
+  const cacDiem = [...new Set(s.lop.map((l) => s.diemNam[l.id]?.[tuanId]).filter((x): x is number => x !== undefined))].sort((a, b) => b - a);
+  const hang = d !== undefined ? cacDiem.indexOf(d) + 1 : null;
+  const dem = s.demLopTuan[lopId]?.[tuanId] ?? { tot: 0, xau: 0 };
+  return `${nhan}: ${d !== undefined ? so(d) : "—"} điểm, hạng ${hang ?? "—"} · ${dem.xau} vi phạm · ${dem.tot} việc tốt`;
+}
+
+export function KhoiLop({ s, lopId, vaiTro, coDo }: { s: SoLieuTongQuan; lopId: string; vaiTro: string; coDo?: React.ReactNode }) {
   const lop = s.lop.find((l) => l.id === lopId);
   if (!lop) return null;
+  // Tuần đang xem (hoặc tuần mới nhất của kỳ) và tuần liền trước.
+  const iTuan = s.namTuan.findIndex((t) => t.id === (s.tuanChon ?? s.tuan[s.tuan.length - 1]?.id));
+  const tuanXem = iTuan >= 0 ? s.namTuan[iTuan] : null, tuanTruoc = iTuan > 0 ? s.namTuan[iTuan - 1] : null;
   const coDiem = s.tuan.filter((t) => s.diem[lopId]?.[t.id] !== undefined);
   const cuoi = coDiem[coDiem.length - 1], truoc = coDiem[coDiem.length - 2];
   const dNay = cuoi ? s.diem[lopId][cuoi.id] : null, dTruoc = truoc ? s.diem[lopId][truoc.id] : null;
@@ -235,8 +247,12 @@ export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string
   const hs = s.hsLop[lopId] ?? [];
   return (
     <section className="space-y-3">
-      <h2 className="text-base font-bold">Lớp {lop.ten} <span className="font-normal text-slate-500">· {vaiTro}</span></h2>
-      <TheGon tieuDe="Số liệu chính" tom={`${cuoi?.ten ?? "Tuần"}: ${dNay !== null ? so(dNay) : "—"} điểm, hạng ${hNay ?? "—"} · ${dem.viPham + dem.hocKem} vi phạm · ${dem.viecTot + dem.hocTot} việc tốt`}>
+      <TheGon tieuDe={<>Lớp {lop.ten} <span className="font-normal text-slate-500">· {vaiTro}</span></>}
+        luon={<>
+          {coDo}
+          {tuanXem && <span className="block">{dongTuanLop(s, lopId, tuanXem.id, tuanXem.ten)}</span>}
+          {tuanTruoc && <span className="block text-slate-500">{dongTuanLop(s, lopId, tuanTruoc.id, "Tuần trước")}</span>}
+        </>}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <O nhan={cuoi ? `Điểm ${cuoi.ten}` : "Điểm tuần gần nhất"} gt={dNay !== null ? so(dNay) : "—"} phu={<Doi nay={dNay} truoc={dTruoc} />} />
           <O nhan={cuoi ? `Hạng ${cuoi.ten}` : "Hạng tuần"} gt={hNay ?? "—"} phu={<Doi nay={hNay} truoc={hTruoc} hangTot />} />

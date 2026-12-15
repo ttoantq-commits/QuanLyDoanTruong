@@ -198,17 +198,16 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
               )}
             </div>
           </div>
-          {aiCham && aiCham.ds.length > 0 && (
-            <div className="the space-y-1 text-sm">
-              {aiCham.ds.map((x) => (
-                <p key={x.lop}>
-                  <b>Cờ đỏ kiểm tra {aiCham.ds.length > 1 ? `lớp ${x.lop} ` : ""}{aiCham.tuan}:</b>{" "}
-                  {x.coDo.length ? x.coDo.map((t) => `${t} - Lớp ${x.lopCham}`).join("; ") : `Lớp ${x.lopCham} (chưa có danh sách cờ đỏ)`}
-                </p>
-              ))}
-            </div>
-          )}
-          {lopMinh.map((l) => <KhoiLop key={l} s={soLieu} lopId={l} vaiTro={tenVaiTroLop(l)} />)}
+          {lopMinh.map((l) => {
+            const ten = soLieu.lop.find((x) => x.id === l)?.ten;
+            const cd = aiCham?.ds.filter((x) => x.lop === ten) ?? [];
+            return <KhoiLop key={l} s={soLieu} lopId={l} vaiTro={tenVaiTroLop(l)} coDo={cd.map((x) => (
+              <span key={x.lop} className="block">
+                <b>Cờ đỏ kiểm tra {aiCham!.tuan}:</b>{" "}
+                {x.coDo.length ? x.coDo.map((t) => `${t} - Lớp ${x.lopCham}`).join("; ") : `Lớp ${x.lopCham} (chưa có danh sách cờ đỏ)`}
+              </span>
+            ))} />;
+          })}
           {xemToanTruong(p) && <KhoiToanTruong s={soLieu} />}
         </section>
       )}

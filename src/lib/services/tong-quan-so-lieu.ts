@@ -39,6 +39,8 @@ export type SoLieuTongQuan = {
   /** Cả năm (đến hôm nay), cho thẻ Xếp hạng có tab Tuần / Tháng / Học kỳ / Năm học. */
   namTuan: TuanNam[];
   diemNam: Record<string, Record<string, number>>;
+  /** Lớp của người xem (GVCN / cán bộ lớp): số lượt tốt / vi phạm theo từng tuần cả năm. */
+  demLopTuan: Record<string, Record<string, { tot: number; xau: number }>>;
 };
 export type TuanNam = { id: string; soTuan: number; ten: string; tuNgay: string; thang: string; hk: 1 | 2 };
 
@@ -163,12 +165,21 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string, tuanChonId
           `SELECT count(*)::int AS n FROM ghi_nhan WHERE tuan_id = ANY($1::bigint[]) AND huy_luc IS NULL AND diem_chup < 0`, [truoc])).rows[0].n);
       }
     }
+    const demLopTuan: SoLieuTongQuan["demLopTuan"] = {};
+    if (lopMinh.length) {
+      for (const x of (await c.query(
+        `SELECT lop_id, tuan_id, count(*) FILTER (WHERE diem_chup > 0)::int AS tot, count(*) FILTER (WHERE diem_chup < 0)::int AS xau
+           FROM ghi_nhan WHERE lop_id = ANY($1::bigint[]) AND tuan_id = ANY($2::bigint[]) AND huy_luc IS NULL GROUP BY lop_id, tuan_id`,
+        [lopMinh, namTuan.map((t) => t.id)])).rows) {
+        (demLopTuan[String(x.lop_id)] ??= {})[String(x.tuan_id)] = { tot: x.tot, xau: x.xau };
+      }
+    }
     const tuanChuaChot = tatCa.filter((t) => t.trang_thai !== "DA_CHOT" && String(t.id) !== String(tuanCuoi?.id)).length;
     return {
       ky, tieuDeKy: ky === "THANG" ? tenThang(thangNay) : tieuDe, tuanChon, dsTuanChon,
       tuan, lop, diem, hangTuan, tong, demLop, demTuan,
       loiTruong: sapXep(loiT), loiLop: Object.fromEntries([...loiL].map(([l, m]) => [l, sapXep(m)])),
-      hsLop, viPhamKyTruoc, tuanChuaChot, namTuan, diemNam,
+      hsLop, viPhamKyTruoc, tuanChuaChot, namTuan, diemNam, demLopTuan,
     };
   });
 }
