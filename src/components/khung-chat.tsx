@@ -19,8 +19,8 @@ export function KhungChat({ ds, toi, coDoId }: { ds: TinNhan[]; toi: string; coD
   }, [r]);
   useEffect(() => { cuoi.current?.scrollIntoView({ block: "end" }); }, [ds.length]);
   return (
-    <div className="space-y-3">
-      <div className="h-[calc(100dvh-17.5rem)] min-h-60 space-y-2 overflow-y-auto rounded-lg bg-slate-50 p-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg bg-slate-50 p-3">
         {ds.map((m) => {
           const cuaToi = m.nguoiGuiId === toi;
           return (
@@ -50,13 +50,13 @@ export function KhungChat({ ds, toi, coDoId }: { ds: TinNhan[]; toi: string; coD
         {ds.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Chưa có tin nhắn.</p>}
         <div ref={cuoi} />
       </div>
-      <FormHanhDong action={hdGuiTinNhan} xoaSauKhiXong className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white px-4 py-2">
+      <FormHanhDong action={hdGuiTinNhan} xoaSauKhiXong className="shrink-0">
         {coDoId && <input type="hidden" name="coDoId" value={coDoId} />}
         <div className="flex items-end gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-end rounded-2xl border border-slate-300 bg-white pl-1 pr-2 focus-within:border-doan focus-within:ring-2 focus-within:ring-blue-100">
-            <ChonTep />
+          <div className="flex min-w-0 flex-1 flex-wrap items-end rounded-2xl border border-slate-300 bg-white pl-2 pr-1 focus-within:border-doan focus-within:ring-2 focus-within:ring-blue-100">
             <textarea name="noiDung" rows={1} maxLength={2000} placeholder="Nhập tin nhắn…"
               className="max-h-40 min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm outline-none [field-sizing:content] focus:ring-0" />
+            <ChonTep />
           </div>
           <NutGui className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-doan text-white hover:opacity-90 disabled:opacity-50">
             <Icon ten="gui" className="h-5 w-5" /><span className="sr-only">Gửi</span>

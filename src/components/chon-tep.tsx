@@ -85,7 +85,7 @@ export function ChonTep() {
           <Icon ten="cong" className="h-5 w-5" />
         </button>
         {mo && (
-          <ul className="absolute bottom-11 left-0 z-20 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+          <ul className="absolute bottom-11 right-0 z-20 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
             {LOAI.map((l) => (
               <li key={l.ten}>
                 <button type="button" onClick={() => chon(l)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-slate-50">

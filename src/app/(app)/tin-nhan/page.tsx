@@ -25,7 +25,7 @@ export default async function TrangTinNhan({ searchParams }: { searchParams: Pro
   } else if (sp.cd) {
     const ht = (await dsHoiThoai(p)).find((h) => h.coDoId === sp.cd);
     noiDung = (
-      <div className="space-y-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
         <Link href="/tin-nhan?kenh=rieng" className="text-sm text-doan">← Danh sách cờ đỏ</Link>
         <div className="font-semibold">{ht?.hoTen} <span className="text-sm font-normal text-slate-500">{ht?.tenDangNhap}</span></div>
         <KhungChat ds={await docRieng(p, sp.cd)} toi={p.nguoiDung.id} coDoId={sp.cd} />
@@ -34,7 +34,7 @@ export default async function TrangTinNhan({ searchParams }: { searchParams: Pro
   } else {
     const ds = await dsHoiThoai(p);
     noiDung = (
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+      <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
         {ds.map((h) => (
           <li key={h.coDoId}>
             <Link href={`/tin-nhan?kenh=rieng&cd=${h.coDoId}`} className="block px-3 py-2 hover:bg-slate-50">
@@ -48,7 +48,8 @@ export default async function TrangTinNhan({ searchParams }: { searchParams: Pro
     );
   }
   return (
-    <div className="the space-y-3">
+    // Vừa khít màn hình: chỉ khung tin nhắn có thanh cuộn (top bar 3.5rem + lề main 2 × 1.25rem).
+    <div className="the flex h-[calc(100dvh-6rem)] min-h-96 flex-col gap-3">
       <h1 className="text-lg font-bold">Tin nhắn</h1>
       <div className="flex gap-2">{tab("nhom", "Nhóm cờ đỏ")}{tab("rieng", qt ? "Chat riêng với cờ đỏ" : "Chat riêng với quản trị")}</div>
       {noiDung}
