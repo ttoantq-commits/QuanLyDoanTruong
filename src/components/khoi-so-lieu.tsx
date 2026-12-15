@@ -40,29 +40,38 @@ function diemTbKhoi(s: SoLieuTongQuan, khoi: number | null, tuanId: string) {
 
 function BangNhiet({ s, lopNoiBat }: { s: SoLieuTongQuan; lopNoiBat?: string[] }) {
   if (!s.tuan.length) return null;
+  // Ít nhất 10 tuần gần nhất tính đến tuần cuối của kỳ đang xem (kỳ dài hơn thì hiện cả kỳ).
+  const cuoi = Math.max(...s.tuan.map((t) => t.soTuan));
+  const dau = Math.min(...s.tuan.map((t) => t.soTuan));
+  const tuan = s.namTuan.filter((t) => t.soTuan <= cuoi).filter((t, _i, a) => t.soTuan >= dau || a.filter((x) => x.soTuan > t.soTuan).length < 10);
+  const hang: Record<string, Record<string, number>> = {};
+  for (const t of tuan) {
+    const ds = s.lop.map((l) => s.diemNam[l.id]?.[t.id]).filter((v): v is number => v !== undefined);
+    const muc = [...new Set(ds)].sort((a, b) => b - a); // dense rank: điểm cao hạng cao
+    hang[t.id] = Object.fromEntries(s.lop.filter((l) => s.diemNam[l.id]?.[t.id] !== undefined).map((l) => [l.id, muc.indexOf(s.diemNam[l.id][t.id]) + 1]));
+  }
   const mauHang = (h: number, n: number) => {
     const ramp = ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"];
     return ramp[Math.min(ramp.length - 1, Math.floor(((h - 1) / Math.max(1, n)) * ramp.length))];
   };
   return (
-    <TheGon mo tieuDe="Thứ hạng từng tuần" tom={`${s.lop.length} lớp × ${s.tuan.length} tuần`}>
-      <div className="text-xs text-slate-500">Mỗi ô là hạng của lớp trong tuần; màu càng đậm hạng càng cao. Ô trống: tuần đó lớp chưa có điểm.</div>
+    <TheGon mo tieuDe="Thứ hạng từng tuần" tom={`${s.lop.length} lớp × ${tuan.length} tuần`}>
       <div className="overflow-x-auto">
-        <table className="border-separate border-spacing-0.5 text-center text-xs">
-          <thead><tr><th className="sticky left-0 bg-white px-1 text-left font-medium text-slate-500">Lớp</th>
-            {s.tuan.map((t) => <th key={t.id} className="min-w-7 font-medium text-slate-500">T{t.soTuan}</th>)}</tr></thead>
+        <table className="w-full min-w-max table-fixed border-separate border-spacing-0.5 text-center text-xs">
+          <thead><tr><th className="sticky left-0 w-14 bg-white px-1 text-left font-medium text-slate-500">Lớp</th>
+            {tuan.map((t) => <th key={t.id} className="min-w-8 font-medium text-slate-500">T{t.soTuan}</th>)}</tr></thead>
           <tbody>
             {s.tong.map((d) => {
               const l = s.lop.find((x) => x.id === d.lopId)!;
               return (
                 <tr key={l.id}>
                   <td className={`sticky left-0 bg-white px-1 text-left ${lopNoiBat?.includes(l.id) ? "font-bold text-orange-700" : ""}`}>{l.ten}</td>
-                  {s.tuan.map((t) => {
-                    const h = s.hangTuan[t.id]?.[l.id];
-                    const n = Math.max(0, ...Object.values(s.hangTuan[t.id] ?? {}));
+                  {tuan.map((t) => {
+                    const h = hang[t.id]?.[l.id];
+                    const n = Math.max(0, ...Object.values(hang[t.id] ?? {}));
                     return (
-                      <td key={t.id} title={h ? `${l.ten} · ${t.ten}: hạng ${h}, ${so(s.diem[l.id][t.id])} điểm` : `${l.ten} · ${t.ten}: chưa có điểm`}
-                        className="h-6 min-w-7 rounded" style={h ? { background: mauHang(h, n), color: h <= n / 2 ? "#fff" : "#191919" } : { background: "#f5f5f5" }}>
+                      <td key={t.id} title={h ? `${l.ten} · ${t.ten}: hạng ${h}, ${so(s.diemNam[l.id][t.id])} điểm` : undefined}
+                        className="h-6 rounded" style={h ? { background: mauHang(h, n), color: h <= n / 2 ? "#fff" : "#191919" } : undefined}>
                         {h ?? ""}
                       </td>
                     );
