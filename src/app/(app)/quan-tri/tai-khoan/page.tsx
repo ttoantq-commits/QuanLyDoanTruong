@@ -25,7 +25,7 @@ export default async function TrangTaiKhoan() {
     <div className="space-y-5">
       <section className="the">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-lg font-bold">Tạo tài khoản</h1>
+          <h1 className="text-lg font-bold">Tài khoản</h1>
           <form action="/api/tai-khoan-excel" method="get" className="flex flex-wrap items-center gap-2">
             <select name="nhom" className="o-nhap w-auto py-1.5 text-sm" defaultValue="TAT_CA" aria-label="Nhóm tài khoản">
               {Object.entries(NHOM_TK).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
@@ -33,8 +33,13 @@ export default async function TrangTaiKhoan() {
             <button type="submit" className="nut-phu nut-nho">⬇ Xuất Excel</button>
           </form>
         </div>
-        <FormTaoTaiKhoan tienTo={p.truong.ma.toLowerCase()} giaoVien={nguoi.giaoVien} hocSinh={nguoi.hocSinh} lop={lop}
-          matKhauMacDinh={matKhauMacDinh(p.truong.ma)} />
+        <details>
+          <summary className="cursor-pointer font-bold text-doan">＋ Tạo tài khoản mới</summary>
+          <div className="mt-3">
+            <FormTaoTaiKhoan tienTo={p.truong.ma.toLowerCase()} giaoVien={nguoi.giaoVien} hocSinh={nguoi.hocSinh} lop={lop}
+              matKhauMacDinh={matKhauMacDinh(p.truong.ma)} />
+          </div>
+        </details>
       </section>
 
       <section>

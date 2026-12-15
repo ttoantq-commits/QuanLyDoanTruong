@@ -25,8 +25,9 @@ export default async function TrangLop() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-2 font-bold">Thêm lớp</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Thêm lớp</summary>
+          <div className="mt-3 space-y-2">
           <FormHanhDong action={hdTaoLop} xoaSauKhiXong className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div><label className="nhan">Tên lớp *</label><input name="ten" className="o-nhap" required maxLength={30} pattern="\S+" placeholder="10A1" /></div>
@@ -48,7 +49,8 @@ export default async function TrangLop() {
             </div>
             <NutGui>Thêm lớp</NutGui>
           </FormHanhDong>
-        </section>
+          </div>
+        </details>
       )}
       <section className="the p-0">
         <div className="px-4 pt-3 font-bold">Danh sách lớp năm {p.namHoc.ten} ({ds.length})</div>

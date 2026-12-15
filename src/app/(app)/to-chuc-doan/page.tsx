@@ -62,17 +62,21 @@ export default async function TrangToChucDoan() {
     <div className="space-y-4">
       <h1 className="text-lg font-bold">Tổ chức Đoàn</h1>
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-3 font-bold">Gán chức vụ</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Gán chức vụ</summary>
+          <div className="mt-3 space-y-2">
           <KhungChucVu chucVu={chucVu} giaoVien={gv} lop={lop} hocSinh={hs} daCo={daCo} />
-        </section>
+          </div>
+        </details>
       )}
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-1 font-bold">Giao nhiệm vụ</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Giao nhiệm vụ</summary>
+          <div className="mt-3 space-y-2">
           <p className="mb-3 text-sm text-slate-500">Giao nhiệm vụ là hệ thống tự tạo tài khoản (nếu người đó chưa có) và cấp quyền phù hợp. Danh sách tài khoản xuất Excel ở Quản trị › Tài khoản.</p>
           <FormNhiemVu nhiemVu={nhiemVu} giaoVien={nguoi.giaoVien} hocSinh={nguoi.hocSinh} lop={lop} matKhauMacDinh={matKhauMacDinh(p.truong.ma)} />
-        </section>
+          </div>
+        </details>
       )}
       <Bang tieuDe="Ban chấp hành, bí thư chi đoàn" ds={doan} loc={(c) => !laCanSu(c)} />
       <Bang tieuDe="Cán sự lớp" ds={canSu} loc={laCanSu} />

@@ -25,8 +25,9 @@ export default async function TrangGiaoVien() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-3 font-bold">Thêm giáo viên</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Thêm giáo viên</summary>
+          <div className="mt-3 space-y-2">
           <FormHanhDong action={hdThemGiaoVien} xoaSauKhiXong className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div><label className="nhan">Họ và tên *</label><input name="hoTen" className="o-nhap" required maxLength={100} /></div>
@@ -36,11 +37,13 @@ export default async function TrangGiaoVien() {
             </div>
             <NutGui>Thêm</NutGui>
           </FormHanhDong>
-        </section>
+          </div>
+        </details>
       )}
       {sua && (
-        <section className="khoi-tao the space-y-2">
-          <h2 className="font-bold">Cập nhật theo file Excel</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Cập nhật theo file Excel</summary>
+          <div className="mt-3 space-y-2">
           <p className="text-xs text-slate-500">Tải về, sửa / thêm dòng (cột CCCD bắt buộc), rồi tải lên.</p>
           <a href="/api/giao-vien-excel" className="nut-phu nut-nho">⬇ Tải danh sách mẫu</a>
           <FormHanhDong action={hdNhapExcelGiaoVien} xoaSauKhiXong className="flex flex-wrap items-center gap-2">
@@ -48,7 +51,8 @@ export default async function TrangGiaoVien() {
               className="block min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
             <NutGui>Tải lên</NutGui>
           </FormHanhDong>
-        </section>
+          </div>
+        </details>
       )}
 
       <section className="the p-0">

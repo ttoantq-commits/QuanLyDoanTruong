@@ -30,14 +30,16 @@ export default async function TrangCoDo() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-2 font-bold">Thêm thành viên đội cờ đỏ</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Thêm thành viên đội cờ đỏ</summary>
+          <div className="mt-3 space-y-2">
           <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="space-y-3">
             <ChonHocSinhLop lop={lop} hocSinh={hs} taiKhoan={{ ds: tk, tienTo, matKhauMacDinh: `${tienTo}@${new Date().getFullYear()}` }} />
             <NutGui className="nut-chinh w-full">Thêm</NutGui>
           </FormHanhDong>
           <p className="mt-2 text-xs text-slate-500">Tên học sinh bắt buộc chọn trong danh sách lớp (gõ vài chữ để tìm). Tài khoản cờ đỏ do Quản trị trường tạo ở mục Tài khoản (vai trò Cờ đỏ). Cờ đỏ chỉ nhập điểm được cho lớp được phân công.</p>
-        </section>
+          </div>
+        </details>
       )}
       <section className="the p-0">
         <div className="px-4 pt-3 font-bold">Đội cờ đỏ ({ds.length})</div>

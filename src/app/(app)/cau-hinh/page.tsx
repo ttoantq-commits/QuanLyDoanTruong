@@ -33,8 +33,9 @@ export default async function TrangNamHoc() {
   return (
     <div className="space-y-4">
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-3 font-bold">Tạo năm học</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Tạo năm học</summary>
+          <div className="mt-3 space-y-2">
           <FormHanhDong action={hdTaoNamHoc} className="grid gap-3 sm:grid-cols-2">
             <div><label className="nhan">Tên năm học</label><input name="ten" className="o-nhap" required defaultValue={`${namGoiY}-${namGoiY + 1}`} pattern="\d{4}-\d{4}" /></div>
             <div>
@@ -49,7 +50,8 @@ export default async function TrangNamHoc() {
             <label className="flex items-center gap-3 text-sm"><input type="checkbox" name="hienTai" value="1" defaultChecked={ds.length === 0} /> Đặt làm năm học hiện tại</label>
             <div className="sm:text-right"><NutGui>Tạo năm học</NutGui></div>
           </FormHanhDong>
-        </section>
+          </div>
+        </details>
       )}
       <section className="space-y-3">
         {ds.map((n) => (

@@ -29,8 +29,9 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-4">
       {quanLy && (
-        <section className="khoi-tao the">
-          <h2 className="mb-1 font-bold">Nhập học sinh cả trường từ file Excel</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Nhập học sinh cả trường từ file Excel</summary>
+          <div className="mt-3 space-y-2">
           <p className="mb-2 text-xs text-slate-500">
             Cột: <b>STT, Họ và tên, Lớp, Ngày sinh, Giới tính, CCCD, Địa chỉ, Đoàn viên, Chỗ ở, Ghi chú</b>. CCCD bắt buộc. Ngày sinh dd/mm/yyyy.
             Trùng CCCD thì cập nhật, chưa có thì thêm. Có lỗi thì không ghi dòng nào.
@@ -41,7 +42,8 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
               className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
             <NutGui>Tải lên và nhập</NutGui>
           </FormHanhDong>
-        </section>
+          </div>
+        </details>
       )}
       <section className="the space-y-3">
         <label className="nhan">Lớp</label>
@@ -49,14 +51,16 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
         <p className="text-sm text-slate-500">Lớp {chon.ten}: {ds.filter((x) => x.dangDung).length} học sinh</p>
       </section>
       {sua && (
-        <section className="khoi-tao the">
-          <h2 className="mb-3 font-bold">Thêm học sinh lớp {chon.ten}</h2>
+        <details className="khoi-tao the">
+          <summary className="cursor-pointer font-bold text-doan">＋ Thêm học sinh lớp {chon.ten}</summary>
+          <div className="mt-3 space-y-2">
           <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-3">
             <input type="hidden" name="lopId" value={chon.id} />
             <OHocSinh />
             <NutGui>Thêm</NutGui>
           </FormHanhDong>
-        </section>
+          </div>
+        </details>
       )}
       <section className="the p-0">
         <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 lg:grid">

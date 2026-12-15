@@ -46,16 +46,16 @@ export default async function TrangTieuChi() {
           </FormHanhDong>
         )}
       </KhungGapDoi>
-      <section className="the">
-        <h2 className="font-bold">Điểm gốc mỗi tuần</h2>
-        <p className="mb-2 text-xs text-slate-500">Điểm tuần của lớp = điểm gốc + tổng điểm các lỗi (trừ) và việc tốt (cộng) cờ đỏ ghi nhận trong tuần. Ví dụ điểm gốc 100. Đổi điểm gốc không làm thay đổi điểm đã lưu.</p>
+      <details className="the">
+        <summary className="cursor-pointer font-bold">Điểm gốc mỗi tuần: <span className="text-doan">{diemVN(diemGoc)}</span></summary>
+        <p className="my-2 text-xs text-slate-500">Điểm tuần của lớp = điểm gốc + tổng điểm các lỗi (trừ) và việc tốt (cộng) cờ đỏ ghi nhận trong tuần. Ví dụ điểm gốc 100. Đổi điểm gốc không làm thay đổi điểm đã lưu.</p>
         {suaTc ? (
           <FormHanhDong action={hdLuuDiemGoc} className="flex items-end gap-3">
             <div className="w-32"><label className="nhan">Điểm gốc</label><input name="diemGoc" className="o-nhap" inputMode="decimal" required defaultValue={diemVN(diemGoc)} /></div>
             <NutGui className="nut-phu">Lưu</NutGui>
           </FormHanhDong>
         ) : <p className="text-lg font-semibold">{diemVN(diemGoc)}</p>}
-      </section>
+      </details>
       <section className="the">
         <h2 className="font-bold">Barem chấm năm học {p.namHoc.ten}</h2>
         <p className="mb-2 text-xs text-slate-500">

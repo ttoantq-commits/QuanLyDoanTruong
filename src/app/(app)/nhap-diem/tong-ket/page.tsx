@@ -67,8 +67,9 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <section className="the space-y-3">
-        <h2 className="font-bold">Nhập nhiều tuần từ Excel</h2>
+      <details className="the">
+        <summary className="cursor-pointer font-bold text-doan">＋ Nhập nhiều tuần từ Excel</summary>
+        <div className="mt-3 space-y-3">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
           <li>Tải file mẫu: mỗi hàng là một lớp, mỗi cột là một tuần đã qua (điểm đang có được điền sẵn).</li>
           <li>Điền điểm tổng kết vào các ô; ô để trống thì giữ nguyên.</li>
@@ -81,7 +82,8 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
           <p className="text-xs text-slate-500">Tuần đã chốt không nhận điểm từ file (cần mở chốt trước).</p>
           <NutGui>Tải lên và nhập</NutGui>
         </FormHanhDong>
-      </section>
+        </div>
+      </details>
     </div>
   );
 }
