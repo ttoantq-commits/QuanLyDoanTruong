@@ -243,7 +243,7 @@ describe("Cờ đỏ vi phạm trừ điểm gấp đôi", () => {
     expect(await cd.layCoDoGapDoi(dtB)).toBe(true);
     const diem = async () => Number((await cd.bangNhapDiem(ptB, tuanB)).dong.find((d) => d.lopId === lopB[0].id)!.diem!.diem!);
     let truoc = await diem();
-    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: [ds[2].id, ds[0].id], tieuChiId: loi.id, ghiChu: "gấp đôi" });
+    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: [ds[2].id, ds[0].id], tieuChiId: loi.id, ghiChu: "gấp đôi", ghiTrung: true });
     expect(await diem()).toBeCloseTo(truoc + 3 * Number(loi.diem)); // cờ đỏ ×2 + học sinh thường ×1
     truoc = await diem();
     await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[2].id, tieuChiId: tot.id });
@@ -253,7 +253,10 @@ describe("Cờ đỏ vi phạm trừ điểm gấp đôi", () => {
     expect(Number(gn.at(-1)!.diem)).toBeCloseTo(2 * Number(loi.diem));
     await cd.luuCoDoGapDoi(dtB, false);
     truoc = await diem();
-    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[2].id, tieuChiId: loi.id });
+    // Cùng em, cùng lỗi, cùng ngày đã có → báo trùng; xác nhận "lần khác" thì ghi.
+    await expect(cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[2].id, tieuChiId: loi.id })).rejects.toThrow(/^Trùng:.*đã ghi lúc/);
+    expect(await diem()).toBeCloseTo(truoc);
+    await cd.ghiNhan(dtB, { tuanId: tuanB, lopId: lopB[0].id, hocSinhId: ds[2].id, tieuChiId: loi.id, ghiTrung: true });
     expect(await diem()).toBeCloseTo(truoc + Number(loi.diem));
   });
 });
@@ -588,8 +591,8 @@ describe("An toàn và toàn vẹn dữ liệu (rà soát 2026-12)", () => {
     const tc = (await cd.bangNhapDiem(ptB, tuan2)).tieuChi;
     await Promise.all([
       cd.ghiNhan(dtB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[0].id, ghiChu: "a" }),
-      cd.ghiNhan(ptB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[1].id, ghiChu: "b" }),
-      cd.ghiNhan(dtB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[1].id, ghiChu: "c" }),
+      cd.ghiNhan(ptB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[1].id, ghiChu: "b", ghiTrung: true }),
+      cd.ghiNhan(dtB, { tuanId: tuan2, lopId: lopB[1].id, hocSinhId: "", tieuChiId: tc[1].id, ghiChu: "c", ghiTrung: true }),
     ]);
     const { giaoDich } = await import("@/lib/db");
     const r = await giaoDich({ cheDo: "TRUONG", truongId: B.phien.truong.id, nguoiDungId: dtB.nguoiDung.id }, async (c) => ({

@@ -77,6 +77,9 @@ export function FormGhiNhan({ tuanId, lopId, hocSinh, tieuChi, tuNgay, denNgay, 
         </button>
       </fieldset>
       {kq?.loi && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{kq.loi}</p>}
+      {kq?.loi?.startsWith("Trùng:") && (
+        <button type="submit" name="ghiTrung" value="1" className="nut-phu w-full">Vẫn ghi (lần khác)</button>
+      )}
       {kq?.thongBao && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{kq.thongBao}</p>}
     </form>
   );

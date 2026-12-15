@@ -6,7 +6,7 @@ export function guiKhongXoa(guiDi: (f: FormData) => void, truocKhiGui?: () => bo
   return (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (truocKhiGui && !truocKhiGui()) return;
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     startTransition(() => guiDi(fd));
   };
 }

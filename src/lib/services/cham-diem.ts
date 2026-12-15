@@ -490,9 +490,12 @@ async function dongBoDiemLop(c: PoolClient, p: PhienTruong, namHocId: string, tu
 
 export type GhiNhan = { id: string; lopId: string; hocSinhId: string | null; tenHocSinh: string | null; tieuChiId: string; tenTieuChi: string; diem: string; ngay: string; ghiChu: string | null; nguoiGhi: string; gapDoi: boolean };
 
+/** Đầu thông báo lỗi khi ghi nhận trùng (giao diện dựa vào đây để hiện nút “Vẫn ghi”). */
+export const TRUNG_GHI_NHAN = "Trùng:";
+
 export async function ghiNhan(
   p: PhienTruong,
-  v: { tuanId: string; lopId: string; hocSinhId: string | string[]; tieuChiId: string; ngay?: string; ghiChu?: string },
+  v: { tuanId: string; lopId: string; hocSinhId: string | string[]; tieuChiId: string; ngay?: string; ghiChu?: string; ghiTrung?: boolean },
   ip?: string | null,
 ): Promise<string> {
   batBuocVaiTro(p, ...NHAP_MOI_LOP, "CO_DO");
@@ -544,6 +547,20 @@ export async function ghiNhan(
       return (await c.query(`SELECT diem::text FROM diem_tuan WHERE tuan_id = $1 AND lop_id = $2 AND huy_luc IS NULL`, [v.tuanId, v.lopId])).rows[0]?.diem ?? "0";
     }
     nguoi.splice(0, nguoi.length, ...moi);
+    // Hai cờ đỏ cùng phát hiện một lỗi: cùng học sinh (hoặc cả lớp), cùng mục barem, cùng ngày đã có ghi nhận → hỏi lại.
+    if (!v.ghiTrung) {
+      const da: string[] = [];
+      for (const n of nguoi) {
+        const r = (await c.query(
+          `SELECT nd.ho_ten, to_char(g.ghi_luc AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') AS gio
+             FROM ghi_nhan g LEFT JOIN nguoi_dung nd ON nd.id = g.nguoi_ghi_id
+            WHERE g.tuan_id = $1 AND g.lop_id = $2 AND g.tieu_chi_id = $3 AND g.hoc_sinh_id IS NOT DISTINCT FROM $4::bigint
+              AND g.ngay = $5 AND g.huy_luc IS NULL ORDER BY g.ghi_luc LIMIT 1`,
+          [v.tuanId, v.lopId, v.tieuChiId, n.id, ngay])).rows[0];
+        if (r) da.push(`${n.ten ?? "Cả lớp"} (${r.ho_ten ?? "người khác"} đã ghi lúc ${r.gio})`);
+      }
+      if (da.length) throw new LoiNghiepVu(`${TRUNG_GHI_NHAN} “${tc.ten}” ngày ${ngay.slice(8, 10)}/${ngay.slice(5, 7)} đã có: ${da.join("; ")}. Nếu là lần khác, bấm “Vẫn ghi”.`);
+    }
     const ids: string[] = [];
     for (const n of nguoi) {
       ids.push(String((await c.query(
