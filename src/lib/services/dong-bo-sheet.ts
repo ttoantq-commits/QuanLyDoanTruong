@@ -275,8 +275,8 @@ async function dungLuoi(c: PoolClient, namHocId: string): Promise<Luoi> {
   const tieuDe = `BẢNG THEO DÕI THI ĐUA NĂM HỌC ${n.ten}`.toUpperCase();
   const values: (string | number)[][] = [
     [tieuDe],
-    [`${truong?.ten ?? ""} · Cập nhật ${gioVN(new Date())} · Tuần ghi "(tạm)" chưa chốt, điểm còn thay đổi. Không sửa tay: lần đồng bộ sau sẽ ghi đè.`],
-    ["STT", "Lớp", ...tuan.map((t) => `Tuần ${t.so_tuan}${tuanTam.has(String(t.id)) ? " (tạm)" : ""}`), "Tổng điểm HK1", "Tổng điểm HK2", "Cả năm"],
+    [`${truong?.ten ?? ""} · Cập nhật ${gioVN(new Date())} · Không sửa tay: lần đồng bộ sau sẽ ghi đè.`],
+    ["STT", "Lớp", ...tuan.map((t) => `Tuần ${t.so_tuan}`), "Tổng điểm HK1", "Tổng điểm HK2", "Cả năm"],
     ["", "", ...hocKy, "", "", ""],
   ];
   const lam2 = (x: number) => Math.round(x * 100) / 100;

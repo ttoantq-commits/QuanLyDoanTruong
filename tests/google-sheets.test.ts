@@ -134,12 +134,12 @@ describe("Kết nối và đồng bộ", () => {
     await ds.dongBoNgay(dt, { loai: "SAU_CHOT", tuanId: tuan[0] });
     expect(gg.xem((await fileHienTai(A.truongId))!)[4][2]).toBe(6);
   });
-  it("tuần chưa chốt: điểm tạm tính vẫn đồng bộ, cột ghi (tạm)", async () => {
+  it("tuần chưa chốt: điểm tạm tính vẫn đồng bộ, cột ghi Tuần n", async () => {
     await cd.luuDiem(dt, { tuanId: tuan[2], lopId: lop[1].id, tinhTrang: "CO_DIEM", diem: "7.5" });
     expect(await ds.yeuCauSauNhapDiem(dt, tuan[2])).toBe(true);
     expect(await ds.chayYeuCau(nc(dt))).toMatchObject({ ok: true });
     const bang = gg.xem((await fileHienTai(A.truongId))!);
-    expect(bang[2][4]).toBe("Tuần 3 (tạm)");
+    expect(bang[2][4]).toBe("Tuần 3");
     expect(bang[5][4]).toBe(7.5);
     await cd.xoaDiem(dt, { tuanId: tuan[2], lopId: lop[1].id });
   });
