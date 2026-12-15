@@ -63,9 +63,9 @@ export default async function TrangGiaoVien() {
                 <span className="text-slate-400">{i + 1}</span>
                 <span className="min-w-0"><b className="font-semibold">{g.hoTen}</b>
                   {!g.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
-                  <span className="block text-xs text-slate-500 md:hidden">{[g.cccd ? `CCCD ${g.cccd}` : "Thiếu CCCD", g.mon, g.dienThoai].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-xs text-slate-500 md:hidden">{[g.cccd ? `CCCD ${g.cccd}` : sua ? "Thiếu CCCD" : null, g.mon, g.dienThoai].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span className={`hidden tabular-nums md:block ${g.cccd ? "" : "text-amber-700"}`}>{g.cccd ?? "Thiếu"}</span>
+                <span className={`hidden tabular-nums md:block ${g.cccd ? "" : "text-amber-700"}`}>{g.cccd ?? (sua ? "Thiếu" : "")}</span>
                 <span className="hidden md:block">{g.mon ?? ""}</span>
                 <span className="hidden md:block">{g.dienThoai ?? ""}</span>
                 {sua && (

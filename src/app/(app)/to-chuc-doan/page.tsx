@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { type ThanhVienDoan, CHI_HOC_SINH, CHUC_VU, NHAN_CHUC_VU, SUA_TCD, danhSachToChucDoan } from "@/lib/services/to-chuc-doan";
+import { type ThanhVienDoan, CHI_HOC_SINH, CHUC_VU, NHAN_CHUC_VU, SUA_TCD, XEM_TCD, danhSachToChucDoan } from "@/lib/services/to-chuc-doan";
 import { danhSachGiaoVien } from "@/lib/services/giao-vien";
 import { danhSachLop } from "@/lib/services/nam-hoc";
 import { tenHocSinhTheoLop } from "@/lib/services/hoc-sinh";
@@ -40,7 +40,7 @@ function Bang({ tieuDe, ds, loc }: { tieuDe: string; ds: ThanhVienDoan[]; loc: (
 
 export default async function TrangToChucDoan() {
   const p = await batBuocDangNhap();
-  if (!coVaiTro(p, ...SUA_TCD, "BGH", "GVCN")) return <p className="the text-sm">Bạn không có quyền xem tổ chức Đoàn.</p>;
+  if (!coVaiTro(p, ...XEM_TCD)) return <p className="the text-sm">Bạn không có quyền xem tổ chức Đoàn.</p>;
   if (!p.namHoc) return <p className="the text-sm">Chưa có năm học hiện tại.</p>;
   const sua = coVaiTro(p, ...SUA_TCD);
   const [ds, gv, lop, hs, nvDs, nguoi] = await Promise.all([

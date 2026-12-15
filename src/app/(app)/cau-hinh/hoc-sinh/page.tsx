@@ -10,6 +10,7 @@ import { ChonLop } from "@/components/chon-lop";
 import { hdNhapExcelHocSinh, hdSuaHocSinh, hdThemHocSinh } from "@/app/actions/hoc-sinh";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { ngayVN } from "@/lib/dinh-dang";
+import { lopCuaToi } from "@/lib/services/to-chuc-doan";
 import { OHocSinh } from "./o-hoc-sinh";
 
 export const metadata: Metadata = { title: "Học sinh" };
@@ -17,7 +18,8 @@ export const metadata: Metadata = { title: "Học sinh" };
 export default async function TrangHocSinh({ searchParams }: { searchParams: Promise<{ lop?: string }> }) {
   const p = await batBuocDangNhap();
   if (!p.namHoc) return null;
-  const lop = await danhSachLop(p, true);
+  const pham = await lopCuaToi(p);
+  const lop = (await danhSachLop(p, true)).filter((l) => !pham || pham.has(l.id));
   if (lop.length === 0) return <p className="the text-sm">Chưa có lớp. Hãy khai báo lớp trước.</p>;
   const { lop: lopId } = await searchParams;
   const chon = lop.find((l) => l.id === lopId) ?? lop[0];

@@ -35,13 +35,35 @@ function namHoc(p: PhienTruong) {
   return p.namHoc;
 }
 
+/** Ai được xem trang Tổ chức Đoàn. */
+export const XEM_TCD: VaiTro[] = [...SUA_TCD, "BGH", "GVCN", "CO_DO", "CAN_BO_LOP"];
+/** Chức vụ cấp Đoàn trường (ai cũng thấy). */
+export const CAP_TRUONG: ChucVu[] = ["BI_THU", "PHO_BI_THU", "UV_BTV", "UV_BCH"];
+
+/**
+ * Phạm vi xem: null = cả trường (Đoàn trường, Phụ trách, Quản trị, BGH).
+ * GVCN, cờ đỏ, cán bộ lớp chỉ thấy lớp mình: lớp chủ nhiệm / lớp của vai trò / lớp của học sinh gắn với tài khoản.
+ */
+export async function lopCuaToi(p: PhienTruong): Promise<Set<string> | null> {
+  if (p.vaiTro.some((v) => (["DOAN_TRUONG", "PHU_TRACH", "QUAN_TRI_TRUONG", "BGH"] as VaiTro[]).includes(v.vaiTro))) return null;
+  const ds = new Set(p.vaiTro.filter((v) => v.lopId).map((v) => v.lopId!));
+  if (p.namHoc) {
+    const r = await giaoDich(nguCanh(p), (c) => c.query(
+      `SELECT lop_id FROM hoc_sinh WHERE nam_hoc_id = $1 AND nguoi_dung_id = $2
+       UNION SELECT lop_id FROM co_do WHERE nam_hoc_id = $1 AND nguoi_dung_id = $2 AND dang_dung`, [p.namHoc!.id, p.nguoiDung.id]));
+    for (const x of r.rows) ds.add(String(x.lop_id));
+  }
+  return ds;
+}
+
 export async function danhSachToChucDoan(p: PhienTruong): Promise<ThanhVienDoan[]> {
-  batBuocVaiTro(p, ...SUA_TCD, "BGH", "GVCN");
+  batBuocVaiTro(p, ...XEM_TCD);
   const nh = namHoc(p);
+  const pham = await lopCuaToi(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
       `SELECT cv.chuc_vu, cv.giao_vien_id, cv.hoc_sinh_id, coalesce(g.ho_ten, h.ho_ten) AS ho_ten, l.ten AS ten_lop,
-              l.khoi, length(l.ten) AS dai
+              l.khoi, length(l.ten) AS dai, h.lop_id
          FROM chuc_vu_doan cv
          LEFT JOIN giao_vien g ON g.id = cv.giao_vien_id
          LEFT JOIN hoc_sinh h ON h.id = cv.hoc_sinh_id
@@ -49,6 +71,8 @@ export async function danhSachToChucDoan(p: PhienTruong): Promise<ThanhVienDoan[
         WHERE cv.nam_hoc_id = $1`, [nh.id]);
     const theoNguoi = new Map<string, ThanhVienDoan & { khoi: number | null; dai: number }>();
     for (const x of r.rows) {
+      // Lớp khác: chỉ thấy chức vụ cấp Đoàn trường.
+      if (pham && !CAP_TRUONG.includes(x.chuc_vu) && !(x.lop_id && pham.has(String(x.lop_id)))) continue;
       const loai: "GV" | "HS" = x.giao_vien_id ? "GV" : "HS";
       const nguoiId = String(x.giao_vien_id ?? x.hoc_sinh_id);
       const k = `${loai}:${nguoiId}`;

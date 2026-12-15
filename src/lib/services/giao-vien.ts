@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { giaoDich } from "@/lib/db";
 import { LoiNghiepVu } from "@/lib/loi";
 import { ghiLichSu } from "@/lib/services/nhat-ky";
-import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
+import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
 import { HO_TEN, ID, canCccd, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
@@ -40,8 +40,9 @@ export async function danhSachGiaoVien(p: PhienTruong, chiDangDung = false): Pro
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
       `SELECT id, ho_ten, cccd, mon, dien_thoai, dang_dung FROM giao_vien WHERE nam_hoc_id = $1 ${chiDangDung ? "AND dang_dung" : ""}`, [nh.id]);
+    const day = coVaiTro(p, ...SUA_GV, "BGH"); // GVCN không xem CCCD, SĐT của người khác
     return xepTheoTen(r.rows, (x) => x.ho_ten).map((x) => ({
-      id: String(x.id), hoTen: x.ho_ten, cccd: x.cccd, mon: x.mon, dienThoai: x.dien_thoai, dangDung: x.dang_dung,
+      id: String(x.id), hoTen: x.ho_ten, cccd: day ? x.cccd : null, mon: x.mon, dienThoai: day ? x.dien_thoai : null, dangDung: x.dang_dung,
     }));
   });
 }

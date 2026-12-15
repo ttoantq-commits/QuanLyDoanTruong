@@ -13,7 +13,7 @@ import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
 import { ID, TEN_DANG_NHAP, kiemTra } from "@/lib/services/kiem-tra";
 import { ganTienTo, ganVaiTroTrongGd } from "@/lib/services/tai-khoan";
-import { SUA_TCD, tenChucVu, type ChucVu } from "@/lib/services/to-chuc-doan";
+import { SUA_TCD, XEM_TCD, lopCuaToi, tenChucVu, type ChucVu } from "@/lib/services/to-chuc-doan";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import { homNayVN, ngayVN, soSanhHoTen } from "@/lib/dinh-dang";
 import { TEN_VAI_TRO, type VaiTro } from "@/lib/vai-tro";
@@ -278,9 +278,16 @@ async function docNhiemVu(c: PoolClient, namHocId: string): Promise<NhiemVuNguoi
 }
 
 export async function danhSachNhiemVuNguoi(p: PhienTruong): Promise<NhiemVuNguoi[]> {
-  batBuocVaiTro(p, ...SUA_TCD, "BGH", "GVCN");
+  batBuocVaiTro(p, ...XEM_TCD);
   if (!p.namHoc) return [];
-  return giaoDich(nguCanh(p), (c) => docNhiemVu(c, p.namHoc!.id));
+  const pham = await lopCuaToi(p);
+  const ds = await giaoDich(nguCanh(p), (c) => docNhiemVu(c, p.namHoc!.id));
+  if (!pham) return ds;
+  // GVCN, cờ đỏ, cán bộ lớp: nhiệm vụ của lớp mình + nhiệm vụ cấp Đoàn trường.
+  const tenLop = new Set<string>();
+  const lopTen = await giaoDich(nguCanh(p), (c) => c.query(`SELECT ten FROM lop WHERE id = ANY($1)`, [[...pham]]));
+  for (const x of lopTen.rows) tenLop.add(x.ten);
+  return ds.filter((n) => (n.tenLop && tenLop.has(n.tenLop)) || n.loai === "DOAN_TRUONG" || n.loai === "PHU_TRACH");
 }
 
 // ================= Xuất danh sách tài khoản =================
