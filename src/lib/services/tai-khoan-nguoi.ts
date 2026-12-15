@@ -294,7 +294,25 @@ export async function danhSachNhiemVuNguoi(p: PhienTruong): Promise<NhiemVuNguoi
 const AN_MK = "********";
 
 /** Excel danh sách tài khoản: STT, Họ tên, Ngày sinh, Giới tính, Lớp, Tên tài khoản, Mật khẩu mặc định (* nếu đã đổi), Chức vụ, Nhiệm vụ, Từ ngày, Đến ngày, Ghi chú. */
-export async function xuatExcelTaiKhoan(p: PhienTruong): Promise<Buffer> {
+export const NHOM_TK = {
+  TAT_CA: "Tất cả", BCH: "Ban Chấp hành Đoàn trường", BGH: "Ban Giám hiệu", CO_DO: "Cờ đỏ", CAN_SU: "Ban cán sự lớp", GVCN: "Giáo viên chủ nhiệm",
+} as const;
+export type NhomTk = keyof typeof NHOM_TK;
+
+/** Tài khoản thuộc nhóm nào: theo chức vụ Đoàn, vai trò đang có hoặc nhiệm vụ đang giao. */
+function thuocNhom(nhom: NhomTk, chucVu: string[], vaiTro: string[]): boolean {
+  const co = (...a: string[]) => a.some((x) => chucVu.includes(x) || vaiTro.includes(x));
+  switch (nhom) {
+    case "BCH": return co("BI_THU", "PHO_BI_THU", "UV_BTV", "UV_BCH");
+    case "BGH": return co("BGH");
+    case "CO_DO": return co("CO_DO");
+    case "CAN_SU": return co("LOP_TRUONG", "LOP_PHO", "CAN_BO_LOP") || (co("BI_THU_CD", "PHO_BI_THU_CD") && !vaiTro.includes("GV"));
+    case "GVCN": return co("GVCN");
+    default: return true;
+  }
+}
+
+export async function xuatExcelTaiKhoan(p: PhienTruong, nhom: NhomTk = "TAT_CA"): Promise<Buffer> {
   batBuocVaiTro(p, "QUAN_TRI_TRUONG");
   const nhId = p.namHoc?.id ?? "0";
   const du = await giaoDich(nguCanh(p), async (c) => {
@@ -331,7 +349,10 @@ export async function xuatExcelTaiKhoan(p: PhienTruong): Promise<Buffer> {
     const vaiTroRieng = nv.length ? [] : du.vt.filter((x) => String(x.nguoi_dung_id) === String(n.id))
       .map((x) => `${TEN_VAI_TRO[x.vai_tro as VaiTro] ?? x.vai_tro}${x.ten_lop ? ` ${x.ten_lop}` : ""}`);
     const ghiChu = [...nv.map((x) => x.ghiChu).filter(Boolean), n.kich_hoat ? "" : "Tài khoản đang bị khóa"].filter(Boolean);
+    const maCv = du.cv.filter((x) => loai && String(loai === "GV" ? x.giao_vien_id : x.hoc_sinh_id) === nguoiId).map((x) => String(x.chuc_vu));
+    const maVt = [...du.vt.filter((x) => String(x.nguoi_dung_id) === String(n.id)).map((x) => String(x.vai_tro)), ...nv.map((x) => x.loai as string), loai ?? ""];
     return {
+      vao: thuocNhom(nhom, maCv, maVt),
       nhom: loai === "GV" ? 0 : loai === "HS" ? 1 : 2, khoi: n.khoi ?? 0, dai: n.dai ?? 0,
       o: [
         n.ho_ten as string, ngayVN(n.ngay_sinh), n.gioi_tinh ?? "", n.ten_lop ?? (loai === "GV" ? "Giáo viên" : ""), n.ten_dang_nhap as string,
@@ -343,13 +364,13 @@ export async function xuatExcelTaiKhoan(p: PhienTruong): Promise<Buffer> {
         ghiChu.join("\n"),
       ],
     };
-  }).sort((a, b) => a.nhom - b.nhom || a.khoi - b.khoi || a.dai - b.dai || String(a.o[3]).localeCompare(String(b.o[3])) || soSanhHoTen(a.o[0], b.o[0]));
+  }).filter((h) => h.vao).sort((a, b) => a.nhom - b.nhom || a.khoi - b.khoi || a.dai - b.dai || String(a.o[3]).localeCompare(String(b.o[3])) || soSanhHoTen(a.o[0], b.o[0]));
 
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Tài khoản");
   const font = { name: "Times New Roman", size: 13 };
   const tieuDe = ["STT", "Họ tên", "Ngày sinh", "Giới tính", "Lớp", "Tên tài khoản", "Mật khẩu mặc định", "Chức vụ", "Nhiệm vụ", "Từ ngày", "Đến ngày", "Ghi chú"];
-  ws.addRow([`DANH SÁCH TÀI KHOẢN – ${p.truong.ten.toUpperCase()}`]).font = { ...font, bold: true };
+  ws.addRow([`DANH SÁCH TÀI KHOẢN${nhom === "TAT_CA" ? "" : ` ${NHOM_TK[nhom].toUpperCase()}`} – ${p.truong.ten.toUpperCase()}`]).font = { ...font, bold: true };
   ws.mergeCells(1, 1, 1, tieuDe.length);
   ws.getCell(1, 1).alignment = { horizontal: "center" };
   ws.addRow([`Mật khẩu mặc định chỉ hiện khi người dùng chưa đổi; đã đổi thì hiện ${AN_MK}. Đăng nhập lần đầu phải đổi mật khẩu.`]).font = { ...font, italic: true };

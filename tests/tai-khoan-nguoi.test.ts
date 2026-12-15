@@ -104,6 +104,17 @@ describe("Tài khoản theo người", () => {
     expect(db[9]).toBe("Cờ đỏ\nPhát thanh măng non");
     expect(db[12]).toBe("Đợt 1");
 
+    // Xuất theo nhóm: Cờ đỏ chỉ có Bình; GVCN chỉ có Hoa; BGH trống.
+    const tenTheoNhom = async (nhom: tkn.NhomTk) => {
+      const w = new ExcelJS.Workbook();
+      await w.xlsx.load((await tkn.xuatExcelTaiKhoan(qtt, nhom)) as unknown as ArrayBuffer);
+      const t = w.worksheets[0];
+      return Array.from({ length: t.rowCount - 3 }, (_, i) => t.getRow(i + 4).getCell(6).value);
+    };
+    expect(await tenTheoNhom("CO_DO")).toEqual([`${ma()}.binh10a1`]);
+    expect(await tenTheoNhom("GVCN")).toEqual([r.tenDangNhap]);
+    expect(await tenTheoNhom("BGH")).toEqual([]);
+
     // Bỏ nhiệm vụ GVCN → thu hồi vai trò.
     await tkn.boNhiemVuNguoi(qtt, ds[1].id);
     expect((await dangNhapLai(A.ma, r.tenDangNhap, "MatKhauMoi999")).phien.vaiTro).toEqual([]);
