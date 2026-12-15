@@ -28,7 +28,7 @@ export default async function TaiKhoanCuaToi() {
       </section>
       <section className="the">
         <FormHanhDong action={hanhDongSuaHoTenCuaToi} className="space-y-2">
-          <label className="nhan" htmlFor="hoTen">Họ và tên (hiện trong báo cáo, chữ ký)</label>
+          <label className="nhan" htmlFor="hoTen">Họ và tên</label>
           <input id="hoTen" name="hoTen" className="o-nhap" required maxLength={100} defaultValue={p.nguoiDung.hoTen} />
           <NutGui className="nut-chinh">Lưu họ tên</NutGui>
         </FormHanhDong>
