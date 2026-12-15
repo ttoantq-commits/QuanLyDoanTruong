@@ -2,17 +2,18 @@
 export const MAU = { xanh: "#257de0", cam: "#f47230", ngoc: "#00b894", vang: "#f2a600", hong: "#ee7fac", tim: "#6a4ce2", xam: "#a3a3a3" };
 export const so = (x: number) => (Math.round(x * 100) / 100).toLocaleString("vi-VN");
 
-/** Màu xếp hạng: hạng 1/2/3 xanh lá đậm → nhạt; 3 hạng cuối đỏ, lớp cuối cùng đậm nhất. Dense rank; trùng thì ưu tiên nhóm đầu. */
-export const MAU_DAU = ["#15803d", "#22c55e", "#86d9a3"], MAU_CUOI = ["#b91c1c", "#ef4444", "#f6a3a3"];
-/** Nền ô bảng tương ứng (đậm → nhạt). */
-export const NEN_DAU = ["bg-green-200", "bg-green-100", "bg-green-50"], NEN_CUOI = ["bg-red-200", "bg-red-100", "bg-red-50"];
-export type MucHang = { nhom: "dau" | "cuoi"; muc: number };
-export function mucHang(hang: number | null | undefined, hangCuoi: number): MucHang | null {
-  if (hang == null || hangCuoi <= 3) return null;
-  if (hang <= 3) return { nhom: "dau", muc: hang - 1 };
-  if (hang >= hangCuoi - 2) return { nhom: "cuoi", muc: hangCuoi - hang };
-  return null;
+/** Dải màu xếp hạng liền mạch: hạng 1 xanh lá đậm → giữa vàng (hòa xanh + đỏ) → hạng cuối đỏ đậm. */
+export const DAI_HANG = ["#006837", "#1a9850", "#66bd63", "#a6d96a", "#e3c934", "#fdae61", "#f46d43", "#d73027", "#a50026"];
+function tron(a: string, b: string, t: number) {
+  const p = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return "#" + x.map((v, k) => Math.round(v + (y[k] - v) * t).toString(16).padStart(2, "0")).join("");
 }
-export const mauHang = (m: MucHang | null) => (m ? (m.nhom === "dau" ? MAU_DAU : MAU_CUOI)[m.muc] : null);
-export const nenHang = (m: MucHang | null) => (m ? (m.nhom === "dau" ? NEN_DAU : NEN_CUOI)[m.muc] : "");
-export const TEN_CUOI = ["Hạng cuối", "Áp chót", "Thứ 3 từ dưới"];
+/** Màu theo vị trí hạng (dense rank) trong khoảng 1..hangCuoi. */
+export function mauTheoHang(hang: number | null | undefined, hangCuoi: number): string | null {
+  if (hang == null || hangCuoi < 2) return null;
+  const t = (Math.min(Math.max(hang, 1), hangCuoi) - 1) / (hangCuoi - 1) * (DAI_HANG.length - 1);
+  const k = Math.min(Math.floor(t), DAI_HANG.length - 2);
+  return tron(DAI_HANG[k], DAI_HANG[k + 1], t - k);
+}
+export const DAI_CSS = `linear-gradient(to right, ${DAI_HANG.join(", ")})`;
