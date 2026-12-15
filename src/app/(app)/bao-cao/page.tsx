@@ -13,6 +13,8 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdGuiBaoCao, hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi, hdTuDienNhanXet } from "@/app/actions/bao-cao";
 import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
+import { docMauBaoCao } from "@/lib/services/mau-bao-cao";
+import { KhoiMauBaoCao } from "@/components/khoi-mau-bao-cao";
 
 export const metadata: Metadata = { title: "Báo cáo tuần" };
 
@@ -50,6 +52,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   const { tuan } = await searchParams;
   const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
   const bc = await baoCaoTuan(p, chon.id);
+  const mau = bc.laQuanTri ? await docMauBaoCao(p) : null;
   const thieu = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await kiemTraThieu(p, "TUAN", chon.id) : [];
   if (bc.chuaGui) return (
     <div className="space-y-4">
@@ -87,6 +90,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-xs text-slate-500">Lấy từ điểm, xếp hạng, việc tốt, vi phạm, điểm học tập (vd 03 điểm 10¹) do cờ đỏ ghi nhận; họ tên – lớp ghi ở phần chú thích cuối báo cáo. Có thể nhập thêm ý rồi bấm lại: máy sẽ sắp xếp lại phần số liệu và giữ ý bạn nhập.</p>
           </FormHanhDong>
         )}
+        {mau && <KhoiMauBaoCao m={mau} />}
         {bc.laQuanTri ? (
           <FormHanhDong action={hdLuuNhanXetChung} className="space-y-3 print:hidden">
             <input type="hidden" name="tuanId" value={bc.tuan.id} />

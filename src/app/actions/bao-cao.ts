@@ -104,3 +104,25 @@ export const hdGopYBarem = async (_: KetQua, f: FormData) =>
     await tn.gopYBarem(p, s(f, "tieuChi") || null, s(f, "noiDung"));
     return "Đã gửi góp ý tới Đoàn trường. Câu trả lời sẽ hiện trong Tin nhắn › Riêng.";
   });
+
+// ---------- Mẫu báo cáo tuần (học từ file Word) ----------
+export const hdNhapMauWord = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { nhapMauTuWord } = await import("@/lib/services/mau-bao-cao");
+    const ds = f.getAll("tep").filter((x): x is File => x instanceof File && x.size > 0);
+    const r = await nhapMauTuWord(p, await Promise.all(ds.map(async (x) => ({ ten: x.name, buf: await x.arrayBuffer() }))), ip);
+    return `Đã đọc ${ds.length} file, nhận ra ${r.soTruong}/${r.tongTruong} dòng mẫu. Kiểm tra, sửa các dòng bên dưới rồi bấm Lưu mẫu. Lần Tự điền tới sẽ viết theo mẫu này.`;
+  });
+export const hdLuuMau = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const { luuMauBaoCao } = await import("@/lib/services/mau-bao-cao");
+    await luuMauBaoCao(p, Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])), ip);
+    return "Đã lưu mẫu báo cáo. Bấm Tự điền để viết lại báo cáo theo mẫu.";
+  });
+export const hdBoMau = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    void f;
+    const { boMauBaoCao } = await import("@/lib/services/mau-bao-cao");
+    await boMauBaoCao(p, ip);
+    return "Đã bỏ mẫu, Tự điền quay về cách viết mặc định.";
+  });

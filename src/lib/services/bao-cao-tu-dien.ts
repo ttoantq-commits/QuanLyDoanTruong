@@ -4,6 +4,7 @@ import type { BaoCaoTuan, MucThongKe } from "@/lib/services/bao-cao";
 import type { BaoCaoKy } from "@/lib/services/bao-cao-ky";
 import { ngayVN } from "@/lib/dinh-dang";
 import { baHangDau, moTaDiem, noiBatThuHang, topVaCuoi } from "@/lib/services/thu-hang";
+import { MAU_MAC_DINH, dien, type MauBaoCao } from "@/lib/services/mau-bao-cao";
 
 export type BanTuDien = { nhanXetChung: string; uuDiem: string; hanChe: string; chuThich: string };
 
@@ -53,7 +54,7 @@ export function gopTuDong(cu: Partial<BanTuDien> | null | undefined, moi: BanTuD
   return { nhanXetChung: g(cu?.nhanXetChung, moi.nhanXetChung), uuDiem: g(cu?.uuDiem, moi.uuDiem), hanChe: g(cu?.hanChe, moi.hanChe), chuThich: moi.chuThich };
 }
 
-export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null): BanTuDien {
+export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null, mau: MauBaoCao = MAU_MAC_DINH): BanTuDien {
   const chuThich: string[] = [];
   const lay = (k: keyof DongTK) => bc.dong.flatMap((d) => d.thongKe[k].map((x) => ({ ...x, lop: d.tenLop })));
   type DongTK = BaoCaoTuan["dong"][number]["thongKe"];
@@ -68,10 +69,14 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
 
   // ---- Nhận xét chung
   const nx: string[] = [];
-  nx.push(`Trong ${bc.tuan.ten.toLowerCase()} (từ ngày ${ngayVN(bc.tuan.tuNgay)} đến ngày ${ngayVN(bc.tuan.denNgay)}), đội cờ đỏ đã theo dõi, chấm điểm thi đua ${coDiem.length}/${bc.dong.length} lớp${tb !== null ? `; điểm trung bình toàn trường đạt ${diemVN(tb)} điểm` : ""}.`);
+  const gtTuan = { tuan: bc.tuan.ten.toLowerCase(), tu_ngay: ngayVN(bc.tuan.tuNgay), den_ngay: ngayVN(bc.tuan.denNgay), so_lop_cham: coDiem.length, tong_lop: bc.dong.length };
+  let moDau = dien(mau.moDau, { ...gtTuan, diem_tb: tb !== null ? diemVN(tb) : null });
+  if (tb === null) moDau = moDau.replace(/[;,]\s*[^;,]*\s+điểm\.?$/, ".").replace(/\s+\./, ".");
+  nx.push(moDau);
   const hang3 = baHangDau(coDiem);
   if (hang3) nx.push(hang3);
   if (khongCham.length) nx.push(`Không chấm điểm: ${khongCham.join(", ")}.`);
+  if (mau.ketLuan.trim()) nx.push(dien(mau.ketLuan, gtTuan));
 
   // ---- Ưu điểm / Hạn chế: chi tiết từng lớp, tách Nền nếp / Học tập, ghi rõ nội dung, số lượt, học sinh (từ ghi nhận của cờ đỏ)
   const tenHs = (x: MucThongKe) => (x.hoTen === "(Cả lớp)" ? "tập thể lớp" : x.hoTen);
@@ -88,20 +93,23 @@ export function tuDienBaoCao(bc: BaoCaoTuan, truoc?: Partial<BanTuDien> | null):
         return `${hai(g.n)} ${thuong(nd)}${ten.length ? ` (${ten.join(", ")})` : ""}`;
       }).join("; ");
   };
-  const tieuDeLop = (d: BaoCaoTuan["dong"][number]) =>
-    `- Lớp ${d.tenLop}${d.tinhTrang === "CO_DIEM" && d.diem !== null && d.hang ? ` (xếp thứ ${d.hang === 1 ? "nhất" : d.hang})` : ""}:`;
+  const tieuDeLop = (d: BaoCaoTuan["dong"][number]) => {
+    const coHang = d.tinhTrang === "CO_DIEM" && d.diem !== null && d.hang;
+    if (!coHang) return `${mau.dongLop.split("{lop}")[0]}${d.tenLop}:`;
+    return dien(mau.dongLop, { lop: d.tenLop, hang: d.hang === 1 ? "nhất" : d.hang, hang_so: d.hang, diem: d.diem !== null ? diemVN(d.diem) : null });
+  };
   const tc = topVaCuoi(bc.dong);
   const uu: string[] = [];
-  if (tc.top.length) uu.push(`- Ba tập thể dẫn đầu: ${moTaDiem(tc.top)}.`);
+  if (tc.top.length) uu.push(dien(mau.dongDauBang, { ds: moTaDiem(tc.top) }));
   const han: string[] = [];
-  if (tc.cuoi.length) han.push(`- Ba tập thể xếp cuối: ${moTaDiem(tc.cuoi)}.`);
+  if (tc.cuoi.length) han.push(dien(mau.dongCuoiBang, { ds: moTaDiem(tc.cuoi) }));
   const khongViPham: string[] = [];
   for (const d of bc.dong) {
     const nnTot = chiTiet(d.thongKe.viecTot), htTot = chiTiet(d.thongKe.hocTapTot);
     const nnXau = chiTiet(d.thongKe.viPham), htXau = chiTiet(d.thongKe.hocTapKem);
-    if (nnTot || htTot) uu.push([tieuDeLop(d), nnTot && `  + Nền nếp, việc tốt: ${nnTot}.`, htTot && `  + Học tập: ${htTot}.`].filter(Boolean).join("\n"));
+    if (nnTot || htTot) uu.push([tieuDeLop(d), nnTot && `  ${mau.nhanNenNepTot} ${nnTot}.`, htTot && `  ${mau.nhanHocTapTot} ${htTot}.`].filter(Boolean).join("\n"));
     else if (d.tinhTrang === "CO_DIEM" && !nnXau && !htXau) khongViPham.push(d.tenLop);
-    if (nnXau || htXau) han.push([tieuDeLop(d), nnXau && `  + Nền nếp: ${nnXau}.`, htXau && `  + Học tập: ${htXau}.`].filter(Boolean).join("\n"));
+    if (nnXau || htXau) han.push([tieuDeLop(d), nnXau && `  ${mau.nhanNenNep} ${nnXau}.`, htXau && `  ${mau.nhanHocTap} ${htXau}.`].filter(Boolean).join("\n"));
   }
   if (khongViPham.length) uu.push(`- Lớp thực hiện tốt nền nếp, không có vi phạm: ${khongViPham.join(", ")}.`);
   const coGhiNhan = tong(viecTot) + tong(hocTot) + tong(viPham) + tong(hocKem) > 0;
