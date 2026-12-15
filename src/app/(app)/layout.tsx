@@ -7,6 +7,7 @@ import { ChuongThongBao } from "@/components/chuong-thong-bao";
 import { tenDonViDoan } from "@/lib/services/thong-tin-truong";
 import { canBoSungEmail } from "@/lib/services/dong-bo-sheet";
 import { redirect } from "next/navigation";
+import { SCRIPT_CO_CHU } from "@/lib/co-chu";
 
 export default async function BoCucUngDung({ children }: { children: React.ReactNode }) {
   const p = await batBuocDangNhap();
@@ -15,7 +16,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
   const muc = MENU.filter((m) => (!m.vaiTro || p.vaiTro.some((v) => m.vaiTro!.includes(v.vaiTro))) && !(m.anVoi && p.vaiTro.some((v) => m.anVoi!.includes(v.vaiTro))));
   return (
     <div className="khung-app min-h-dvh">
-      <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("an-menu")==="1")document.documentElement.classList.add("an-menu")}catch(e){}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("an-menu")==="1")document.documentElement.classList.add("an-menu")}catch(e){}` + SCRIPT_CO_CHU }} />
       <header className="sticky top-0 z-40 bg-doan text-white shadow-sm print:hidden">
         <div className="px-4">
           <div className="flex h-14 items-center justify-between gap-3">
