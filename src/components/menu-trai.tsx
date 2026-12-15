@@ -68,10 +68,6 @@ export function MenuTrai({ muc, tieuDe, phuDe, coQtht = false }: { muc: MucMenu[
                 <BieuTuongIcon ten="khoa" />Quản trị hệ thống
               </Link>
             )}
-            <Link href="/doi-mat-khau"
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium ${d === "/doi-mat-khau" ? "bg-blue-50 text-doan" : "hover:bg-slate-50"}`}>
-              <BieuTuongIcon ten="khoa" />Đổi mật khẩu
-            </Link>
             <button className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium text-red-700 hover:bg-red-50">
               <BieuTuongIcon ten="thoat" />Đăng xuất
             </button>
