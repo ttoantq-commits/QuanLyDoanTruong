@@ -54,7 +54,7 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Pro
       </section>
       <section className="the space-y-3">
         <h2 className="font-bold">Góp ý kế hoạch ({kh.gopY.length})</h2>
-        {nhanHan && <p className={`rounded-lg px-3 py-2 text-sm ${hetHan ? "bg-red-50 text-red-700" : "bg-blue-50 text-doan"}`}><Icon ten="dong-ho" /> Thời gian góp ý đến: <b>{nhanHan}</b>{hetHan ? " (đã hết hạn)" : ""}</p>}
+        {nhanHan && (!kh.suaDuoc || hetHan) && <p className={`rounded-lg px-3 py-2 text-sm ${hetHan ? "bg-red-50 text-red-700" : "bg-blue-50 text-doan"}`}><Icon ten="dong-ho" /> Thời gian góp ý đến: <b>{nhanHan}</b>{hetHan ? " (đã hết hạn)" : ""}</p>}
         {kh.gopY.map((g) => (
           <div key={g.id} className="rounded-lg bg-slate-50 p-2 text-sm">
             <div><b>{g.nguoiGui}</b> <span className="text-xs text-slate-500">{gioVN(g.guiLuc)}</span></div>
