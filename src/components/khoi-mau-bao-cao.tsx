@@ -4,13 +4,14 @@ import { NutGui } from "@/components/nut-gui";
 import { hdBoMau, hdLuuMau, hdNhapMauWord } from "@/app/actions/bao-cao";
 import { NHAN_TRUONG_MAU, type MauBaoCao, type MauDaLuu } from "@/lib/services/mau-bao-cao";
 import { gioVN } from "@/lib/dinh-dang";
+import { Icon } from "@/components/bieu-tuong";
 
 export function KhoiMauBaoCao({ m }: { m: MauDaLuu }) {
   const truong = Object.keys(NHAN_TRUONG_MAU) as (keyof MauBaoCao)[];
   return (
     <details className="rounded-lg border border-slate-200 p-3 print:hidden">
       <summary className="cursor-pointer text-sm font-semibold text-doan">
-        📄 Mẫu báo cáo của trường {m.daCo ? `(đang dùng${m.tenTep ? `: ${m.tenTep}` : ""})` : "(chưa có, đang viết theo mặc định)"}
+        <Icon ten="tep" /> Mẫu báo cáo của trường {m.daCo ? `(đang dùng${m.tenTep ? `: ${m.tenTep}` : ""})` : "(chưa có, đang viết theo mặc định)"}
       </summary>
       <div className="mt-3 space-y-4">
         <FormHanhDong action={hdNhapMauWord} className="space-y-2">

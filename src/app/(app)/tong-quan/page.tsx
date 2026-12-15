@@ -14,6 +14,7 @@ import { diemVN, gioVN, homNayVN, ngayVN, thuVN } from "@/lib/dinh-dang";
 import { TEN_KY_TQ, lopCuaToi, soLieuCoDo, soLieuQuanTri, soLieuTongQuan, xemToanTruong, type KyTongQuan } from "@/lib/services/tong-quan-so-lieu";
 import { KhoiCoDo, KhoiLop, KhoiQuanTri, KhoiToanTruong } from "@/components/khoi-so-lieu";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
+import { Icon } from "@/components/bieu-tuong";
 
 const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
   { ma: "CHUA_CHAM", ten: "chưa chấm", mau: "bg-red-100 text-red-800",
@@ -76,7 +77,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
 
       {nvCuaToi.length > 0 && (
         <section id="nhiem-vu" className="the space-y-2 border-amber-300 p-0">
-          <h2 className="px-4 pt-3 font-bold">📌 Nhiệm vụ được giao ({nvCuaToi.filter((x) => !x.daXong).length} chưa xong)</h2>
+          <h2 className="px-4 pt-3 font-bold"><Icon ten="ghim" /> Nhiệm vụ được giao ({nvCuaToi.filter((x) => !x.daXong).length} chưa xong)</h2>
           <ul className="divide-y divide-slate-100">
             {nvCuaToi.map((n) => (
               <li key={n.id} className={`flex items-start gap-3 px-4 py-2 text-sm ${n.daXong ? "text-slate-400" : ""}`}>
@@ -126,7 +127,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
 
       {quanTri && tuan && tienDo.length === 0 && (
         <p className="the border-red-300 bg-red-50 text-sm text-red-800">
-          ⚠ {tuan.ten} chưa có phân công cờ đỏ (cần ít nhất 2 lớp đang hoạt động, tuần chưa chốt). <Link className="font-semibold underline" href={`/phan-cong?tuan=${tuan.id}`}>Mở trang Phân công</Link>
+          <Icon ten="canh-bao" /> {tuan.ten} chưa có phân công cờ đỏ (cần ít nhất 2 lớp đang hoạt động, tuần chưa chốt). <Link className="font-semibold underline" href={`/phan-cong?tuan=${tuan.id}`}>Mở trang Phân công</Link>
         </p>
       )}
 

@@ -41,7 +41,7 @@ function kiemTraTep(ds: TepMoi[]) {
   }
 }
 const noiDungHoacTep = (noiDung: string, tep: TepMoi[]) =>
-  !noiDung.trim() && tep.length ? `📎 ${tep.map((t) => t.ten).join(", ")}`.slice(0, 2000) : noiDung;
+  !noiDung.trim() && tep.length ? `Tệp đính kèm: ${tep.map((t) => t.ten).join(", ")}`.slice(0, 2000) : noiDung;
 
 async function luuTep(c: import("pg").PoolClient, truongId: string, tinNhanId: string, tep: TepMoi[]) {
   for (const t of tep) {

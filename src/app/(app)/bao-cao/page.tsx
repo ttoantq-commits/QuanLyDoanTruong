@@ -15,6 +15,7 @@ import { hdGuiBaoCao, hdGuiPhanHoi, hdLuuNhanXetChung, hdTraLoiPhanHoi, hdTuDien
 import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 import { docMauBaoCao } from "@/lib/services/mau-bao-cao";
 import { KhoiMauBaoCao } from "@/components/khoi-mau-bao-cao";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Báo cáo tuần" };
 
@@ -86,7 +87,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           <FormHanhDong action={hdTuDienNhanXet} className="print:hidden"
             xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế và chú thích từ số liệu chấm của tuần. Các dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
             <input type="hidden" name="tuanId" value={bc.tuan.id} />
-            <NutGui className="nut-phu">✨ Tự điền từ số liệu tuần</NutGui>
+            <NutGui className="nut-phu"><Icon ten="lap-lanh" /> Tự điền từ số liệu tuần</NutGui>
             <p className="mt-1 text-xs text-slate-500">Lấy từ điểm, xếp hạng, việc tốt, vi phạm, điểm học tập (vd 03 điểm 10¹) do cờ đỏ ghi nhận; họ tên – lớp ghi ở phần chú thích cuối báo cáo. Có thể nhập thêm ý rồi bấm lại: máy sẽ sắp xếp lại phần số liệu và giữ ý bạn nhập.</p>
           </FormHanhDong>
         )}
@@ -161,7 +162,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
 
       <details className="xem-gop-y the p-0 print:hidden" id="gop-y">
         <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 font-bold">
-          <span>💬 Xem góp ý của giáo viên ({bc.gopY.length})</span>
+          <span><Icon ten="chat" /> Xem góp ý của giáo viên ({bc.gopY.length})</span>
           <span className="text-xs font-normal text-doan">thu gọn / mở</span>
         </summary>
         <div className="space-y-3 border-t border-slate-100 px-4 py-3">

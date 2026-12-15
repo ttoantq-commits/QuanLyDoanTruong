@@ -9,6 +9,7 @@ import { ChonTuan } from "@/components/chon-tuan";
 import { ChonCheDoNhap } from "@/components/chon-che-do-nhap";
 import { hdLuuTongKet, hdNhapExcelTongKet } from "@/app/actions/cham-diem";
 import { diemVN } from "@/lib/dinh-dang";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Nhập điểm tuần" };
 
@@ -43,7 +44,7 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
           {b.tuan.daChot && <span className="huy-hieu ml-2 bg-slate-800 text-white">Đã chốt</span>}
         </p>
         {b.tuan.daChot ? (
-          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm">🔒 Tuần đã chốt nên không sửa được điểm. Muốn sửa, hãy đề nghị mở chốt ở chế độ <b>Chi tiết</b>.</p>
+          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm"><Icon ten="khoa" /> Tuần đã chốt nên không sửa được điểm. Muốn sửa, hãy đề nghị mở chốt ở chế độ <b>Chi tiết</b>.</p>
         ) : (
         <FormHanhDong action={hdLuuTongKet} className="space-y-3">
           <input type="hidden" name="tuanId" value={b.tuan.id} />
@@ -75,7 +76,7 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
           <li>Điền điểm tổng kết vào các ô; ô để trống thì giữ nguyên.</li>
           <li>Tải file lên. Nếu file có lỗi (sai tên lớp, điểm không hợp lệ) thì chưa nhập gì và báo rõ lỗi ở hàng nào.</li>
         </ol>
-        <a href="/api/mau-tong-ket" className="nut-phu nut-nho">⬇ Tải file mẫu</a>
+        <a href="/api/mau-tong-ket" className="nut-phu nut-nho"><Icon ten="tai-xuong" /> Tải file mẫu</a>
         <FormHanhDong action={hdNhapExcelTongKet} xoaSauKhiXong className="space-y-3">
           <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />

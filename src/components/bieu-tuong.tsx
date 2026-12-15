@@ -35,3 +35,28 @@ export function BieuTuongIcon({ ten, className = "h-6 w-6" }: { ten: BieuTuong |
     </svg>
   );
 }
+
+// Biểu tượng nhỏ dùng trong nút / dòng chữ (thay cho emoji).
+const NHO = {
+  lich: DUONG.lich,
+  "dong-ho": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
+  ghim: "M9 4h6l-1 6 3 3H7l3-3zM12 13v8",
+  kep: "M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7",
+  khoa: DUONG.khoa,
+  "mo-khoa": "M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2M12 15v2",
+  "tai-xuong": "M12 3v12M7 10l5 5 5-5M5 21h14",
+  "canh-bao": "M12 3 2 20h20zM12 10v4M12 17h.01",
+  "lap-lanh": "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z",
+  tep: DUONG["bao-cao"],
+  chat: DUONG.chat,
+} as const;
+export type TenIcon = keyof typeof NHO;
+
+/** Icon nét nhỏ đi cùng chữ, cao bằng dòng chữ. */
+export function Icon({ ten, className = "inline-block h-[1.1em] w-[1.1em] shrink-0 align-[-0.2em]" }: { ten: TenIcon; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={NHO[ten]} />
+    </svg>
+  );
+}

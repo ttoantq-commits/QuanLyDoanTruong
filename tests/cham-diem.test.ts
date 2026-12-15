@@ -481,7 +481,7 @@ describe("Tệp đính kèm tin nhắn", () => {
     const png = Buffer.from("89504e470d0a1a0a", "hex");
     await tn.guiNhom(cd1, "", [{ ten: "anh.png", loai: "image/png", duLieu: png }]);
     const m = (await tn.docNhom(ptA)).at(-1)!;
-    expect(m.noiDung).toBe("📎 anh.png");
+    expect(m.noiDung).toBe("Tệp đính kèm: anh.png");
     expect(m.tep[0]).toMatchObject({ ten: "anh.png", kichThuoc: png.length });
     expect((await tn.docTep(cd2, m.tep[0].id)).duLieu.equals(png)).toBe(true);
     await tn.guiRieng(cd1, cd1.nguoiDung.id, "Biên bản", [{ ten: "bb.pdf", loai: "application/pdf", duLieu: Buffer.from("%PDF-1.4") }]);

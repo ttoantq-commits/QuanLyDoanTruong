@@ -4,6 +4,7 @@ import { NutGui } from "@/components/nut-gui";
 import { hdChotTuan, hdMoChot } from "@/app/actions/cham-diem";
 import type { TrangThaiChot } from "@/lib/services/chot-tuan";
 import { gioVN } from "@/lib/dinh-dang";
+import { Icon } from "@/components/bieu-tuong";
 
 export function KhoiChotTuan({ tuanId, tenTuan, tt, soChua }: { tuanId: string; tenTuan: string; tt: TrangThaiChot; soChua: number }) {
   return (
@@ -18,16 +19,16 @@ export function KhoiChotTuan({ tuanId, tenTuan, tt, soChua }: { tuanId: string; 
           {tt.duocChot && (
             <FormHanhDong action={hdChotTuan} xacNhan={`Chốt kết quả ${tenTuan}?`}>
               <input type="hidden" name="tuanId" value={tuanId} />
-              <NutGui className="nut-chinh">🔒 Chốt tuần</NutGui>
+              <NutGui className="nut-chinh"><Icon ten="khoa" /> Chốt tuần</NutGui>
             </FormHanhDong>
           )}
         </>
       ) : (
         <>
-          <div className="font-semibold">🔒 {tenTuan} đã chốt{tt.phienBan && <span className="font-normal text-slate-600"> · {tt.phienBan.nguoiChot}, {gioVN(tt.phienBan.chotLuc)}{tt.phienBan.so > 1 ? ` (lần ${tt.phienBan.so})` : ""}</span>}</div>
+          <div className="font-semibold"><Icon ten="khoa" /> {tenTuan} đã chốt{tt.phienBan && <span className="font-normal text-slate-600"> · {tt.phienBan.nguoiChot}, {gioVN(tt.phienBan.chotLuc)}{tt.phienBan.so > 1 ? ` (lần ${tt.phienBan.so})` : ""}</span>}</div>
           {tt.duocChot && (
             <details>
-              <summary className="cursor-pointer text-doan">🔓 Mở chốt để sửa điểm</summary>
+              <summary className="cursor-pointer text-doan"><Icon ten="mo-khoa" /> Mở chốt để sửa điểm</summary>
               <FormHanhDong action={hdMoChot} className="mt-2 space-y-2" xacNhan={`Mở chốt ${tenTuan}?`}>
                 <input type="hidden" name="tuanId" value={tuanId} />
                 <textarea name="lyDo" required minLength={5} maxLength={500} rows={2} className="o-nhap w-full" placeholder="Lý do mở chốt (ít nhất 5 ký tự, ghi vào nhật ký)" />

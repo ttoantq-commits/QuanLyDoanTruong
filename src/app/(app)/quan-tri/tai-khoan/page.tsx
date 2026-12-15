@@ -12,6 +12,7 @@ import {
 import { ChonVaiTro } from "./chon-vai-tro";
 import { FormTaoTaiKhoan } from "./form-tao";
 import { matKhauMacDinh, nguoiDeChon } from "@/lib/services/tai-khoan-nguoi";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
@@ -30,7 +31,7 @@ export default async function TrangTaiKhoan() {
             <select name="nhom" className="o-nhap w-auto py-1.5 text-sm" defaultValue="TAT_CA" aria-label="Nhóm tài khoản">
               {Object.entries(NHOM_TK).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
             </select>
-            <button type="submit" className="nut-phu nut-nho">⬇ Xuất Excel</button>
+            <button type="submit" className="nut-phu nut-nho"><Icon ten="tai-xuong" /> Xuất Excel</button>
           </form>
         </div>
         <details>

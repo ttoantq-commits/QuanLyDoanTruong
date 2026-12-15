@@ -12,6 +12,7 @@ import { coVaiTro } from "@/lib/services/phan-quyen";
 import { ngayVN } from "@/lib/dinh-dang";
 import { lopCuaToi } from "@/lib/services/to-chuc-doan";
 import { OHocSinh } from "./o-hoc-sinh";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Học sinh" };
 
@@ -36,7 +37,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
             Cột: <b>STT, Họ và tên, Lớp, Ngày sinh, Giới tính, CCCD, Địa chỉ, Đoàn viên, Chỗ ở, Ghi chú</b>. CCCD bắt buộc. Ngày sinh dd/mm/yyyy.
             Trùng CCCD thì cập nhật, chưa có thì thêm. Có lỗi thì không ghi dòng nào.
           </p>
-          <a href="/api/mau-hoc-sinh" className="nut-phu nut-nho mb-2">⬇ Tải file mẫu</a>
+          <a href="/api/mau-hoc-sinh" className="nut-phu nut-nho mb-2"><Icon ten="tai-xuong" /> Tải file mẫu</a>
           <FormHanhDong action={hdNhapExcelHocSinh} xoaSauKhiXong className="space-y-3">
             <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />

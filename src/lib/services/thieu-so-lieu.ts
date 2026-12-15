@@ -47,5 +47,5 @@ export function cauHoiThieu(ds: ThieuTuan[], viec: string): string | undefined {
     if (t.chuaCoBaoCao.length) dong.push(`  • ${t.chuaCoBaoCao.length} lớp chưa có báo cáo cờ đỏ: ${ds6(t.chuaCoBaoCao)}`);
   }
   if (ds.length > 8) dong.push(`… và ${ds.length - 8} tuần khác còn thiếu.`);
-  return `⚠ SỐ LIỆU CHƯA ĐỦ\n\n${dong.join("\n")}\n\nBáo cáo sẽ thiếu số liệu của các lớp trên. Bạn vẫn muốn ${viec}?`;
+  return `SỐ LIỆU CHƯA ĐỦ\n\n${dong.join("\n")}\n\nBáo cáo sẽ thiếu số liệu của các lớp trên. Bạn vẫn muốn ${viec}?`;
 }

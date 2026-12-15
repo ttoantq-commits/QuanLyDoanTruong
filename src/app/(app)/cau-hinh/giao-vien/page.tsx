@@ -6,6 +6,7 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuLuu } from "@/components/chon-tu-luu";
 import { hdDatLopChuNhiem, hdNhapExcelGiaoVien, hdSuaGiaoVien, hdThemBoMon, hdThemGiaoVien, hdXoaBoMon, hdXoaGiaoVien } from "@/app/actions/giao-vien";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Giáo viên" };
 
@@ -45,7 +46,7 @@ export default async function TrangGiaoVien() {
           <summary className="cursor-pointer font-bold text-doan">＋ Cập nhật theo file Excel</summary>
           <div className="mt-3 space-y-2">
           <p className="text-xs text-slate-500">Tải về, sửa / thêm dòng (cột CCCD bắt buộc), rồi tải lên.</p>
-          <a href="/api/giao-vien-excel" className="nut-phu nut-nho">⬇ Tải danh sách mẫu</a>
+          <a href="/api/giao-vien-excel" className="nut-phu nut-nho"><Icon ten="tai-xuong" /> Tải danh sách mẫu</a>
           <FormHanhDong action={hdNhapExcelGiaoVien} xoaSauKhiXong className="flex flex-wrap items-center gap-2">
             <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="block min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />

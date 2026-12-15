@@ -1,4 +1,5 @@
 import type { ThieuTuan } from "@/lib/services/thieu-so-lieu";
+import { Icon } from "@/components/bieu-tuong";
 
 // Cảnh báo lớp còn thiếu điểm / báo cáo cờ đỏ, hiện trên trang báo cáo (chỉ quản trị thấy).
 export function KhungThieu({ ds }: { ds: ThieuTuan[] }) {
@@ -8,7 +9,7 @@ export function KhungThieu({ ds }: { ds: ThieuTuan[] }) {
   return (
     <details className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 print:hidden">
       <summary className="cursor-pointer font-semibold">
-        ⚠ Số liệu chưa đủ: {[nDiem && `${nDiem} ${dv} chưa có điểm`, nBc && `${nBc} ${dv} chưa có báo cáo cờ đỏ`].filter(Boolean).join(", ")} (bấm để xem)
+        <Icon ten="canh-bao" /> Số liệu chưa đủ: {[nDiem && `${nDiem} ${dv} chưa có điểm`, nBc && `${nBc} ${dv} chưa có báo cáo cờ đỏ`].filter(Boolean).join(", ")} (bấm để xem)
       </summary>
       <ul className="mt-2 space-y-1">
         {ds.map((t) => (

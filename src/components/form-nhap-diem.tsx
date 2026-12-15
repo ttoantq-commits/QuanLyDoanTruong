@@ -6,6 +6,7 @@ import type { KetQua } from "@/lib/ket-qua";
 import type { DongDiem } from "@/lib/services/cham-diem";
 import { hdLuuDiem } from "@/app/actions/cham-diem";
 import { guiKhongXoa } from "@/components/dung-form";
+import { Icon } from "@/components/bieu-tuong";
 
 
 export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
@@ -53,7 +54,7 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
       </fieldset>
       {kq?.canXacNhan && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-          <p className="font-medium text-amber-900">⚠ {kq.canXacNhan}</p>
+          <p className="font-medium text-amber-900"><Icon ten="canh-bao" /> {kq.canXacNhan}</p>
           <button type="button" className="nut-nguy nut-nho mt-2" onClick={() => guiLai()} disabled={dangGui}>Đúng, vẫn lưu</button>
         </div>
       )}

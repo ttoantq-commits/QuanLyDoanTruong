@@ -22,6 +22,7 @@ import { NutGui } from "@/components/nut-gui";
 import { hdGuiBaoCaoKy, hdLuuNhanXetKy, hdTuDienNhanXetKy } from "@/app/actions/bao-cao";
 import { noiBatThuHang, type DongLopKy } from "@/lib/services/bao-cao-ky";
 import { BieuDoDiemLop, BieuDoDienBien, BieuDoTopCuoi } from "@/components/bieu-do-ky";
+import { Icon } from "@/components/bieu-tuong";
 
 function PhanTichThuHang({ dong }: { dong: DongLopKy[] }) {
   const co = dong.filter((d) => d.thuHang.hangCao !== null).sort((a, b) => (a.hang ?? 9999) - (b.hang ?? 9999));
@@ -173,7 +174,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           <FormHanhDong action={hdTuDienNhanXetKy}
             xacNhan={cauHoiThieu(thieu, "tự điền báo cáo") ?? "Viết lại nhận xét chung, ưu điểm, hạn chế theo số liệu các tập thể lớp trong kỳ. Dòng bạn tự nhập thêm được giữ lại. Tiếp tục?"}>
             <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} />
-            <NutGui className="nut-phu">✨ Tự điền từ số liệu {TEN_LOAI_KY[loai].toLowerCase()}</NutGui>
+            <NutGui className="nut-phu"><Icon ten="lap-lanh" /> Tự điền từ số liệu {TEN_LOAI_KY[loai].toLowerCase()}</NutGui>
           </FormHanhDong>
           <FormHanhDong action={hdLuuNhanXetKy} className="space-y-3">
             <input type="hidden" name="loai" value={loai} /><input type="hidden" name="id" value={id ?? ""} />

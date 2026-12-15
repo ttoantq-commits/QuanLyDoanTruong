@@ -9,6 +9,7 @@ import { NutGui } from "@/components/nut-gui";
 import { hdGopYKeHoach, hdLuuKeHoach } from "@/app/actions/bao-cao";
 import { gioVN, ngayVN } from "@/lib/dinh-dang";
 import { OGio, ONgay } from "@/components/o-ngay";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Kế hoạch tuần" };
 
@@ -39,9 +40,9 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Pro
             <div>
               <label className="nhan">Thời gian góp ý đến (mặc định 23:59 Chủ nhật)</label>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-28"><OGio name="hanGio" defaultValue={han ? han.slice(11) : ""} /></div>
+                <div className="w-[7rem]"><OGio name="hanGio" defaultValue={han ? han.slice(11) : ""} /></div>
                 <span className="text-sm">ngày</span>
-                <div className="w-40"><ONgay name="hanNgay" defaultValue={kh.hanGopY ? `${han!.slice(6, 10)}-${han!.slice(3, 5)}-${han!.slice(0, 2)}` : ""} /></div>
+                <div className="w-[9rem]"><ONgay name="hanNgay" defaultValue={kh.hanGopY ? `${han!.slice(6, 10)}-${han!.slice(3, 5)}-${han!.slice(0, 2)}` : ""} /></div>
               </div>
             </div>
             <NutGui>Lưu kế hoạch</NutGui>
@@ -53,7 +54,7 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Pro
       </section>
       <section className="the space-y-3">
         <h2 className="font-bold">Góp ý kế hoạch ({kh.gopY.length})</h2>
-        {nhanHan && <p className={`rounded-lg px-3 py-2 text-sm ${hetHan ? "bg-red-50 text-red-700" : "bg-blue-50 text-doan"}`}>⏰ Thời gian góp ý đến: <b>{nhanHan}</b>{hetHan ? " (đã hết hạn)" : ""}</p>}
+        {nhanHan && <p className={`rounded-lg px-3 py-2 text-sm ${hetHan ? "bg-red-50 text-red-700" : "bg-blue-50 text-doan"}`}><Icon ten="dong-ho" /> Thời gian góp ý đến: <b>{nhanHan}</b>{hetHan ? " (đã hết hạn)" : ""}</p>}
         {kh.gopY.map((g) => (
           <div key={g.id} className="rounded-lg bg-slate-50 p-2 text-sm">
             <div><b>{g.nguoiGui}</b> <span className="text-xs text-slate-500">{gioVN(g.guiLuc)}</span></div>

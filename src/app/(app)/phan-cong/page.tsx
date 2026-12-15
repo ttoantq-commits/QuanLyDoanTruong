@@ -8,6 +8,7 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuan } from "@/components/chon-tuan";
 import { hdDoiPhanCong, hdKhoaPhanCong, hdSinhPhanCong } from "@/app/actions/cham-diem";
+import { Icon } from "@/components/bieu-tuong";
 
 export const metadata: Metadata = { title: "Phân công cờ đỏ" };
 
@@ -27,7 +28,7 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
       <div className="the space-y-3">
         <h1 className="text-lg font-bold">Phân công cờ đỏ</h1>
         <ChonTuan ds={ds} chon={chon.id} />
-        {chon.pcKhoa && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm">🔒 Phân công {chon.ten} đã khóa: không phân công lại hay sửa tay được.</p>}
+        {chon.pcKhoa && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm"><Icon ten="khoa" /> Phân công {chon.ten} đã khóa: không phân công lại hay sửa tay được.</p>}
         {quyen && (
           <FormHanhDong action={hdKhoaPhanCong} className="flex flex-wrap items-end gap-2"
             xacNhan={chon.pcKhoa ? "Mở khóa phân công? Sau đó có thể phân công lại hoặc sửa tay." : "Khóa phân công? Tuần chưa có phân công sẽ được tự xoay vòng rồi khóa."}>
@@ -39,7 +40,7 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
               <option value="HK2">Học kỳ 2</option>
               <option value="NAM">Cả năm học</option>
             </select>
-            <NutGui className={chon.pcKhoa ? "nut-phu" : "nut-chinh"}>{chon.pcKhoa ? "🔓 Mở khóa phân công" : "🔒 Khóa phân công"}</NutGui>
+            <NutGui className={chon.pcKhoa ? "nut-phu" : "nut-chinh"}>{chon.pcKhoa ? <><Icon ten="mo-khoa" /> Mở khóa phân công</> : <><Icon ten="khoa" /> Khóa phân công</>}</NutGui>
           </FormHanhDong>
         )}
         {sua && (
