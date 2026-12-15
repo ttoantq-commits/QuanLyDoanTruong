@@ -13,7 +13,7 @@ export const MENU: MucMenu[] = [
   { href: "/bao-cao", ten: "Báo cáo tuần", bieuTuong: "bao-cao", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"], noiBat: ["GVCN", "BGH"] },
   { href: "/xuat-bao-cao", ten: "Xuất báo cáo", bieuTuong: "xuat", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"] },
   { href: "/xep-hang", ten: "Xếp hạng", bieuTuong: "cup", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH", "GVCN"] },
-  { href: "/barem", ten: "Barem chấm", bieuTuong: "barem", vaiTro: ["CO_DO", "GVCN"], anVoi: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH"] },
+  { href: "/barem", ten: "Barem chấm", bieuTuong: "barem", vaiTro: ["CO_DO", "GVCN", "CAN_BO_LOP"], anVoi: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH"] },
   { href: "/ke-hoach", ten: "Kế hoạch tuần", bieuTuong: "ke-hoach" },
   { href: "/tin-nhan", ten: "Tin nhắn", bieuTuong: "chat", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "CO_DO"] },
   { href: "/cau-hinh", ten: "Năm học", bieuTuong: "lich", vaiTro: ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH"], nhom: "Cấu hình" },

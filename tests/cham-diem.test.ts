@@ -388,6 +388,18 @@ describe("Xuất báo cáo theo kỳ", () => {
     await k.guiBaoCaoKy(dtB, "THANG", "2026-09", true);
     expect((await k.baoCaoKy(gv, "THANG", "2026-09")).nhanXet.noiDung).toBe("Tháng 9 tốt");
     await expect(k.baoCaoKy(dtB, "THANG", "2026-13")).rejects.toThrow(/Tháng không hợp lệ/);
+
+    // Tổng quan: toàn trường cho quản trị; GVCN chỉ thấy tên học sinh lớp mình.
+    const tq = await import("@/lib/services/tong-quan-so-lieu");
+    const s = (await tq.soLieuTongQuan(dtB, "NAM"))!;
+    expect(s.ky).toBe("NAM");
+    expect(s.tong.length).toBe(s.lop.length);
+    expect(s.loiTruong.length).toBeGreaterThan(0);
+    expect(Object.keys(s.hsLop)).toEqual([]);
+    const sg = (await tq.soLieuTongQuan(gv, "NAM"))!;
+    expect(Object.keys(sg.hsLop).every((l) => l === lopB[1].id)).toBe(true);
+    expect(sg.tong).toEqual(s.tong);
+    expect(await tq.soLieuTongQuan(cd1, "NAM")).toBeNull(); // cờ đỏ không xem xếp hạng
   });
 });
 

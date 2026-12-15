@@ -589,7 +589,7 @@ export async function layDiemGoc(p: PhienTruong): Promise<string> {
 }
 
 export async function layCoDoGapDoi(p: PhienTruong): Promise<boolean> {
-  batBuocVaiTro(p, ...XEM, "GVCN");
+  batBuocVaiTro(p, ...XEM, "GVCN", "CAN_BO_LOP");
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => (await c.query(`SELECT co_do_tru_gap_doi FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0].co_do_tru_gap_doi === true);
 }

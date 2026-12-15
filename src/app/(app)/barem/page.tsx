@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Barem chấm" };
 export default async function TrangBarem() {
   const p = await batBuocDangNhap();
   if (!p.namHoc) return <p className="the text-sm">Chưa có năm học hiện tại.</p>;
-  if (!coVaiTro(p, "CO_DO", "GVCN", "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH")) return <p className="the text-sm">Bạn không có quyền xem barem.</p>;
+  if (!coVaiTro(p, "CO_DO", "GVCN", "CAN_BO_LOP", "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH")) return <p className="the text-sm">Bạn không có quyền xem barem.</p>;
   const [ds, diemGoc, gapDoi] = await Promise.all([danhSachTieuChi(p, true), layDiemGoc(p).catch(() => null), layCoDoGapDoi(p)]);
   const laCoDo = coVaiTro(p, "CO_DO");
   return (

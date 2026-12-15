@@ -532,7 +532,7 @@ export const TEN_PHAN: Record<PhanBarem, string> = { NEN_NEP: "Nền nếp", HOC
 export type TieuChi = { id: string; phan: PhanBarem; stt: number; ten: string; noiDung: string | null; diem: string; ghiChu: string | null; dangDung: boolean };
 
 export async function danhSachTieuChi(p: PhienTruong, chiDangDung = false): Promise<TieuChi[]> {
-  batBuocVaiTro(p, ...XEM, "CO_DO", "GVCN");
+  batBuocVaiTro(p, ...XEM, "CO_DO", "GVCN", "CAN_BO_LOP");
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(

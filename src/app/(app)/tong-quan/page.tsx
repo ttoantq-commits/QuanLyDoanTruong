@@ -11,6 +11,9 @@ import { hdHuyNhiemVu, hdNhacCoDo, hdXongNhiemVu } from "@/app/actions/bao-cao";
 import { laGiaoDuoc, nguoiNhanCoThe, nhiemVuCuaToi, nhiemVuDaGiao, TEN_DOI_TUONG } from "@/lib/services/nhiem-vu";
 import { FormGiaoNhiemVu } from "@/components/form-giao-nhiem-vu";
 import { diemVN, gioVN, homNayVN, ngayVN, thuVN } from "@/lib/dinh-dang";
+import { TEN_KY_TQ, lopCuaToi, soLieuQuanTri, soLieuTongQuan, xemToanTruong, type KyTongQuan } from "@/lib/services/tong-quan-so-lieu";
+import { KhoiLop, KhoiQuanTri, KhoiToanTruong } from "@/components/khoi-so-lieu";
+import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 
 const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => string }[] = [
   { ma: "CHUA_CHAM", ten: "chưa chấm", mau: "bg-red-100 text-red-800",
@@ -23,7 +26,7 @@ const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => 
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
-export default async function TongQuan({ searchParams }: { searchParams: Promise<{ "da-doi-mk"?: string; moi?: string }> }) {
+export default async function TongQuan({ searchParams }: { searchParams: Promise<{ "da-doi-mk"?: string; moi?: string; ky?: string }> }) {
   const p = await batBuocDangNhap();
   const sp = await searchParams;
   const vt = new Set(p.vaiTro.map((v) => v.vaiTro));
@@ -38,6 +41,9 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
     giaoDuoc ? nhiemVuDaGiao(p).catch(() => []) : [],
     giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
   ]);
+  const [soLieu, qt] = await Promise.all([soLieuTongQuan(p, sp.ky).catch(() => null), soLieuQuanTri(p).catch(() => null)]);
+  const lopMinh = lopCuaToi(p);
+  const tenVaiTroLop = (lopId: string) => p.vaiTro.filter((v) => v.lopId === lopId).map((v) => (v.vaiTro === "GVCN" ? "Chủ nhiệm" : "Cán bộ lớp")).join(", ");
   const homNay = homNayVN();
   const xong = tienDo.filter((x) => x.daGuiBaoCao).length;
   const chuaLam = tienDo.filter((x) => !x.daNhapDiem && x.soGhiNhan === 0);
@@ -61,7 +67,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
         <p className="mt-1 text-sm text-slate-600">
           Vai trò:{" "}
           {p.vaiTro.length === 0 ? <em>chưa được gán vai trò nào – liên hệ Quản trị trường</em>
-            : p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? ` lớp ${v.tenLop}` : "")).join(", ")}
+            : p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? (v.vaiTro === "CAN_BO_LOP" ? ` ${v.tenLop}` : ` lớp ${v.tenLop}`) : "")).join(", ")}
         </p>
       </section>
 
@@ -170,6 +176,21 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
           </div>
         </section>
       )}
+
+      {soLieu && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <h2 className="mr-auto text-lg font-bold">Số liệu thi đua · {soLieu.tieuDeKy}</h2>
+            <div className="w-48">
+              <ChonDieuHuong nhan="Xem theo" chon={`/tong-quan?ky=${soLieu.ky}`}
+                ds={(Object.keys(TEN_KY_TQ) as KyTongQuan[]).map((k) => ({ href: `/tong-quan?ky=${k}`, ten: TEN_KY_TQ[k] }))} />
+            </div>
+          </div>
+          {lopMinh.map((l) => <KhoiLop key={l} s={soLieu} lopId={l} vaiTro={tenVaiTroLop(l)} />)}
+          {xemToanTruong(p) && <KhoiToanTruong s={soLieu} />}
+        </section>
+      )}
+      {qt && <KhoiQuanTri q={qt} />}
 
       <section className="grid gap-3 sm:grid-cols-2">
         {vt.has("GVCN") && (
