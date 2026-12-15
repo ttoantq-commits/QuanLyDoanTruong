@@ -5,7 +5,7 @@ import { MUC_CO_CHU } from "@/lib/co-chu";
 function apDung(phanTram: number) {
   let s = document.getElementById("co-chu");
   if (!s) { s = document.createElement("style"); s.id = "co-chu"; document.head.appendChild(s); }
-  s.textContent = `html{font-size:${phanTram}%}`;
+  s.textContent = `html{font-size:calc(${phanTram}% * var(--he-so,1))}`;
 }
 
 export function CoChu() {

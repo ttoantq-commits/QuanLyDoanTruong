@@ -68,7 +68,14 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .chuong-rung { animation: none; } }
 
 /* Màn hình rộng: nội dung chừa chỗ cho menu trái (18rem) để không bị che, và không dịch chuyển khi ẩn/hiện menu */
-@media (min-width: 1024px) and (max-width: 1791px) { main.noi-dung { margin-left: max(calc((100% - 72rem) / 2), 20rem); max-width: min(72rem, calc(100% - 20rem)); } }
+/* Độ rộng tối đa theo màn: 1366×768 → 72rem; Full HD → 100rem; 2K trở lên → 120rem. */
+@media (min-width: 1024px) { main.noi-dung { --rong: 72rem; margin-left: max(calc((100% - var(--rong)) / 2), 21rem); margin-right: auto; max-width: min(var(--rong), calc(100% - 22rem)); } }
+@media (min-width: 1600px) { main.noi-dung { --rong: 100rem; } }
+@media (min-width: 2200px) { main.noi-dung { --rong: 120rem; } }
+/* Màn 2K/4K: chữ và mọi kích thước rem to hơn một chút cho dễ đọc (A−/A+ vẫn nhân thêm). Không áp khi in. */
+html { font-size: calc(100% * var(--he-so, 1)); }
+@media screen and (min-width: 2200px) { :root { --he-so: 1.15; } }
+@media screen and (min-width: 3000px) { :root { --he-so: 1.35; } }
 @media print { main.noi-dung { margin-left: 0 !important; max-width: none !important; } }
 
 /* Điện thoại: khi menu trượt ra, ẩn tên trường/☰ ở thanh trên để chỉ còn một lớp chữ (menu phủ đúng vị trí) */
