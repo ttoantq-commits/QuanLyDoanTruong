@@ -78,31 +78,30 @@ export default async function TrangTaiKhoan() {
               <details className="mt-3 lg:mt-0 lg:text-right [&[open]]:col-span-full [&[open]]:text-left">
                 <summary className="cursor-pointer text-sm font-medium text-doan">Thao tác</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  <FormHanhDong action={hanhDongGanVaiTro} className="space-y-3 rounded-lg bg-slate-50 p-3">
+                  <FormHanhDong tuLuu xoaSauKhiXong action={hanhDongGanVaiTro} className="space-y-3 rounded-lg bg-slate-50 p-3">
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Gán thêm vai trò</div>
                     <ChonVaiTro lop={lop} nhieu={false} />
-                    <NutGui className="nut-phu nut-nho">Gán</NutGui>
                   </FormHanhDong>
-                  <FormHanhDong action={hanhDongSuaHoTen} className="space-y-3 rounded-lg bg-slate-50 p-3">
+                  <FormHanhDong tuLuu action={hanhDongSuaHoTen} className="space-y-3 rounded-lg bg-slate-50 p-3">
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Sửa họ tên</div>
                     <input name="hoTen" className="o-nhap" defaultValue={t.hoTen} required maxLength={100} />
-                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                   </FormHanhDong>
                   <FormHanhDong action={hanhDongDatLaiMatKhau} className="space-y-3 rounded-lg bg-slate-50 p-3"
                     xacNhan={`Đặt lại mật khẩu cho ${t.hoTen}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`}>
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Đặt lại mật khẩu</div>
-                    <input name="matKhauMoi" type="text" className="o-nhap" maxLength={200} autoComplete="off"
-                      placeholder="Mật khẩu mới (để trống = tự tạo mật khẩu tạm)" />
-                    <NutGui className="nut-phu nut-nho">Đặt lại mật khẩu</NutGui>
+                    <div className="flex items-center gap-2">
+                      <input name="matKhauMoi" type="text" className="o-nhap min-w-0 flex-1" maxLength={200} autoComplete="off"
+                        placeholder="Để trống = tự tạo" />
+                      <NutGui className="nut-phu nut-nho shrink-0">Đặt lại</NutGui>
+                    </div>
                   </FormHanhDong>
-                  <FormHanhDong action={hanhDongDatEmail} className="space-y-3 rounded-lg bg-slate-50 p-3">
+                  <FormHanhDong tuLuu action={hanhDongDatEmail} className="space-y-3 rounded-lg bg-slate-50 p-3">
                     <input type="hidden" name="id" value={t.id} />
                     <div className="text-sm font-medium">Email (để tự lấy lại mật khẩu khi quên)</div>
                     <input name="email" type="email" className="o-nhap" maxLength={254} defaultValue={emails[t.id] ?? ""} placeholder="ten@gmail.com" />
-                    <NutGui className="nut-phu nut-nho">Lưu email</NutGui>
                   </FormHanhDong>
                   {t.id !== p.nguoiDung.id && (
                     <FormHanhDong action={hanhDongKhoa} className="space-y-3 rounded-lg bg-slate-50 p-3"
