@@ -381,6 +381,13 @@ describe("Xuất báo cáo theo kỳ", () => {
     await k.guiBaoCaoKy(dtB, "NAM", null, false);
     await expect(k.xuatExcelKy(gv, "NAM", null)).rejects.toThrow(/chưa/);
     expect((await k.baoCaoKy(ptA, "HK1", null)).tieuDe).toBe("Học kỳ 1");
+    // Báo cáo tháng: tuần thuộc tháng theo ngày Thứ 2; tháng 9/2026 có tuần 1 (07/09) → 4 tuần.
+    const thang = await k.baoCaoKy(dtB, "THANG", "2026-09");
+    expect([thang.tieuDe, thang.soTuan]).toEqual(["Tháng 9/2026", 4]);
+    await k.luuNhanXetKy(dtB, "THANG", "2026-09", { noiDung: "Tháng 9 tốt", uuDiem: "", hanChe: "", chuThich: "" });
+    await k.guiBaoCaoKy(dtB, "THANG", "2026-09", true);
+    expect((await k.baoCaoKy(gv, "THANG", "2026-09")).nhanXet.noiDung).toBe("Tháng 9 tốt");
+    await expect(k.baoCaoKy(dtB, "THANG", "2026-13")).rejects.toThrow(/Tháng không hợp lệ/);
   });
 });
 

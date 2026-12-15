@@ -10,7 +10,10 @@ import { xepHang } from "@/lib/services/bao-cao";
 import { hocKyMacDinh } from "@/lib/services/nam-hoc";
 import { SO_TUAN_HK1 } from "@/lib/services/cham-diem";
 
-export type LoaiXepHang = "TUAN" | "DOT" | "HK1" | "HK2" | "NAM";
+export type LoaiXepHang = "TUAN" | "DOT" | "THANG" | "HK1" | "HK2" | "NAM";
+/** Mã tháng "2026-11" → "Tháng 11/2026". Tuần thuộc tháng theo ngày Thứ 2 của tuần. */
+export const tenThang = (m: string) => `Tháng ${Number(m.slice(5, 7))}/${m.slice(0, 4)}`;
+export const MA_THANG = /^\d{4}-(0[1-9]|1[0-2])$/;
 export type DongXepHang = { lopId: string; tenLop: string; soTuan: number; tong: string | null; diem: string | null; hang: number | null };
 export type KetQuaXepHang = { tieuDe: string; soTuanTrongKhoang: number; dong: DongXepHang[] };
 
@@ -27,6 +30,11 @@ export async function tuanTrongKy(c: PoolClient, nh: { id: string; ten: string }
       if (!d) throw new LoiNghiepVu("Không tìm thấy đợt thi đua.");
       tuanIds = (await c.query(`SELECT dt.tuan_id FROM dot_tuan dt JOIN tuan t ON t.id = dt.tuan_id WHERE dt.dot_id = $1 AND NOT t.da_huy`, [d.id])).rows.map((x) => String(x.tuan_id));
       tieuDe = d.ten;
+    } else if (loai === "THANG") {
+      const m = id ?? "";
+      if (!MA_THANG.test(m)) throw new LoiNghiepVu("Tháng không hợp lệ.");
+      tuanIds = (await c.query(`SELECT id FROM tuan WHERE nam_hoc_id = $1 AND NOT da_huy AND to_char(tu_ngay, 'YYYY-MM') = $2`, [nh.id, m])).rows.map((x) => String(x.id));
+      tieuDe = tenThang(m);
     } else {
       const n = (await c.query(`SELECT tu_ngay, den_ngay, hk1_tu, hk1_den, hk2_tu, hk2_den FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
       const hk = n.hk1_tu ? { hk1Tu: n.hk1_tu, hk1Den: n.hk1_den, hk2Tu: n.hk2_tu, hk2Den: n.hk2_den } : hocKyMacDinh(n.tu_ngay, n.den_ngay);

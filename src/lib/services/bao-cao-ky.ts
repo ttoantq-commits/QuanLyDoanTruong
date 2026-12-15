@@ -9,13 +9,13 @@ import { batBuocVaiTro, coVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/
 import { ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import { QUAN_TRI_BAO_CAO, xepHang } from "@/lib/services/bao-cao";
-import { tuanTrongKy, type LoaiXepHang } from "@/lib/services/xep-hang";
+import { MA_THANG, tuanTrongKy, type LoaiXepHang } from "@/lib/services/xep-hang";
 import { soSanhHoTen } from "@/lib/dinh-dang";
 import { moTaLop, noiBatThuHang, thongKeThuHang, topVaCuoi, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
 export { thongKeThuHang, noiBatThuHang, TEN_THU_HANG, type DienBienTuan, type ThuHangLop } from "@/lib/services/thu-hang";
 
 export type LoaiKy = LoaiXepHang;
-export const TEN_LOAI_KY: Record<LoaiKy, string> = { TUAN: "Tuần", DOT: "Đợt thi đua", HK1: "Học kỳ 1", HK2: "Học kỳ 2", NAM: "Năm học" };
+export const TEN_LOAI_KY: Record<LoaiKy, string> = { TUAN: "Tuần", DOT: "Đợt thi đua", THANG: "Tháng", HK1: "Học kỳ 1", HK2: "Học kỳ 2", NAM: "Năm học" };
 
 export type DongLopKy = {
   lopId: string; tenLop: string; soTuan: number; diem: string | null; hang: number | null;
@@ -43,6 +43,10 @@ const lamTron = (x: number) => Math.round(x * 100) / 100;
 
 function khoaKy(loai: LoaiKy, id: string | null): string {
   if (loai === "DOT") return `DOT:${kiemTra(ID, id ?? "")}`;
+  if (loai === "THANG") {
+    if (!MA_THANG.test(id ?? "")) throw new LoiNghiepVu("Tháng không hợp lệ.");
+    return `THANG:${id}`;
+  }
   return loai;
 }
 

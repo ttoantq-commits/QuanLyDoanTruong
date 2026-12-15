@@ -12,6 +12,9 @@ import { NutIn } from "@/components/nut-in";
 import { ChuKyBaoCao } from "@/components/chu-ky-bao-cao";
 import { thongTinKyBaoCao } from "@/lib/services/thong-tin-truong";
 import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
+import { baoCaoTuan } from "@/lib/services/bao-cao";
+import { tenThang } from "@/lib/services/xep-hang";
+import { BanBaoCaoTuan } from "@/components/ban-bao-cao-tuan";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
@@ -77,7 +80,7 @@ function BangChiDoan({ dong }: { dong: DongLopKy[] }) {
 
 export const metadata: Metadata = { title: "Xuất báo cáo" };
 
-const LOAI: LoaiKy[] = ["TUAN", "DOT", "HK1", "HK2", "NAM"];
+const LOAI: LoaiKy[] = ["TUAN", "THANG", "DOT", "HK1", "HK2", "NAM"];
 const XEM = [
   { ma: "tong-hop", ten: "Báo cáo tổng hợp" },
   { ma: "vi-pham", ten: "DS HS vi phạm" },
@@ -109,9 +112,12 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
   const loai = (LOAI.find((l) => l === sp.loai) ?? "TUAN") as LoaiKy;
   const xem = XEM.find((x) => x.ma === sp.xem)?.ma ?? "tong-hop";
   const [tuan, dot] = await Promise.all([danhSachTuan(p), danhSachDot(p)]);
+  const thang = [...new Set(tuan.map((t) => t.tuNgay.slice(0, 7)))].sort();
   const id = loai === "TUAN" ? (tuan.find((t) => t.id === sp.id) ?? tuanMacDinh(tuan))?.id ?? null
-    : loai === "DOT" ? (dot.find((d) => d.id === sp.id) ?? dot[0])?.id ?? null : null;
-  const bc = (loai === "TUAN" || loai === "DOT") && !id ? null : await baoCaoKy(p, loai, id);
+    : loai === "DOT" ? (dot.find((d) => d.id === sp.id) ?? dot[0])?.id ?? null
+    : loai === "THANG" ? (thang.find((m) => m === sp.id) ?? tuanMacDinh(tuan)?.tuNgay.slice(0, 7) ?? thang[0]) ?? null : null;
+  const bc = (loai === "TUAN" || loai === "DOT" || loai === "THANG") && !id ? null : await baoCaoKy(p, loai, id);
+  const tuanDayDu = bc && !bc.chuaGui && loai === "TUAN" && xem === "tong-hop" && id ? await baoCaoTuan(p, id) : null;
   const thieu = bc && coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await kiemTraThieu(p, loai, id) : [];
   const url = (o: { loai?: string; id?: string | null; xem?: string }) => {
     const q = new URLSearchParams({ loai: o.loai ?? loai, xem: o.xem ?? xem });
@@ -133,6 +139,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
           {loai === "TUAN" && id && (
             <ChonDieuHuong nhan="Tuần" chon={url({})} ds={tuan.map((t) => ({ href: url({ id: t.id }), ten: `${t.ten} (${ngayVN(t.tuNgay)} – ${ngayVN(t.denNgay)})` }))} />
           )}
+          {loai === "THANG" && id && <ChonDieuHuong nhan="Tháng" chon={url({})} ds={thang.map((m) => ({ href: url({ id: m }), ten: tenThang(m) }))} />}
           {loai === "DOT" && id && <ChonDieuHuong nhan="Đợt thi đua" chon={url({})} ds={dot.map((d) => ({ href: url({ id: d.id }), ten: d.ten }))} />}
           <ChonDieuHuong nhan="Loại báo cáo" chon={url({})} ds={XEM.map((x) => ({ href: url({ xem: x.ma }), ten: x.ten }))} />
         </div>
@@ -140,8 +147,8 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
         {bc && !bc.chuaGui && (
           <div className="flex flex-wrap gap-2">
             <NutIn />
-            <a className="nut-phu" href={`/api/bao-cao-ky?loai=${loai}${id ? `&id=${id}` : ""}`}>Tải Excel</a>
-            {loai === "TUAN" && id && <Link className="nut-phu" href={`/bao-cao/xem-truoc?tuan=${id}`}>Báo cáo tuần đầy đủ</Link>}
+            <a className="nut-phu" href={tuanDayDu ? `/api/bao-cao-tuan?tuan=${id}` : `/api/bao-cao-ky?loai=${loai}${id ? `&id=${id}` : ""}`}>Tải Excel</a>
+            {loai === "TUAN" && id && bc.laQuanTri && <Link className="nut-phu" href={`/bao-cao?tuan=${id}`}>Sửa nội dung báo cáo tuần</Link>}
           </div>
         )}
         {bc?.laQuanTri && <KhungThieu ds={thieu} />}
@@ -180,7 +187,9 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
         </section>
       )}
 
-      {bc && !bc.chuaGui && (
+      {tuanDayDu && <BanBaoCaoTuan p={p} bc={tuanDayDu} ky={ky} />}
+
+      {bc && !bc.chuaGui && !tuanDayDu && (
         <article className="font-van-ban mx-auto max-w-[210mm] space-y-4 bg-white p-[10mm] text-[13pt] leading-relaxed text-black shadow-lg ring-1 ring-slate-200 sm:p-[16mm] print:max-w-none print:p-0 print:shadow-none print:ring-0">
           <div className="flex justify-between gap-4 text-center text-[13pt]">
             <div><div className="font-bold uppercase">BCH Đoàn {p.truong.ten}</div><div>***</div></div>

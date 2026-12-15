@@ -99,8 +99,8 @@ export async function thongBao(p: PhienTruong): Promise<{ chuaDoc: number; ds: T
           WHERE g.gui_luc > ${tu} ORDER BY g.gui_luc DESC LIMIT 10`)).rows,
       (r) => {
         const k = String(r.khoa);
-        const ten = k.startsWith("DOT:") ? String(r.ten ?? "đợt thi đua") : k === "HK1" ? "học kỳ 1" : k === "HK2" ? "học kỳ 2" : "năm học";
-        const q = k.startsWith("DOT:") ? `loai=DOT&id=${k.slice(4)}` : `loai=${k}`;
+        const ten = k.startsWith("DOT:") ? String(r.ten ?? "đợt thi đua") : k.startsWith("THANG:") ? `tháng ${Number(k.slice(11))}/${k.slice(6, 10)}` : k === "HK1" ? "học kỳ 1" : k === "HK2" ? "học kỳ 2" : "năm học";
+        const q = k.startsWith("DOT:") ? `loai=DOT&id=${k.slice(4)}` : k.startsWith("THANG:") ? `loai=THANG&id=${k.slice(6)}` : `loai=${k}`;
         return { loai: "Báo cáo", noiDung: `Đoàn trường đã gửi báo cáo ${ten}`, href: `/xuat-bao-cao?${q}` };
       });
     }
