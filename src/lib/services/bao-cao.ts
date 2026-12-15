@@ -204,6 +204,9 @@ export async function luuKeHoach(p: PhienTruong, tuanId: string, noiDung: string
   });
 }
 
+/** Chưa đặt hạn góp ý thì mặc định 23:59 ngày cuối tuần (Chủ nhật). */
+const hanMacDinh = (denNgay: string) => new Date(`${String(denNgay).slice(0, 10)}T23:59:00+07:00`);
+
 /** Mọi tài khoản trong trường (GVCN, BGH, UV BCH, cờ đỏ…) góp ý kế hoạch tuần. */
 export async function gopYKeHoach(p: PhienTruong, tuanId: string, noiDung: string) {
   if (p.nguoiDung.phaiDoiMk) throw new KhongCoQuyen("Bạn cần đổi mật khẩu trước khi sử dụng.");
@@ -211,9 +214,10 @@ export async function gopYKeHoach(p: PhienTruong, tuanId: string, noiDung: strin
   const nd = kiemTra(z.string().trim().min(1, "Vui lòng nhập nội dung.").max(2000, "Góp ý quá dài."), noiDung);
   const nh = namHoc(p);
   await giaoDich(nguCanh(p), async (c) => {
-    if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
-    const han = (await c.query(`SELECT han_gop_y FROM ke_hoach_tuan WHERE tuan_id = $1`, [tuanId])).rows[0]?.han_gop_y;
-    if (han && new Date(han).getTime() < Date.now()) throw new LoiNghiepVu("Đã hết thời gian nhận góp ý kế hoạch tuần này.");
+    const t = (await c.query(`SELECT den_ngay FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rows[0];
+    if (!t) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    const han = (await c.query(`SELECT han_gop_y FROM ke_hoach_tuan WHERE tuan_id = $1`, [tuanId])).rows[0]?.han_gop_y ?? hanMacDinh(t.den_ngay);
+    if (new Date(han).getTime() < Date.now()) throw new LoiNghiepVu("Đã hết thời gian nhận góp ý kế hoạch tuần này.");
     await c.query(`INSERT INTO gop_y_ke_hoach (truong_id, nam_hoc_id, tuan_id, nguoi_gui_id, noi_dung) VALUES ($1,$2,$3,$4,$5)`,
       [p.truong.id, nh.id, tuanId, p.nguoiDung.id, nd]);
   });
@@ -321,8 +325,8 @@ export async function docKeHoach(p: PhienTruong, tuanId: string) {
       tuan: { id: String(t.id), ten: t.ten as string, tuNgay: t.tu_ngay as string, denNgay: t.den_ngay as string },
       noiDung: (kh?.noi_dung ?? "") as string, nguoiSua: (kh?.ho_ten ?? null) as string | null,
       suaLuc: kh ? new Date(kh.sua_luc).toISOString() : null,
-      hanGopY: kh?.han_gop_y ? new Date(kh.han_gop_y).toISOString() : null,
-      hetHanGopY: !!kh?.han_gop_y && new Date(kh.han_gop_y).getTime() < Date.now(),
+      hanGopY: new Date(kh?.han_gop_y ?? hanMacDinh(t.den_ngay)).toISOString(),
+      hetHanGopY: new Date(kh?.han_gop_y ?? hanMacDinh(t.den_ngay)).getTime() < Date.now(),
       gopY: gy.map((x) => ({ id: String(x.id), nguoiGui: x.ho_ten as string, noiDung: x.noi_dung as string, guiLuc: new Date(x.gui_luc).toISOString() })),
       suaDuoc: coVaiTro(p, ...SUA_KE_HOACH),
     };

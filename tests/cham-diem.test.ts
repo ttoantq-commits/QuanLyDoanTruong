@@ -316,6 +316,12 @@ describe("Kế hoạch tuần, xếp hạng đợt/kỳ/năm", () => {
   it("Đoàn trường nhập kế hoạch; mọi người góp ý; cờ đỏ không sửa được", async () => {
     const bc = await import("@/lib/services/bao-cao");
     await bc.luuKeHoach(ptA, tuanA2, "Thứ 2: chào cờ");
+    // Chưa đặt hạn: mặc định 23:59 Chủ nhật của tuần (tuần đã qua thì hết hạn góp ý).
+    const kh0 = await bc.docKeHoach(bghA, tuanA2);
+    expect(kh0.hanGopY!.slice(11, 16)).toBe("16:59");
+    expect(kh0.hetHanGopY).toBe(true);
+    await expect(bc.gopYKeHoach(cd1, tuanA2, "Muộn")).rejects.toThrow(/hết thời gian/);
+    await bc.luuKeHoach(ptA, tuanA2, "Thứ 2: chào cờ", null, new Date(Date.now() + 86400000));
     await expect(bc.luuKeHoach(cd1, tuanA2, "x")).rejects.toThrow(/quyền/);
     await bc.gopYKeHoach(cd1, tuanA2, "Thêm hoạt động lao động");
     const kh = await bc.docKeHoach(bghA, tuanA2);

@@ -37,7 +37,7 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Pro
             <textarea name="noiDung" rows={8} className="o-nhap" maxLength={10000} defaultValue={kh.noiDung}
               placeholder={"Thứ 2: Chào cờ, phát động…\nThứ 4: Sinh hoạt chi đoàn…\nChủ nhật: Lao động tình nguyện…"} />
             <div>
-              <label className="nhan">Thời gian nhận góp ý đến</label>
+              <label className="nhan">Thời gian góp ý đến (mặc định 23:59 Chủ nhật)</label>
               <div className="flex flex-wrap items-center gap-2">
                 <input name="hanGio" className="o-nhap w-24" placeholder="17:00" inputMode="numeric" maxLength={5}
                   defaultValue={han ? han.slice(11) : ""} pattern="\d{1,2}:\d{2}" title="giờ:phút, ví dụ 17:00" />
@@ -54,7 +54,7 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Pro
       </section>
       <section className="the space-y-3">
         <h2 className="font-bold">Góp ý kế hoạch ({kh.gopY.length})</h2>
-        {nhanHan && <p className={`text-sm ${hetHan ? "text-red-700" : "text-slate-600"}`}>Thời gian nhận góp ý đến: <b>{nhanHan}</b>{hetHan ? " (đã hết hạn)" : ""}</p>}
+        {nhanHan && <p className={`rounded-lg px-3 py-2 text-sm ${hetHan ? "bg-red-50 text-red-700" : "bg-blue-50 text-doan"}`}>⏰ Thời gian góp ý đến: <b>{nhanHan}</b>{hetHan ? " (đã hết hạn)" : ""}</p>}
         {kh.gopY.map((g) => (
           <div key={g.id} className="rounded-lg bg-slate-50 p-2 text-sm">
             <div><b>{g.nguoiGui}</b> <span className="text-xs text-slate-500">{gioVN(g.guiLuc)}</span></div>
