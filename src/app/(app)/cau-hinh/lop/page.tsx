@@ -6,6 +6,7 @@ import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachLop } from "@/lib/services/nam-hoc";
 import { danhSachGiaoVien, phanCongTheoLop } from "@/lib/services/giao-vien";
 import { ChonTuLuu } from "@/components/chon-tu-luu";
+import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 import { hdDatChuNhiem } from "@/app/actions/giao-vien";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
@@ -13,11 +14,14 @@ import { hdSuaLop, hdTaoLop } from "@/app/actions/cau-hinh";
 
 export const metadata: Metadata = { title: "Lớp" };
 
-export default async function TrangLop() {
+export default async function TrangLop({ searchParams }: { searchParams: Promise<{ khoi?: string }> }) {
   const p = await batBuocDangNhap();
   if (!p.namHoc) return null;
   const sua = coVaiTro(p, "PHU_TRACH");
-  const ds = await danhSachLop(p);
+  const tatCa = await danhSachLop(p);
+  const { khoi } = await searchParams;
+  const dsKhoi = [...new Set(tatCa.map((l) => l.khoi).filter((k): k is number => k != null))].sort((a, b) => a - b);
+  const ds = tatCa.filter((l) => !khoi || String(l.khoi) === khoi);
   const [gv, pc] = await Promise.all([sua ? danhSachGiaoVien(p, true) : Promise.resolve([]), phanCongTheoLop(p)]);
   const cn = new Map(pc.filter((l) => l.chuNhiem).map((l) => [l.lopId, l.chuNhiem!.giaoVienId]));
   const tenCn = new Map(pc.filter((l) => l.chuNhiem).map((l) => [l.lopId, l.chuNhiem!.hoTen]));
@@ -53,17 +57,22 @@ export default async function TrangLop() {
         </details>
       )}
       <section className="the p-0">
-        <div className="px-4 pt-3 font-bold">Danh sách lớp năm {p.namHoc.ten} ({ds.length})</div>
-        <div className="hidden grid-cols-[5rem_4rem_4rem_1fr_3rem] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 sm:grid">
-          <span>Lớp</span><span>Khối</span><span>Sĩ số</span><span>Giáo viên chủ nhiệm</span><span />
+        <div className="flex flex-wrap items-end gap-3 px-4 pt-3">
+          <div className="mr-auto font-bold">Danh sách lớp năm {p.namHoc.ten} ({ds.length})</div>
+          <div className="w-40">
+            <ChonDieuHuong nhan="Khối" chon={`/cau-hinh/lop${khoi ? `?khoi=${khoi}` : ""}`}
+              ds={[{ href: "/cau-hinh/lop", ten: "Tất cả" }, ...dsKhoi.map((k) => ({ href: `/cau-hinh/lop?khoi=${k}`, ten: `Khối ${k}` }))]} />
+          </div>
+        </div>
+        <div className="hidden grid-cols-[5rem_4rem_1fr_3rem] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 sm:grid">
+          <span>Lớp</span><span>Sĩ số</span><span>Giáo viên chủ nhiệm</span><span />
         </div>
         <ul className="divide-y divide-slate-100">
           {ds.map((l) => (
             <li key={l.id} className="px-4 py-2">
-              <div className={`grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[5rem_4rem_4rem_1fr_3rem] ${l.dangDung ? "" : "text-slate-400 line-through"}`}>
+              <div className={`grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[5rem_4rem_1fr_3rem] ${l.dangDung ? "" : "text-slate-400 line-through"}`}>
                 <b>{l.ten}</b>
-                <span className="text-slate-500 sm:hidden">{[l.khoi && `Khối ${l.khoi}`, l.siSo != null && `${l.siSo} HS`].filter(Boolean).join(" · ")}</span>
-                <span className="hidden sm:block">{l.khoi ?? ""}</span>
+                <span className="text-slate-500 sm:hidden">{l.siSo != null ? `${l.siSo} HS` : ""}</span>
                 <span className="hidden sm:block">{l.siSo ?? ""}</span>
                 {sua ? (
                   <FormHanhDong action={hdDatChuNhiem} className="col-span-3 sm:col-span-1">
