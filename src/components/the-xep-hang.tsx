@@ -90,7 +90,7 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true, tuanMac
         {khoiDs.length > 1 && (
           <select className={chon} value={khoi} onChange={(e) => datKhoi(e.target.value)} aria-label="Lọc theo khối">
             <option value="">Toàn trường</option>
-            {khoiDs.map((k) => <option key={k} value={k}>Khối {k}{k === khoiMinh ? " (lớp bạn)" : ""}</option>)}
+            {khoiDs.map((k) => <option key={k} value={k}>Khối {k}</option>)}
           </select>
         )}
         <span className="text-xs text-slate-500">

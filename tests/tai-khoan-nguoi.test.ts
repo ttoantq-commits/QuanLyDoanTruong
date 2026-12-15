@@ -120,4 +120,15 @@ describe("Tài khoản theo người", () => {
     expect((await dangNhapLai(A.ma, r.tenDangNhap, "MatKhauMoi999")).phien.vaiTro).toEqual([]);
     await c.end();
   });
+
+  it("vai trò GVCN của tài khoản luôn theo phân công chủ nhiệm", async () => {
+    const hoa = (await tkn.nguoiDeChon(qtt)).giaoVien[0];
+    const tenDn = `${ma()}.001080000301`;
+    const vt = async () => (await dangNhapLai(A.ma, tenDn, "MatKhauMoi999")).phien.vaiTro;
+    await gv.datChuNhiem(qtt, lop[1].id, null);
+    await gv.datChuNhiem(qtt, lop[0].id, hoa.id);
+    expect(await vt()).toEqual([{ vaiTro: "GVCN", lopId: lop[0].id, tenLop: "10A1" }]);
+    await gv.datChuNhiem(qtt, lop[0].id, null);
+    expect(await vt()).toEqual([]);
+  });
 });

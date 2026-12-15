@@ -4,7 +4,7 @@ import { hdXoaLop } from "@/app/actions/cau-hinh";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { danhSachLop } from "@/lib/services/nam-hoc";
-import { danhSachGiaoVien, phanCongTheoLop } from "@/lib/services/giao-vien";
+import { danhSachGiaoVien, phanCongTheoLop, dongBoGvcn } from "@/lib/services/giao-vien";
 import { ChonTuLuu } from "@/components/chon-tu-luu";
 import { ChonDieuHuong } from "@/components/chon-dieu-huong";
 import { hdDatChuNhiem } from "@/app/actions/giao-vien";
@@ -16,6 +16,7 @@ export const metadata: Metadata = { title: "Lớp" };
 
 export default async function TrangLop({ searchParams }: { searchParams: Promise<{ khoi?: string }> }) {
   const p = await batBuocDangNhap();
+  await dongBoGvcn(p).catch(() => {}); // vai trò GVCN của tài khoản luôn theo phân công chủ nhiệm
   if (!p.namHoc) return null;
   const sua = coVaiTro(p, "PHU_TRACH");
   const tatCa = await danhSachLop(p);

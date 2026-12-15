@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { coVaiTro } from "@/lib/services/phan-quyen";
-import { danhSachGiaoVien, phanCongTheoLop, SUA_GV } from "@/lib/services/giao-vien";
+import { danhSachGiaoVien, phanCongTheoLop, SUA_GV, dongBoGvcn } from "@/lib/services/giao-vien";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { ChonTuLuu } from "@/components/chon-tu-luu";
@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Giáo viên" };
 
 export default async function TrangGiaoVien() {
   const p = await batBuocDangNhap();
+  await dongBoGvcn(p).catch(() => {}); // vai trò GVCN của tài khoản luôn theo phân công chủ nhiệm
   if (!p.namHoc) return null;
   const sua = coVaiTro(p, ...SUA_GV);
   const [gv, pc] = await Promise.all([danhSachGiaoVien(p), phanCongTheoLop(p)]);

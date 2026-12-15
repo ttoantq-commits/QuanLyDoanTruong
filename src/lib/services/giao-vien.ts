@@ -270,6 +270,48 @@ async function kiemTraLopGv(c: PoolClient, namHocId: string, lopId: string, gvId
   return { tenLop: l.ten as string, hoTen: g.ho_ten as string };
 }
 
+/** Vai trò GVCN của tài khoản giáo viên luôn theo phân công chủ nhiệm (trang Lớp / Giáo viên). */
+export async function dongBoVaiTroGvcn(c: PoolClient, truongId: string, namHocId: string) {
+  const can = (await c.query(
+    `SELECT g.id AS gv, g.nguoi_dung_id AS nd, pc.lop_id FROM phan_cong_gv pc JOIN giao_vien g ON g.id = pc.giao_vien_id
+      WHERE pc.loai = 'CHU_NHIEM' AND pc.nam_hoc_id = $1 AND g.nguoi_dung_id IS NOT NULL`, [namHocId])).rows;
+  const muon = new Map(can.map((r) => [`${r.nd}:${r.lop_id}`, r]));
+  const co = (await c.query(
+    `SELECT v.id, v.nguoi_dung_id AS nd, v.lop_id FROM vai_tro_nguoi_dung v
+      WHERE v.vai_tro = 'GVCN' AND v.thu_hoi_luc IS NULL
+        AND (v.nguoi_dung_id IN (SELECT nguoi_dung_id FROM giao_vien WHERE nam_hoc_id = $1 AND nguoi_dung_id IS NOT NULL)
+             OR v.lop_id IN (SELECT pc.lop_id FROM phan_cong_gv pc JOIN giao_vien g ON g.id = pc.giao_vien_id
+                              WHERE pc.loai = 'CHU_NHIEM' AND pc.nam_hoc_id = $1 AND g.nguoi_dung_id IS NOT NULL))`, [namHocId])).rows;
+  const dangCo = new Set<string>();
+  for (const v of co) {
+    const k = `${v.nd}:${v.lop_id}`;
+    if (muon.has(k)) { dangCo.add(k); continue; }
+    await c.query(`UPDATE vai_tro_nguoi_dung SET thu_hoi_luc = now() WHERE id = $1`, [v.id]);
+  }
+  for (const [k, r] of muon) {
+    if (dangCo.has(k)) continue;
+    const id = String((await c.query(
+      `INSERT INTO vai_tro_nguoi_dung (truong_id, nguoi_dung_id, vai_tro, lop_id) VALUES ($1,$2,'GVCN',$3) RETURNING id`,
+      [truongId, r.nd, r.lop_id])).rows[0].id);
+    // Nhiệm vụ GVCN của giáo viên này: chuyển sang lớp mới.
+    const nv = (await c.query(`SELECT * FROM nhiem_vu_nguoi WHERE giao_vien_id = $1 AND loai = 'GVCN'`, [r.gv])).rows;
+    for (const x of nv) {
+      await c.query(
+        `INSERT INTO nhiem_vu_nguoi (truong_id, nam_hoc_id, giao_vien_id, loai, lop_id, tu_ngay, den_ngay, ghi_chu, vai_tro_id, tao_vai_tro)
+         VALUES ($1,$2,$3,'GVCN',$4,$5,$6,$7,$8,true)`,
+        [x.truong_id, x.nam_hoc_id, r.gv, r.lop_id, x.tu_ngay, x.den_ngay, x.ghi_chu, id]);
+      await c.query(`DELETE FROM nhiem_vu_nguoi WHERE id = $1`, [x.id]);
+    }
+  }
+}
+
+/** Sửa dữ liệu cũ lệch giữa vai trò GVCN và phân công chủ nhiệm (chạy nền khi quản trị mở trang Lớp). */
+export async function dongBoGvcn(p: PhienTruong) {
+  if (!coVaiTro(p, ...SUA_GV)) return;
+  const nh = namHoc(p);
+  await giaoDich(nguCanh(p), (c) => dongBoVaiTroGvcn(c, p.truong.id, nh.id));
+}
+
 /** Đặt (hoặc bỏ, khi giaoVienId rỗng) giáo viên chủ nhiệm của lớp. Mỗi lớp một GVCN. */
 export async function datChuNhiem(p: PhienTruong, lopId: string, giaoVienId: string | null, ip?: string | null) {
   const vt = batBuocVaiTro(p, ...SUA_GV);
@@ -285,6 +327,7 @@ export async function datChuNhiem(p: PhienTruong, lopId: string, giaoVienId: str
     }
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "phan_cong_gv", banGhiId: lopId, hanhDong: "SUA",
       cu: { chuNhiem: cu?.giao_vien_id ?? null }, moi: { chuNhiem: giaoVienId } });
+    await dongBoVaiTroGvcn(c, p.truong.id, nh.id);
   });
 }
 
