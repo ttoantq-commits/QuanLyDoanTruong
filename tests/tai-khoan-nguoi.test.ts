@@ -132,3 +132,16 @@ describe("Tài khoản theo người", () => {
     expect(await vt()).toEqual([]);
   });
 });
+
+describe("GVCN tạo tay", () => {
+  it("tài khoản GVCN tạo tay trùng họ tên giáo viên được gắn và theo phân công chủ nhiệm", async () => {
+    const { taoTaiKhoan } = await import("@/lib/services/tai-khoan");
+    await gv.themNhieuGiaoVien(qtt, "Lê Văn Tùng; 001080000399; Văn");
+    const tung = (await tkn.nguoiDeChon(qtt)).giaoVien.find((g) => g.hoTen === "Lê Văn Tùng")!;
+    const t = await taoTaiKhoan(qtt, { tenDangNhap: "levantung", hoTen: "Lê Văn Tùng", vaiTro: ["GVCN"], lopId: lop[1].id });
+    const mk = t.matKhauTam;
+    await gv.datChuNhiem(qtt, lop[0].id, tung.id);
+    const vt = (await dangNhapLai(A.ma, `${ma()}.levantung`, mk)).phien.vaiTro;
+    expect(vt).toEqual([{ vaiTro: "GVCN", lopId: lop[0].id, tenLop: "10A1" }]);
+  });
+});

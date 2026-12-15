@@ -64,8 +64,8 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
           <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} className="o-nhap w-32" />
           <span className="text-sm text-slate-500">{ds.filter((x) => x.dangDung).length} học sinh</span>
         </div>
-        <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] gap-3 border-b border-slate-100 py-2 pl-4 pr-16 text-xs font-semibold text-slate-500 lg:grid">
-          <span>STT</span><span>Họ và tên</span><span>Ngày sinh</span><span>GT</span><span>Chỗ ở</span><span>CCCD</span><span>Địa chỉ</span>
+        <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3rem_7rem_8.5rem_minmax(8rem,1fr)_4.5rem_minmax(7rem,10rem)] gap-3 border-b border-slate-100 py-2 pl-4 pr-16 text-xs font-semibold text-slate-500 lg:grid">
+          <span>STT</span><span>Họ và tên</span><span>Ngày sinh</span><span>GT</span><span>Chỗ ở</span><span>CCCD</span><span>Địa chỉ</span><span>Đoàn viên</span><span>Chức vụ</span>
         </div>
         <ul className="divide-y divide-slate-100">
           {ds.map((h) => (
@@ -73,17 +73,19 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
               <div className={`text-sm ${h.dangDung ? "" : "text-slate-400 line-through"}`}>
                 <div className="pr-12 lg:hidden">
                   <b className="font-medium">{h.hoTen}</b> <span className="text-slate-500">· {chon.ten}</span>
+                  {h.chucVu && h.chucVu.length > 0 && <span className="font-medium text-red-600"> · {h.chucVu.join(", ")}</span>}
                 </div>
-                <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] items-baseline gap-3 pr-12 lg:grid">
+                <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3rem_7rem_8.5rem_minmax(8rem,1fr)_4.5rem_minmax(7rem,10rem)] items-baseline gap-3 pr-12 lg:grid">
                   <span className="text-slate-400">{h.stt ?? ""}</span>
                   <span className="min-w-0"><b className="font-medium">{h.hoTen}</b>
-                    {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">ĐV</span>}
                     {h.ghiChu && <span className="block truncate text-xs text-slate-500">{h.ghiChu}</span>}</span>
                   <span>{h.ngaySinh ? ngayVN(h.ngaySinh) : ""}</span>
                   <span>{h.gioiTinh ?? ""}</span>
                   <span className="truncate">{h.choO ?? ""}</span>
                   <span className={`tabular-nums ${h.cccd || !sua ? "" : "text-amber-700"}`}>{h.cccd ?? (sua ? "Thiếu" : "")}</span>
                   <span className="truncate text-slate-600" title={h.diaChi ?? ""}>{h.diaChi ?? ""}</span>
+                  <span className="text-center">{h.doanVien ? <Icon ten="xong" className="inline h-4 w-4 text-doan" /> : ""}</span>
+                  <span className="font-medium text-red-600">{h.chucVu?.join(", ")}</span>
                 </div>
               </div>
               {sua && (

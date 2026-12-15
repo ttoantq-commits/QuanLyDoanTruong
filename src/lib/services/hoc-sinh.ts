@@ -16,7 +16,16 @@ export type HocSinh = {
   id: string; lopId: string; stt: number | null; hoTen: string; dangDung: boolean;
   ngaySinh: string | null; gioiTinh: string | null; doanVien: boolean | null; choO: string | null; ghiChu: string | null;
   diaChi: string | null; cccd: string | null; // chỉ người quản lý danh sách mới nhận được
+  chucVu?: string[];
 };
+
+const NHAN_CV: Record<string, string> = {
+  BI_THU: "Bí thư Đoàn trường", PHO_BI_THU: "Phó Bí thư Đoàn trường", UV_BTV: "UVBTV", UV_BCH: "UVBCH",
+  BI_THU_CD: "Bí thư Chi đoàn", PHO_BI_THU_CD: "Phó Bí thư Chi đoàn", LOP_TRUONG: "Lớp trưởng", LOP_PHO: "Lớp phó",
+};
+const THU_CV = Object.keys(NHAN_CV);
+const khoaHoTen = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
 
 function namHoc(p: PhienTruong) {
   if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
@@ -47,13 +56,30 @@ export async function danhSachHocSinh(p: PhienTruong, lopId: string, chiDangDung
   return giaoDich(nguCanh(p), async (c) => {
     await kiemTraLop(c, nh.id, lopId);
     const r = await c.query(
-      `SELECT id, lop_id, stt, ho_ten, dang_dung, ngay_sinh, gioi_tinh, doan_vien, cho_o, ghi_chu, dia_chi, cccd
+      `SELECT id, lop_id, stt, ho_ten, dang_dung, ngay_sinh, gioi_tinh, doan_vien, cho_o, ghi_chu, dia_chi, cccd, nguoi_dung_id
          FROM hoc_sinh WHERE lop_id = $1 ${chiDangDung ? "AND dang_dung" : ""} ORDER BY stt NULLS LAST, ho_ten`, [lopId]);
     const day = coTheSuaHocSinh(p, lopId);
+    // Chức vụ: Đoàn / cán sự lớp (chuc_vu_doan) + Cờ đỏ (đang hoạt động, theo tài khoản hoặc họ tên).
+    const cv = new Map<string, string[]>();
+    for (const x of (await c.query(
+      `SELECT hoc_sinh_id, chuc_vu FROM chuc_vu_doan WHERE hoc_sinh_id IN (SELECT id FROM hoc_sinh WHERE lop_id = $1)`, [lopId])).rows
+      .sort((a, b) => THU_CV.indexOf(a.chuc_vu) - THU_CV.indexOf(b.chuc_vu))) {
+      const k = String(x.hoc_sinh_id);
+      cv.set(k, [...(cv.get(k) ?? []), NHAN_CV[x.chuc_vu] ?? x.chuc_vu]);
+    }
+    const cd = (await c.query(`SELECT ho_ten, nguoi_dung_id FROM co_do WHERE lop_id = $1 AND dang_dung`, [lopId])).rows;
+    const cdNd = new Set(cd.filter((x) => x.nguoi_dung_id).map((x) => String(x.nguoi_dung_id)));
+    const cdTen = new Set(cd.map((x) => khoaHoTen(x.ho_ten)));
+    for (const x of r.rows) {
+      if ((x.nguoi_dung_id && cdNd.has(String(x.nguoi_dung_id))) || cdTen.has(khoaHoTen(x.ho_ten))) {
+        const k = String(x.id);
+        cv.set(k, [...(cv.get(k) ?? []), "Cờ đỏ"]);
+      }
+    }
     return xepTheoTen(r.rows, (x) => x.ho_ten).map((x) => ({
       id: String(x.id), lopId: String(x.lop_id), stt: x.stt, hoTen: x.ho_ten, dangDung: x.dang_dung,
       ngaySinh: x.ngay_sinh, gioiTinh: x.gioi_tinh, doanVien: x.doan_vien, choO: x.cho_o, ghiChu: x.ghi_chu,
-      diaChi: day ? x.dia_chi : null, cccd: day ? x.cccd : null,
+      diaChi: day ? x.dia_chi : null, cccd: day ? x.cccd : null, chucVu: cv.get(String(x.id)) ?? [],
     }));
   });
 }

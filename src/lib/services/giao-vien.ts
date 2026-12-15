@@ -272,6 +272,20 @@ async function kiemTraLopGv(c: PoolClient, namHocId: string, lopId: string, gvId
 
 /** Vai trò GVCN của tài khoản giáo viên luôn theo phân công chủ nhiệm (trang Lớp / Giáo viên). */
 export async function dongBoVaiTroGvcn(c: PoolClient, truongId: string, namHocId: string) {
+  // Tài khoản GVCN tạo tay (chưa gắn hồ sơ giáo viên): gắn theo họ tên nếu trùng đúng một người.
+  const chuaGan = (await c.query(`SELECT id, ho_ten FROM giao_vien WHERE nam_hoc_id = $1 AND nguoi_dung_id IS NULL`, [namHocId])).rows;
+  if (chuaGan.length) {
+    const tk = (await c.query(
+      `SELECT DISTINCT n.id, n.ho_ten FROM nguoi_dung n JOIN vai_tro_nguoi_dung v ON v.nguoi_dung_id = n.id
+        WHERE v.vai_tro = 'GVCN' AND v.thu_hoi_luc IS NULL
+          AND n.id NOT IN (SELECT nguoi_dung_id FROM giao_vien WHERE nam_hoc_id = $1 AND nguoi_dung_id IS NOT NULL)`, [namHocId])).rows;
+    for (const g of chuaGan) {
+      const k = khoaTen(g.ho_ten);
+      const tkKhop = tk.filter((t) => khoaTen(t.ho_ten) === k), gvKhop = chuaGan.filter((x) => khoaTen(x.ho_ten) === k);
+      if (tkKhop.length === 1 && gvKhop.length === 1)
+        await c.query(`UPDATE giao_vien SET nguoi_dung_id = $2 WHERE id = $1`, [g.id, tkKhop[0].id]);
+    }
+  }
   const can = (await c.query(
     `SELECT g.id AS gv, g.nguoi_dung_id AS nd, pc.lop_id FROM phan_cong_gv pc JOIN giao_vien g ON g.id = pc.giao_vien_id
       WHERE pc.loai = 'CHU_NHIEM' AND pc.nam_hoc_id = $1 AND g.nguoi_dung_id IS NOT NULL`, [namHocId])).rows;

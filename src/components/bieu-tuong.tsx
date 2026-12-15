@@ -50,6 +50,7 @@ const NHO = {
   tep: DUONG["bao-cao"],
   chat: DUONG.chat,
   cong: "M12 5v14M5 12h14",
+  xong: "M5 12l5 5 9-10",
   gui: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
   anh: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
   "may-anh": "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
