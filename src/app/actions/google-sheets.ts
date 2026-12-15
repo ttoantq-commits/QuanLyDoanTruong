@@ -35,7 +35,7 @@ const ketQua = (kq: { ok: boolean; loi?: string }, viec: string) => {
   throw new LoiNghiepVu(`${viec} chưa thành công: ${kq.loi ?? "lỗi không rõ"}`);
 };
 
-export const hdDongBoToanBo = async (_: KetQua, f: FormData) =>
+export const hdDongBoToanBo = async () =>
   chay(async (p) => ketQua(await ds.dongBoNgay(p, { loai: "TOAN_BO" }), "Đồng bộ toàn bộ"));
 export const hdDongBoLai = async (_: KetQua, f: FormData) =>
   chay(async (p) => ketQua(await ds.dongBoNgay(p, { loai: "DONG_BO_LAI", tuanId: s(f, "tuanId") || null }), "Đồng bộ lại"));

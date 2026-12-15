@@ -1,5 +1,5 @@
 "use client";
-// Khung chat: danh sách tin (tự làm mới mỗi 8 giây), ô gửi tin ở dưới.
+// Khung chat: danh sách tin (8 giây kiểm tra tin mới một lần), ô gửi tin ở dưới.
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { FormHanhDong } from "@/components/form-hanh-dong";
@@ -13,10 +13,21 @@ import { Icon } from "@/components/bieu-tuong";
 export function KhungChat({ ds, toi, coDoId }: { ds: TinNhan[]; toi: string; coDoId?: string }) {
   const r = useRouter();
   const cuoi = useRef<HTMLDivElement>(null);
+  const idCuoi = ds.length ? ds[ds.length - 1].id : null;
   useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === "visible") r.refresh(); }, 8000);
+    // Chỉ hỏi id tin mới nhất (nhẹ); có tin mới mới tải lại trang.
+    const url = "/api/tin-nhan/cuoi" + (coDoId ? `?cd=${coDoId}` : "");
+    const t = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return;
+        const j = (await res.json()) as { id: string | null };
+        if (j.id !== idCuoi) r.refresh();
+      } catch { /* mạng lỗi: thử lại lần sau */ }
+    }, 8000);
     return () => clearInterval(t);
-  }, [r]);
+  }, [r, coDoId, idCuoi]);
   useEffect(() => { cuoi.current?.scrollIntoView({ block: "end" }); }, [ds.length]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">

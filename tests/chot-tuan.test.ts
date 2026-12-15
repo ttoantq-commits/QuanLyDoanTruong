@@ -3,7 +3,6 @@ import { dongPool } from "@/lib/db";
 import * as nh from "@/lib/services/nam-hoc";
 import * as cd from "@/lib/services/cham-diem";
 import * as ct from "@/lib/services/chot-tuan";
-import { thongBao } from "@/lib/services/thong-bao";
 import { taoTaiKhoan } from "@/lib/services/tai-khoan";
 import { doiMatKhau, type PhienTruong } from "@/lib/services/xac-thuc";
 import { admin, dangNhapLai, taoQtht, taoTruongVaQtt } from "./tien-ich";

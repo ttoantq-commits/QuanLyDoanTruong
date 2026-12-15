@@ -122,6 +122,16 @@ export async function guiRieng(p: PhienTruong, coDoId: string, noiDung: string, 
   });
 }
 
+/** Id tin mới nhất của một kênh (để khung chat chỉ tải lại khi có tin mới). */
+export async function tinCuoi(p: PhienTruong, coDoId: string | null): Promise<string | null> {
+  if (coDoId) chuDeDuocPhep(p, coDoId); else quyen(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = await c.query(`SELECT max(id) AS id FROM tin_nhan WHERE kenh = $1 AND chu_de_id IS NOT DISTINCT FROM $2::bigint`,
+      [coDoId ? "RIENG" : "NHOM_CO_DO", coDoId]);
+    return r.rows[0]?.id == null ? null : String(r.rows[0].id);
+  });
+}
+
 /** Danh sách hội thoại riêng (quản trị: mọi cờ đỏ; cờ đỏ: chỉ của mình). Có tin mới nhất lên đầu. */
 export async function dsHoiThoai(p: PhienTruong): Promise<HoiThoai[]> {
   const { qt } = quyen(p);

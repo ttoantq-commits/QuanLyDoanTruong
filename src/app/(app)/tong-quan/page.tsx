@@ -33,20 +33,28 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const vt = new Set(p.vaiTro.map((v) => v.vaiTro));
   const quanTri = vt.has("PHU_TRACH") || vt.has("DOAN_TRUONG") || vt.has("QUAN_TRI_TRUONG") || vt.has("BGH");
   const coDo = !quanTri && vt.has("CO_DO");
-  const dsTuan = (quanTri || coDo) && p.namHoc ? await danhSachTuan(p).catch(() => []) : [];
-  const tuan = dsTuan.length ? tuanMacDinh(dsTuan) : undefined;
-  const tienDo = tuan ? await tienDoCoDo(p, tuan.id).catch(() => []) : [];
   const giaoDuoc = laGiaoDuoc(p);
-  const [nvCuaToi, nvDaGiao, nguoiNhan] = await Promise.all([
-    nhiemVuCuaToi(p).catch(() => []),
-    giaoDuoc ? nhiemVuDaGiao(p).catch(() => []) : [],
-    giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
-  ]);
-  const [soLieu, qt, soLieuCd] = await Promise.all([
-    soLieuTongQuan(p, sp.ky, sp.tuan).catch(() => null), soLieuQuanTri(p).catch(() => null), soLieuCoDo(p).catch(() => null),
-  ]);
   const lopMinh = lopCuaToi(p);
-  const aiCham = await coDoChamLopToi(p, soLieu?.ky === "TUAN" ? soLieu.tuanChon : null).catch(() => null);
+  // Các khối dữ liệu độc lập: chạy song song để trang mở nhanh hơn.
+  const [{ tuan, tienDo }, [nvCuaToi, nvDaGiao, nguoiNhan], { soLieu, qt, soLieuCd, aiCham }] = await Promise.all([
+    (async () => {
+      const dsTuan = (quanTri || coDo) && p.namHoc ? await danhSachTuan(p).catch(() => []) : [];
+      const tuan = dsTuan.length ? tuanMacDinh(dsTuan) : undefined;
+      return { tuan, tienDo: tuan ? await tienDoCoDo(p, tuan.id).catch(() => []) : [] };
+    })(),
+    Promise.all([
+      nhiemVuCuaToi(p).catch(() => []),
+      giaoDuoc ? nhiemVuDaGiao(p).catch(() => []) : [],
+      giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
+    ]),
+    (async () => {
+      const [soLieu, qt, soLieuCd] = await Promise.all([
+        soLieuTongQuan(p, sp.ky, sp.tuan).catch(() => null), soLieuQuanTri(p).catch(() => null), soLieuCoDo(p).catch(() => null),
+      ]);
+      const aiCham = await coDoChamLopToi(p, soLieu?.ky === "TUAN" ? soLieu.tuanChon : null).catch(() => null);
+      return { soLieu, qt, soLieuCd, aiCham };
+    })(),
+  ]);
   const tenVaiTroLop = (lopId: string) => p.vaiTro.filter((v) => v.lopId === lopId).map((v) => (v.vaiTro === "GVCN" ? "Chủ nhiệm" : "Cán bộ lớp")).join(", ");
   const homNay = homNayVN();
   const xong = tienDo.filter((x) => x.daGuiBaoCao).length;

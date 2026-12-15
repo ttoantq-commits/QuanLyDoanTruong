@@ -57,16 +57,22 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   if (!ds.length) return <p className="the text-sm">Chưa có tuần nào.</p>;
   const { tuan } = await searchParams;
   const chon = ds.find((t) => t.id === tuan) ?? tuanMacDinh(ds)!;
-  const bc = await baoCaoTuan(p, chon.id);
-  const mau = bc.laQuanTri ? await docMauBaoCao(p) : null;
-  const thieu = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await kiemTraThieu(p, "TUAN", chon.id) : [];
+  // Quyền xét trước theo vai trò để tải song song các phần độc lập.
+  const qtBc = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH");
+  const qtCt = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG");
+  const [bc, mau, thieu, chotTruoc] = await Promise.all([
+    baoCaoTuan(p, chon.id),
+    qtBc ? docMauBaoCao(p) : null,
+    qtCt ? kiemTraThieu(p, "TUAN", chon.id) : [],
+    qtBc ? Promise.all([trangThaiChot(p, chon.id), tuanTruocChuaChot(p, chon.id)]) : null,
+  ]);
   if (bc.chuaGui) return (
     <div className="space-y-4">
       <div className="the space-y-3"><h1 className="text-lg font-bold">Báo cáo tuần</h1><ChonTuan ds={ds} chon={chon.id} /></div>
       <p className="the text-sm">Đoàn trường chưa gửi báo cáo {bc.tuan.ten}. Khi báo cáo được gửi, bạn sẽ xem được báo cáo chung và chi tiết lớp chủ nhiệm tại đây.</p>
     </div>
   );
-  const [chot, truoc] = bc.laQuanTri ? await Promise.all([trangThaiChot(p, chon.id), tuanTruocChuaChot(p, chon.id)]) : [null, null];
+  const [chot, truoc] = bc.laQuanTri && chotTruoc ? chotTruoc : [null, null];
   if (bc.laQuanTri) {
     // Quản trị mở báo cáo tuần: đồng bộ Google Sheets ngầm (bỏ qua nếu chưa kết nối hoặc đang có yêu cầu chờ).
     after(async () => {

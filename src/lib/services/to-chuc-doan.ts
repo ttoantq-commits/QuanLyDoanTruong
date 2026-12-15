@@ -89,6 +89,7 @@ export async function danhSachToChucDoan(p: PhienTruong): Promise<ThanhVienDoan[
       })
       .sort((a, b) => hang(a) - hang(b) || (a.loai === b.loai ? 0 : a.loai === "GV" ? -1 : 1)
         || (a.khoi ?? 99) - (b.khoi ?? 99) || a.dai - b.dai || (a.tenLop ?? "").localeCompare(b.tenLop ?? "") || soSanhHoTen(a.hoTen, b.hoTen))
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       .map(({ khoi: _k, dai: _d, ...t }) => t);
   });
 }
