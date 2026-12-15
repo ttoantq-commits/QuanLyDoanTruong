@@ -88,7 +88,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
     // Mới có một tuần: hiện số thay cho đường.
     return (
       <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`${nhanX[0]}: ${chuoi.map((c) => `${c.ten} ${so(c.gt[0]!)}${donVi}`).join("; ")}`}>
-        <p className="text-xs text-slate-500">Mới có số liệu {nhanDayDu?.[0] ?? nhanX[0]}; biểu đồ đường sẽ hiện khi có từ 2 tuần.</p>
+        <p className="text-xs text-slate-500">Số liệu {nhanDayDu?.[0] ?? nhanX[0]}.</p>
         <ul className="grid gap-1 text-sm sm:grid-cols-2">
           {chuoi.map((c, ci) => (
             <li key={c.ten} className="flex items-center gap-2">

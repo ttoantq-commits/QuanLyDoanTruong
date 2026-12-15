@@ -197,7 +197,7 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
       </TheGon>
       <NhanDinh tieuDe="Điểm cần chú ý" ds={nhanDinhTruong(s)} />
       <div className="grid items-start gap-3 sm:grid-cols-2">
-        <TheXepHang mo tuan={s.namTuan} lop={s.lop} diem={s.diemNam} />
+        <TheXepHang mo tuanMacDinh={s.tuanChon} tuan={s.namTuan} lop={s.lop} diem={s.diemNam} />
         <div className="grid min-w-0 gap-3">
           <BieuDoDuong tieuDe="Điểm bình quân theo khối qua các tuần" phu="Bình quân điểm tuần của các lớp trong khối."
             nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" điểm"
@@ -250,7 +250,7 @@ export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string
         <BieuDoDuong tieuDe="Thứ hạng của lớp qua các tuần" phu="Càng lên cao hạng càng tốt (hạng 1 ở trên cùng)." daoTruc
           nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)}
           chuoi={[{ ten: "Hạng", mau: MAU.cam, gt: s.tuan.map((t) => s.hangTuan[t.id]?.[lopId] ?? null) }]} />
-        <TheXepHang tuan={s.namTuan} lop={s.lop} diem={s.diemNam} lopNoiBat={[lopId]} />
+        <TheXepHang tuanMacDinh={s.tuanChon} tuan={s.namTuan} lop={s.lop} diem={s.diemNam} lopNoiBat={[lopId]} />
         <BieuDoTron tieuDe="Các lỗi vi phạm của lớp" ds={s.loiLop[lopId] ?? []} />
       </div>
       {hs.length > 0 && (

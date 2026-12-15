@@ -8,8 +8,8 @@ import { xepHang } from "@/lib/services/bao-cao";
 import { tenThang, tuanTrongKy } from "@/lib/services/xep-hang";
 import { homNayVN, soSanhHoTen } from "@/lib/dinh-dang";
 
-export type KyTongQuan = "THANG" | "HK1" | "HK2" | "NAM";
-export const TEN_KY_TQ: Record<KyTongQuan, string> = { THANG: "Tháng này", HK1: "Học kỳ 1", HK2: "Học kỳ 2", NAM: "Cả năm học" };
+export type KyTongQuan = "TUAN" | "THANG" | "HK1" | "HK2" | "NAM";
+export const TEN_KY_TQ: Record<KyTongQuan, string> = { TUAN: "Tuần", THANG: "Tháng này", HK1: "Học kỳ 1", HK2: "Học kỳ 2", NAM: "Cả năm học" };
 
 export type TuanTq = { id: string; soTuan: number; ten: string; tuNgay: string; chot: boolean };
 export type LopTq = { id: string; ten: string; khoi: number | null };
@@ -17,6 +17,8 @@ export type DemGhiNhan = { viPham: number; viecTot: number; hocTot: number; hocK
 export type HsTq = { hoTen: string; tot: number; xau: number; chiTiet: string };
 export type SoLieuTongQuan = {
   ky: KyTongQuan; tieuDeKy: string;
+  /** Khi xem theo tuần: tuần đang xem và các tuần chọn được (mới nhất trước). */
+  tuanChon: string | null; dsTuanChon: { id: string; ten: string }[];
   tuan: TuanTq[]; lop: LopTq[];
   /** diem[lopId][tuanId] = điểm tuần (chỉ tuần có điểm). */
   diem: Record<string, Record<string, number>>;
@@ -50,7 +52,7 @@ const thangTruoc = (m: string) => {
   return t === 1 ? `${y - 1}-12` : `${y}-${String(t - 1).padStart(2, "0")}`;
 };
 
-export async function soLieuTongQuan(p: PhienTruong, kyChon?: string): Promise<SoLieuTongQuan | null> {
+export async function soLieuTongQuan(p: PhienTruong, kyChon?: string, tuanChonId?: string): Promise<SoLieuTongQuan | null> {
   if (!p.namHoc || !coTongQuanSoLieu(p)) return null;
   const nh = p.namHoc;
   const hom = homNayVN();
@@ -64,7 +66,21 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string): Promise<S
     const hk1 = new Set((await tuanTrongKy(c, nh, "HK1")).tuanIds);
     const kyMacDinh: KyTongQuan = tuanCuoi && !hk1.has(String(tuanCuoi.id)) ? "HK2" : "HK1";
     const ky = (Object.keys(TEN_KY_TQ) as KyTongQuan[]).find((k) => k === kyChon) ?? kyMacDinh;
-    const { tuanIds, tieuDe } = ky === "THANG" ? await tuanTrongKy(c, nh, "THANG", thangNay) : await tuanTrongKy(c, nh, ky);
+    // Xem theo tuần: mặc định tuần gần nhất đã chấm từ một nửa số lớp trở lên.
+    const soLop = Number((await c.query(`SELECT count(*)::int AS n FROM lop WHERE nam_hoc_id = $1 AND dang_dung`, [nh.id])).rows[0].n);
+    const demCham = new Map<string, number>((await c.query(
+      `SELECT tuan_id, count(*)::int AS n FROM diem_tuan d JOIN tuan t ON t.id = d.tuan_id
+        WHERE t.nam_hoc_id = $1 AND d.huy_luc IS NULL AND d.tinh_trang = 'CO_DIEM' GROUP BY tuan_id`, [nh.id])).rows
+      .map((r) => [String(r.tuan_id), Number(r.n)]));
+    const dsTuanChon = [...tatCa].reverse().map((t) => ({ id: String(t.id), ten: t.ten }));
+    let tuanChon: string | null = null;
+    if (ky === "TUAN") {
+      tuanChon = dsTuanChon.find((t) => t.id === tuanChonId)?.id
+        ?? dsTuanChon.find((t) => (demCham.get(t.id) ?? 0) * 2 >= soLop && soLop > 0)?.id
+        ?? dsTuanChon.find((t) => demCham.has(t.id))?.id ?? dsTuanChon[0]?.id ?? null;
+    }
+    const { tuanIds, tieuDe } = ky === "TUAN" ? { tuanIds: tuanChon ? [tuanChon] : [], tieuDe: dsTuanChon.find((t) => t.id === tuanChon)?.ten ?? "Tuần" }
+      : ky === "THANG" ? await tuanTrongKy(c, nh, "THANG", thangNay) : await tuanTrongKy(c, nh, ky);
     const trongKy = new Set(tuanIds);
     const tuan: TuanTq[] = tatCa.filter((t) => trongKy.has(String(t.id)))
       .map((t) => ({ id: String(t.id), soTuan: t.so_tuan, ten: t.ten, tuNgay: t.tu, chot: t.trang_thai === "DA_CHOT" }));
@@ -141,6 +157,13 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string): Promise<S
 
     // Kỳ trước để so sánh vi phạm: tháng trước (Tháng này), HK1 (khi xem HK2).
     let viPhamKyTruoc: number | null = null;
+    if (ky === "TUAN" && tuanChon) {
+      const i = tatCa.findIndex((t) => String(t.id) === tuanChon);
+      if (i > 0) {
+        viPhamKyTruoc = Number((await c.query(
+          `SELECT count(*)::int AS n FROM ghi_nhan WHERE tuan_id = $1 AND huy_luc IS NULL AND diem_chup < 0`, [tatCa[i - 1].id])).rows[0].n);
+      }
+    }
     if (ky === "THANG" || ky === "HK2") {
       const truoc = ky === "THANG" ? (await tuanTrongKy(c, nh, "THANG", thangTruoc(thangNay))).tuanIds : [...hk1];
       if (truoc.length) {
@@ -150,7 +173,7 @@ export async function soLieuTongQuan(p: PhienTruong, kyChon?: string): Promise<S
     }
     const tuanChuaChot = tatCa.filter((t) => t.trang_thai !== "DA_CHOT" && String(t.id) !== String(tuanCuoi?.id)).length;
     return {
-      ky, tieuDeKy: ky === "THANG" ? tenThang(thangNay) : tieuDe,
+      ky, tieuDeKy: ky === "THANG" ? tenThang(thangNay) : tieuDe, tuanChon, dsTuanChon,
       tuan, lop, diem, hangTuan, tong, demLop, demTuan,
       loiTruong: sapXep(loiT), loiLop: Object.fromEntries([...loiL].map(([l, m]) => [l, sapXep(m)])),
       hsLop, viPhamKyTruoc, tuanChuaChot, namTuan, diemNam,

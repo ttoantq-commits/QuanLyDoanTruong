@@ -26,7 +26,7 @@ const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => 
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
-export default async function TongQuan({ searchParams }: { searchParams: Promise<{ "da-doi-mk"?: string; moi?: string; ky?: string }> }) {
+export default async function TongQuan({ searchParams }: { searchParams: Promise<{ "da-doi-mk"?: string; moi?: string; ky?: string; tuan?: string }> }) {
   const p = await batBuocDangNhap();
   const sp = await searchParams;
   const vt = new Set(p.vaiTro.map((v) => v.vaiTro));
@@ -42,7 +42,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
     giaoDuoc ? nguoiNhanCoThe(p).catch(() => []) : [],
   ]);
   const [soLieu, qt, soLieuCd] = await Promise.all([
-    soLieuTongQuan(p, sp.ky).catch(() => null), soLieuQuanTri(p).catch(() => null), soLieuCoDo(p).catch(() => null),
+    soLieuTongQuan(p, sp.ky, sp.tuan).catch(() => null), soLieuQuanTri(p).catch(() => null), soLieuCoDo(p).catch(() => null),
   ]);
   const lopMinh = lopCuaToi(p);
   const tenVaiTroLop = (lopId: string) => p.vaiTro.filter((v) => v.lopId === lopId).map((v) => (v.vaiTro === "GVCN" ? "Chủ nhiệm" : "Cán bộ lớp")).join(", ");
@@ -183,9 +183,17 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
         <section className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <h2 className="mr-auto text-lg font-bold">Số liệu thi đua · {soLieu.tieuDeKy}</h2>
-            <div className="w-48">
-              <ChonDieuHuong nhan="Xem theo" chon={`/tong-quan?ky=${soLieu.ky}`}
-                ds={(Object.keys(TEN_KY_TQ) as KyTongQuan[]).map((k) => ({ href: `/tong-quan?ky=${k}`, ten: TEN_KY_TQ[k] }))} />
+            <div className="flex w-full gap-2 sm:w-auto">
+              <div className="w-40">
+                <ChonDieuHuong nhan="Xem theo" chon={`/tong-quan?ky=${soLieu.ky}`}
+                  ds={(Object.keys(TEN_KY_TQ) as KyTongQuan[]).map((k) => ({ href: `/tong-quan?ky=${k}`, ten: TEN_KY_TQ[k] }))} />
+              </div>
+              {soLieu.ky === "TUAN" && soLieu.tuanChon && (
+                <div className="w-40">
+                  <ChonDieuHuong nhan="Tuần" chon={`/tong-quan?ky=TUAN&tuan=${soLieu.tuanChon}`}
+                    ds={soLieu.dsTuanChon.map((t) => ({ href: `/tong-quan?ky=TUAN&tuan=${t.id}`, ten: t.ten }))} />
+                </div>
+              )}
             </div>
           </div>
           {lopMinh.map((l) => <KhoiLop key={l} s={soLieu} lopId={l} vaiTro={tenVaiTroLop(l)} />)}

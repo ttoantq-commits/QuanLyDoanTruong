@@ -16,8 +16,8 @@ function hangDac(v: (number | null)[]) {
   return v.map((d) => (d === null ? null : ds.indexOf(d) + 1));
 }
 
-export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true }: {
-  mo?: boolean; tuan: Tuan[]; lop: Lop[]; diem: Record<string, Record<string, number>>; lopNoiBat?: string[];
+export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true, tuanMacDinh }: {
+  mo?: boolean; tuanMacDinh?: string | null; tuan: Tuan[]; lop: Lop[]; diem: Record<string, Record<string, number>>; lopNoiBat?: string[];
 }) {
   const coDiem = tuan.filter((t) => lop.some((l) => diem[l.id]?.[t.id] !== undefined));
   const soLopCo = (t: Tuan) => lop.filter((l) => diem[l.id]?.[t.id] !== undefined).length;
@@ -29,7 +29,7 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true }: {
   const khoiMinh = lop.find((l) => lopNoiBat.includes(l.id))?.khoi ?? null;
 
   const [tab, datTab] = useState<Tab>("TUAN");
-  const [tuanId, datTuan] = useState(cuoi?.id ?? "");
+  const [tuanId, datTuan] = useState(coDiem.find((t) => t.id === tuanMacDinh)?.id ?? cuoi?.id ?? "");
   const [thang, datThang] = useState(cuoi?.thang ?? "");
   const [hk, datHk] = useState<number>(cuoi?.hk ?? 1);
   const [khoi, datKhoi] = useState<string>(khoiMinh !== null && khoiDs.length > 1 ? String(khoiMinh) : "");
