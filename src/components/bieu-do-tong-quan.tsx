@@ -60,10 +60,10 @@ function ChuGiai({ ds }: { ds: { ten: string; mau: string; net?: boolean }[] }) 
 /** Tóm tắt một dòng: giá trị tuần cuối của từng chuỗi. */
 function tomDuong(nhanX: string[], chuoi: Chuoi[], donVi: string) {
   const i = nhanX.length - 1;
-  return `${nhanX[i]}: ${chuoi.filter((c) => c.gt[i] !== null).map((c) => `${c.ten} ${so(c.gt[i]!)}${donVi}`).join("; ")}`;
+  return `${nhanX[i]}: ${chuoi.filter((c) => !c.nen && c.gt[i] !== null).map((c) => `${c.ten} ${so(c.gt[i]!)}${donVi}`).join("; ")}`;
 }
 
-export type Chuoi = { ten: string; gt: (number | null)[]; mau?: string; net?: boolean };
+export type Chuoi = { ten: string; gt: (number | null)[]; mau?: string; net?: boolean; /** Đường nền xám mờ: không chú giải, không chấm, không hiện trong ô chi tiết. */ nen?: boolean };
 
 /** Đường theo tuần (nhiều chuỗi). daoTruc: số nhỏ ở trên (dùng cho thứ hạng). */
 export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo, mo }: {
@@ -123,7 +123,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
   const cot = Math.max(buoc, 8);
   return (
     <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={tomDuong(nhanX, chuoi, donVi)}>
-      {chuoi.length > 1 && <ChuGiai ds={chuoi.map((c, i) => ({ ten: c.ten, mau: mau(c, i), net: c.net }))} />}
+      {chuoi.filter((c) => !c.nen).length > 1 && <ChuGiai ds={chuoi.map((c, i) => ({ ten: c.ten, mau: mau(c, i), net: c.net, nen: c.nen })).filter((c) => !c.nen)} />}
       <div ref={ref} className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block touch-pan-y" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
           {(daoTruc ? [...new Set([1, ...m.filter((t) => t >= 1)])] : m).map((t) => (
@@ -136,7 +136,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
             <text key={i} x={x(i)} y={H - 8} fontSize={11} fill={CHU_PHU} textAnchor="middle">{n}</text>
           ))}
           {chon !== null && <line x1={x(chon)} x2={x(chon)} y1={tren} y2={H - duoi} stroke={CHU_PHU} strokeWidth={1} />}
-          {chuoi.map((c, ci) => {
+          {[...chuoi.map((c, ci) => ({ c, ci })).filter((x) => x.c.nen), ...chuoi.map((c, ci) => ({ c, ci })).filter((x) => !x.c.nen)].map(({ c, ci }) => {
             const doan: string[] = [];
             let dang = "";
             c.gt.forEach((v, i) => {
@@ -146,8 +146,8 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
             if (dang) doan.push(dang);
             return (
               <g key={c.ten}>
-                {doan.map((d, k) => <path key={k} d={d} fill="none" stroke={mau(c, ci)} strokeWidth={2} strokeDasharray={c.net ? "5 4" : undefined} strokeLinejoin="round" />)}
-                {!c.net && c.gt.map((v, i) => v !== null && (
+                {doan.map((d, k) => <path key={k} d={d} fill="none" stroke={c.nen ? "#d4d4d8" : mau(c, ci)} strokeWidth={c.nen ? 1.25 : 2} strokeDasharray={c.net ? "5 4" : undefined} strokeLinejoin="round" />)}
+                {!c.net && !c.nen && c.gt.map((v, i) => v !== null && (
                   <circle key={i} cx={x(i)} cy={y(v)} r={chon === i ? 5 : 3.5} fill={mau(c, ci)} stroke="#fff" strokeWidth={2} />
                 ))}
               </g>
@@ -162,7 +162,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
           <div className="pointer-events-none absolute top-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs shadow"
             style={{ left: `${Math.min(70, Math.max(0, (x(chon) / W) * 100 - 15))}%` }}>
             <div className="font-semibold">{nhanDayDu?.[chon] ?? nhanX[chon]}</div>
-            {chuoi.map((c, ci) => (
+            {chuoi.map((c, ci) => ({ c, ci })).filter((x) => !x.c.nen).sort((a, b) => (chuoi.some((c) => c.nen) ? (b.c.gt[chon] ?? -1e9) - (a.c.gt[chon] ?? -1e9) : 0)).map(({ c, ci }) => (
               <div key={c.ten} className="flex items-center gap-1.5">
                 <span className="inline-block h-2 w-2 rounded-full" style={{ background: mau(c, ci) }} />
                 {c.ten}: <b>{c.gt[chon] === null ? "—" : `${so(c.gt[chon]!)}${donVi}`}</b>

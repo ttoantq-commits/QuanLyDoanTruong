@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { SoLieuCoDo, SoLieuTongQuan, soLieuQuanTri } from "@/lib/services/tong-quan-so-lieu";
 import { BieuDoDuong, BieuDoTron } from "@/components/bieu-do-tong-quan";
 import { TheXepHang } from "@/components/the-xep-hang";
+import { BieuDoDiemCacLop } from "@/components/bieu-do-diem-cac-lop";
 import { TheGon } from "@/components/the-gon";
 import { MAU, so } from "@/lib/bieu-do";
 import { ngayVN } from "@/lib/dinh-dang";
@@ -207,6 +208,7 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
       <NhanDinh tieuDe="Điểm cần chú ý" ds={nhanDinhTruong(s)} />
       <div className="luoi-2">
         <TheXepHang mo tuanMacDinh={s.tuanChon} tuan={s.namTuan} lop={s.lop} diem={s.diemNam} />
+        <BieuDoDiemCacLop tuan={s.namTuan} lop={s.lop} diem={s.diemNam} />
           <BieuDoDuong tieuDe="Điểm bình quân theo khối"
             nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" điểm"
             chuoi={khoi.map((k) => ({ ten: `Khối ${k}`, gt: s.tuan.map((t) => diemTbKhoi(s, k, t.id)) }))} />
@@ -272,6 +274,7 @@ export function KhoiLop({ s, lopId, vaiTro, coDo }: { s: SoLieuTongQuan; lopId: 
           nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)}
           chuoi={[{ ten: "Hạng", mau: MAU.cam, gt: s.tuan.map((t) => s.hangTuan[t.id]?.[lopId] ?? null) }]} />
         <TheXepHang tuanMacDinh={s.tuanChon} tuan={s.namTuan} lop={s.lop} diem={s.diemNam} lopNoiBat={[lopId]} />
+        <BieuDoDiemCacLop tuan={s.namTuan} lop={s.lop} diem={s.diemNam} lopNoiBat={lopId} />
         <BieuDoTron tieuDe="Lỗi vi phạm của lớp" ds={s.loiLop[lopId] ?? []} />
       </div>
       {hs.length > 0 && (
