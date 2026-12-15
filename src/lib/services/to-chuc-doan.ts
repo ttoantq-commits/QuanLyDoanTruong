@@ -113,3 +113,57 @@ export async function luuChucVu(p: PhienTruong, v: { loai: "GV" | "HS"; nguoiId:
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "chuc_vu_doan", banGhiId: id, hanhDong: "SUA", cu: { hoTen: ng.ho_ten, chucVu: cu }, moi: { chucVu: ds } });
   });
 }
+
+// ---------- Danh sách gọn theo nhóm (bộ lọc trên trang Tổ chức Đoàn) ----------
+export const NHOM_TCD = { bch: "BCH Đoàn trường", chidoan: "Chi đoàn", codo: "Cờ đỏ", cansu: "Cán sự lớp" } as const;
+export type NhomTcd = keyof typeof NHOM_TCD;
+export type DongTcd = { hoTen: string; chucVu: string; phu: string | null };
+
+const NHAN_GON: Partial<Record<ChucVu, string>> = {
+  BI_THU: "Bí thư Đoàn trường", PHO_BI_THU: "Phó Bí thư Đoàn trường", UV_BTV: "UVBTV", UV_BCH: "UVBCH",
+  BI_THU_CD: "Bí thư Chi đoàn", PHO_BI_THU_CD: "Phó Bí thư Chi đoàn", LOP_TRUONG: "Lớp trưởng", LOP_PHO: "Lớp phó",
+};
+
+/** Danh sách đánh số theo nhóm: BCH (Bí thư → Phó → UVBTV → UVBCH), chi đoàn / cán sự (lớp tăng dần), cờ đỏ (lớp tăng dần). */
+export async function danhSachTheoNhom(p: PhienTruong, nhom: NhomTcd): Promise<DongTcd[]> {
+  batBuocVaiTro(p, ...XEM_TCD);
+  const nh = namHoc(p);
+  const pham = await lopCuaToi(p);
+  if (nhom === "codo") {
+    return giaoDich(nguCanh(p), async (c) => {
+      const r = (await c.query(
+        `SELECT c.ho_ten, c.lop_id, l.ten AS ten_lop, l.khoi, length(l.ten) AS dai FROM co_do c JOIN lop l ON l.id = c.lop_id
+          WHERE c.nam_hoc_id = $1 AND c.dang_dung`, [nh.id])).rows.filter((x) => !pham || pham.has(String(x.lop_id)));
+      return r.sort((a, b) => (a.khoi ?? 99) - (b.khoi ?? 99) || a.dai - b.dai || a.ten_lop.localeCompare(b.ten_lop) || soSanhHoTen(a.ho_ten, b.ho_ten))
+        .map((x) => ({ hoTen: x.ho_ten, chucVu: `Cờ đỏ lớp ${x.ten_lop}`, phu: null }));
+    });
+  }
+  const chon: ChucVu[] = nhom === "bch" ? CAP_TRUONG : nhom === "chidoan" ? ["BI_THU_CD", "PHO_BI_THU_CD"] : ["LOP_TRUONG", "LOP_PHO"];
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = (await c.query(
+      `SELECT cv.chuc_vu, cv.giao_vien_id, coalesce(g.ho_ten, h.ho_ten) AS ho_ten, l.ten AS ten_lop, l.khoi, length(l.ten) AS dai, h.lop_id
+         FROM chuc_vu_doan cv
+         LEFT JOIN giao_vien g ON g.id = cv.giao_vien_id
+         LEFT JOIN hoc_sinh h ON h.id = cv.hoc_sinh_id
+         LEFT JOIN lop l ON l.id = h.lop_id
+        WHERE cv.nam_hoc_id = $1 AND cv.chuc_vu = ANY($2::text[])`, [nh.id, chon])).rows
+      .filter((x) => !pham || CAP_TRUONG.includes(x.chuc_vu) || (x.lop_id && pham.has(String(x.lop_id))));
+    if (nhom === "bch") {
+      // Mỗi người một dòng, chức vụ cao nhất; giáo viên trước học sinh cùng chức vụ.
+      const m = new Map<string, (typeof r)[number]>();
+      for (const x of r) {
+        const k = `${x.giao_vien_id ? "GV" : "HS"}:${x.ho_ten}:${x.ten_lop ?? ""}`;
+        const cu = m.get(k);
+        if (!cu || chon.indexOf(x.chuc_vu) < chon.indexOf(cu.chuc_vu)) m.set(k, x);
+      }
+      return [...m.values()]
+        .sort((a, b) => chon.indexOf(a.chuc_vu) - chon.indexOf(b.chuc_vu) || (a.giao_vien_id ? 0 : 1) - (b.giao_vien_id ? 0 : 1)
+          || (a.khoi ?? 99) - (b.khoi ?? 99) || (a.dai ?? 0) - (b.dai ?? 0) || (a.ten_lop ?? "").localeCompare(b.ten_lop ?? "") || soSanhHoTen(a.ho_ten, b.ho_ten))
+        .map((x) => ({ hoTen: x.ho_ten, chucVu: NHAN_GON[x.chuc_vu as ChucVu]!, phu: x.giao_vien_id ? "Giáo viên" : `Học sinh ${x.ten_lop ?? ""}`.trim() }));
+    }
+    // Chi đoàn / cán sự: theo lớp tăng dần (chi đoàn giáo viên cuối), trong lớp: Bí thư trước Phó / Lớp trưởng trước Lớp phó.
+    return r.sort((a, b) => (a.ten_lop ? 0 : 1) - (b.ten_lop ? 0 : 1) || (a.khoi ?? 99) - (b.khoi ?? 99) || (a.dai ?? 0) - (b.dai ?? 0)
+        || (a.ten_lop ?? "").localeCompare(b.ten_lop ?? "") || chon.indexOf(a.chuc_vu) - chon.indexOf(b.chuc_vu) || soSanhHoTen(a.ho_ten, b.ho_ten))
+      .map((x) => ({ hoTen: x.ho_ten, chucVu: `${NHAN_GON[x.chuc_vu as ChucVu]} ${x.ten_lop ?? "Giáo viên"}`, phu: null }));
+  });
+}
