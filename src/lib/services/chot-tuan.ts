@@ -35,6 +35,20 @@ async function tuanKhoa(c: PoolClient, namHocId: string, tuanId: string) {
   return t as { id: string; ten: string; trang_thai: "MO" | "DA_CHOT" };
 }
 
+/** Tuần liền trước (theo số tuần) nếu CHƯA chốt; null nếu đã chốt hoặc là tuần đầu. */
+export async function tuanTruocChuaChotC(c: PoolClient, namHocId: string, tuanId: string): Promise<{ id: string; ten: string } | null> {
+  const r = (await c.query(
+    `SELECT t2.id, t2.ten, t2.trang_thai FROM tuan t JOIN tuan t2 ON t2.nam_hoc_id = t.nam_hoc_id AND NOT t2.da_huy AND t2.so_tuan < t.so_tuan
+      WHERE t.id = $1 AND t.nam_hoc_id = $2 ORDER BY t2.so_tuan DESC LIMIT 1`, [tuanId, namHocId])).rows[0];
+  return r && r.trang_thai !== "DA_CHOT" ? { id: String(r.id), ten: r.ten } : null;
+}
+export async function tuanTruocChuaChot(p: PhienTruong, tuanId: string) {
+  kiemTra(ID, tuanId);
+  const nh = namHoc(p);
+  return giaoDich(nguCanh(p), (c) => tuanTruocChuaChotC(c, nh.id, tuanId));
+}
+export const loiTuanTruoc = (ten: string) => `Cần chốt báo cáo ${ten} trước.`;
+
 export type TrangThaiChot = {
   trangThai: "MO" | "DA_CHOT";
   duocChot: boolean;
@@ -71,6 +85,8 @@ export async function chotTuan(p: PhienTruong, tuanId: string, ip?: string | nul
   return giaoDich(nguCanh(p), async (c) => {
     const t = await tuanKhoa(c, nh.id, tuanId);
     if (t.trang_thai === "DA_CHOT") throw new LoiNghiepVu(`${t.ten} đã chốt rồi.`);
+    const truoc = await tuanTruocChuaChotC(c, nh.id, tuanId);
+    if (truoc) throw new LoiNghiepVu(loiTuanTruoc(truoc.ten));
     const dong = (await c.query(
       `SELECT l.id, l.ten, d.tinh_trang, d.diem::text AS diem
          FROM lop l LEFT JOIN diem_tuan d ON d.lop_id = l.id AND d.tuan_id = $2 AND d.huy_luc IS NULL

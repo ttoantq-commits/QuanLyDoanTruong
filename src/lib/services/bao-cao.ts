@@ -11,6 +11,7 @@ import { ID, kiemTra } from "@/lib/services/kiem-tra";
 import type { PhienTruong } from "@/lib/services/xac-thuc";
 import type { VaiTro } from "@/lib/vai-tro";
 import { ngayVN, soSanhHoTen } from "@/lib/dinh-dang";
+import { loiTuanTruoc, tuanTruocChuaChotC } from "@/lib/services/chot-tuan";
 
 export const QUAN_TRI_BAO_CAO: VaiTro[] = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG"];
 const XEM_BAO_CAO: VaiTro[] = [...QUAN_TRI_BAO_CAO, "BGH", "GVCN"];
@@ -166,6 +167,10 @@ export async function guiBaoCao(p: PhienTruong, tuanId: string, guiDi: boolean, 
   const nh = namHoc(p);
   await giaoDich(nguCanh(p), async (c) => {
     if (!(await c.query(`SELECT 1 FROM tuan WHERE id = $1 AND nam_hoc_id = $2`, [tuanId, nh.id])).rowCount) throw new LoiNghiepVu("Không tìm thấy tuần.");
+    if (guiDi) {
+      const truoc = await tuanTruocChuaChotC(c, nh.id, tuanId);
+      if (truoc) throw new LoiNghiepVu(loiTuanTruoc(truoc.ten));
+    }
     await c.query(
       `INSERT INTO nhan_xet_tuan (truong_id, nam_hoc_id, tuan_id, noi_dung, nguoi_sua_id, gui_luc, nguoi_gui_id)
        VALUES ($1,$2,$3,'',$4, CASE WHEN $5 THEN now() END, CASE WHEN $5 THEN $4::bigint END)

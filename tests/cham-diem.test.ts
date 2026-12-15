@@ -520,7 +520,12 @@ describe("Báo cáo tuần: chỉ công bố khi bấm Gửi", () => {
   it("tự điền, lưu chưa công bố; Gửi thì công bố", async () => {
     const bcm = await import("@/lib/services/bao-cao");
     const { danhSachTuanNhap } = await import("@/lib/services/cham-diem");
-    const t = (await danhSachTuanNhap(ptA)).at(-1)!;
+    const ds = await danhSachTuanNhap(ptA);
+    const t = ds[0];
+    // Tuần sau chỉ gửi được khi tuần liền trước đã chốt.
+    await expect(bcm.guiBaoCao(ptA, ds.at(-1)!.id, true)).rejects.toThrow(/Cần chốt báo cáo Tuần \d+ trước/);
+    const { chotTuan } = await import("@/lib/services/chot-tuan");
+    await expect(chotTuan(ptA, ds.at(-1)!.id)).rejects.toThrow(/Cần chốt báo cáo Tuần \d+ trước/);
     await bcm.tuDienNhanXet(ptA, t.id);
     expect((await bcm.baoCaoTuan(ptA, t.id)).daGui).toBeNull();
     await bcm.luuNhanXetChung(ptA, t.id, { noiDung: "x", uuDiem: "", hanChe: "" });

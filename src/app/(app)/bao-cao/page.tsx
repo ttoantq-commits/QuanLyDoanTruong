@@ -16,6 +16,11 @@ import { diemVN, gioVN, ngayVN } from "@/lib/dinh-dang";
 import { docMauBaoCao } from "@/lib/services/mau-bao-cao";
 import { KhoiMauBaoCao } from "@/components/khoi-mau-bao-cao";
 import { Icon } from "@/components/bieu-tuong";
+import { KhoiChotTuan } from "@/components/khoi-chot-tuan";
+import { trangThaiChot, tuanTruocChuaChot } from "@/lib/services/chot-tuan";
+import * as dbs from "@/lib/services/dong-bo-sheet";
+import { nguCanh } from "@/lib/services/phan-quyen";
+import { after } from "next/server";
 
 export const metadata: Metadata = { title: "Báo cáo tuần" };
 
@@ -61,6 +66,15 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       <p className="the text-sm">Đoàn trường chưa gửi báo cáo {bc.tuan.ten}. Khi báo cáo được gửi, bạn sẽ xem được báo cáo chung và chi tiết lớp chủ nhiệm tại đây.</p>
     </div>
   );
+  const [chot, truoc] = bc.laQuanTri ? await Promise.all([trangThaiChot(p, chon.id), tuanTruocChuaChot(p, chon.id)]) : [null, null];
+  if (bc.laQuanTri) {
+    // Quản trị mở báo cáo tuần: đồng bộ Google Sheets ngầm (bỏ qua nếu chưa kết nối hoặc đang có yêu cầu chờ).
+    after(async () => {
+      try {
+        if (await dbs.yeuCauSauNhapDiem(p, chon.id)) await dbs.chayYeuCau(nguCanh(p) as Parameters<typeof dbs.chayYeuCau>[0]);
+      } catch { /* lịch hằng ngày chạy lại */ }
+    });
+  }
   const coDiem = bc.dong.filter((d) => d.tinhTrang === "CO_DIEM").length;
   const xepHang = [...bc.dong].filter((d) => d.hang !== null).sort((a, b) => a.hang! - b.hang!);
   const chiTiet = bc.dong.filter((d) => d.xemChiTiet);
@@ -76,7 +90,14 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           <Link className="nut-phu" href="/xep-hang">Xếp hạng đợt, kỳ, năm</Link>
         </div>
         {bc.laQuanTri && <KhungThieu ds={thieu} />}
-        {bc.laQuanTri && <KhoiGui tuanId={bc.tuan.id} daGui={bc.daGui} nguoiGui={bc.nguoiGui} xacNhan={cauHoiThieu(thieu, "gửi báo cáo cho GVCN")} />}
+        {truoc && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <Icon ten="canh-bao" /> <span className="mr-auto">Cần chốt báo cáo {truoc.ten} trước.</span>
+            <Link className="nut-phu nut-nho" href={`/bao-cao?tuan=${truoc.id}`}>Mở {truoc.ten}</Link>
+          </div>
+        )}
+        {chot && !truoc && <KhoiChotTuan tuanId={bc.tuan.id} tenTuan={bc.tuan.ten} tt={chot} soChua={bc.dong.filter((d) => !d.tinhTrang).length} />}
+        {bc.laQuanTri && !truoc && <KhoiGui tuanId={bc.tuan.id} daGui={bc.daGui} nguoiGui={bc.nguoiGui} xacNhan={cauHoiThieu(thieu, "gửi báo cáo cho GVCN")} />}
       </div>
 
       <section className="the an-khi-gop-y space-y-2">
