@@ -21,7 +21,7 @@ export default async function BoCucUngDung({ children }: { children: React.React
           <div className="flex h-14 items-center justify-between gap-3">
             <MenuTrai muc={muc} coQtht={!!(await layPhienQtht())} tieuDe={tenDoan} phuDe={p.namHoc ? `Năm học ${p.namHoc.ten}` : "Chưa có năm học hiện tại"} />
             <Link href="/tong-quan" title="Về trang chủ" className="ten-dau min-w-0 flex-1 hover:opacity-90">
-              <div className="truncate text-base font-bold leading-5">{tenDoan}{p.truong.laGiaLap && <span className="ml-2 rounded bg-amber-400 px-1.5 text-xs text-slate-900">Giả lập</span>}</div>
+              <div className="text-sm font-bold leading-4 sm:text-base sm:leading-5 lg:truncate">{tenDoan}{p.truong.laGiaLap && <span className="ml-2 rounded bg-amber-400 px-1.5 text-xs text-slate-900">Giả lập</span>}</div>
               <div className="text-xs leading-4 text-blue-100">
                 {p.namHoc ? `Năm học ${p.namHoc.ten}` : "Chưa có năm học hiện tại"}
               </div>

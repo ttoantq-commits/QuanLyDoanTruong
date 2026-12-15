@@ -73,5 +73,6 @@ html { scrollbar-gutter: stable; }
 
 /* Điện thoại: khi menu trượt ra, ẩn tên trường/☰ ở thanh trên để chỉ còn một lớp chữ (menu phủ đúng vị trí) */
 html:has(.menu-mo) :is(.ten-dau, .nut-menu-dau) { visibility: hidden; }
-/* USER RULE 15/12: tên Đoàn trường + năm học chỉ hiện trong menu; thanh trên không hiện (giữ chỗ để chuông nằm bên phải). */
-.ten-dau { visibility: hidden; }
+/* USER RULE 15/12: màn hình rộng: tên Đoàn trường + năm học chỉ hiện trong menu (thanh trên giữ chỗ trống).
+   Cửa sổ thu nhỏ (< 1024px): thanh trên vẫn hiện đủ tên, chữ nhỏ lại, được xuống dòng. */
+@media (min-width: 1024px) { .ten-dau { visibility: hidden; } }

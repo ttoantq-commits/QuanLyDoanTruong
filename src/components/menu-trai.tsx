@@ -43,7 +43,7 @@ export function MenuTrai({ muc, tieuDe, phuDe, coQtht = false }: { muc: MucMenu[
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
               <Link href="/tong-quan" onClick={() => setMo(false)} className="min-w-0 hover:opacity-90" title="Về trang chủ">
-                <div className="truncate text-base font-bold leading-5" title={tieuDe}>{tieuDe}</div>
+                <div className="text-sm font-bold leading-4 sm:text-base sm:leading-5" title={tieuDe}>{tieuDe}</div>
                 <div className="truncate text-xs leading-4 text-blue-100">{phuDe}</div>
               </Link>
             </div>
