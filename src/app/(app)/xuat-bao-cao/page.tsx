@@ -1,3 +1,4 @@
+import { NhacXaPhuong } from "@/components/nhac-xa-phuong";
 import { KhungThieu } from "@/components/khung-thieu";
 import { cauHoiThieu, kiemTraThieu } from "@/lib/services/thieu-so-lieu";
 import { TopCuoi } from "@/components/top-cuoi";
@@ -132,6 +133,7 @@ export default async function XuatBaoCao({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
+      <NhacXaPhuong ky={ky} suaDuoc={coVaiTro(p, "QUAN_TRI_TRUONG")} />
       <div className="the space-y-3 print:hidden">
         <h1 className="text-lg font-bold">Xuất báo cáo</h1>
         <div className="flex flex-col gap-3 sm:flex-row">

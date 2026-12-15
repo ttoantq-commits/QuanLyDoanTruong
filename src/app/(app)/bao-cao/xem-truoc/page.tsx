@@ -1,3 +1,4 @@
+import { NhacXaPhuong } from "@/components/nhac-xa-phuong";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
@@ -28,6 +29,7 @@ export default async function XemTruocBaoCao({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-4">
+      <NhacXaPhuong ky={ky} suaDuoc={coVaiTro(p, "QUAN_TRI_TRUONG")} />
       <div className="the flex flex-wrap items-center gap-2 print:hidden">
         <span className="mr-auto text-sm font-semibold">Xem trước báo cáo · {bc.tuan.ten}</span>
         <Link className="nut-phu" href={`/bao-cao?tuan=${chon.id}`}>← Quay lại chỉnh sửa</Link>

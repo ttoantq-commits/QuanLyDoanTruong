@@ -80,8 +80,8 @@ export async function luuThongTinTruong(p: PhienTruong, v: z.input<typeof THONG_
 }
 
 /** Thông tin ký báo cáo (ai xem báo cáo cũng cần): tên Bí thư Đoàn trường, địa danh. */
-export async function thongTinKyBaoCao(p: PhienTruong): Promise<{ biThu: string; diaDanh: string }> {
-  if (!p.namHoc) return { biThu: "", diaDanh: "" };
+export async function thongTinKyBaoCao(p: PhienTruong): Promise<{ biThu: string; diaDanh: string; coXaPhuong: boolean }> {
+  if (!p.namHoc) return { biThu: "", diaDanh: "", coXaPhuong: false };
   return giaoDich(nguCanh(p), async (c) => {
     const tc = (await c.query(`SELECT dia_danh, xa_phuong, lanh_dao FROM to_chuc WHERE nam_hoc_id = $1`, [p.namHoc!.id])).rows[0];
     let biThu: string = tc?.lanh_dao?.biThu ?? "";
@@ -92,6 +92,6 @@ export async function thongTinKyBaoCao(p: PhienTruong): Promise<{ biThu: string;
           WHERE v.nam_hoc_id = $1 AND v.chuc_vu = 'BI_THU' LIMIT 1`, [p.namHoc!.id])).rows[0];
       biThu = r?.ho_ten ?? "";
     }
-    return { biThu, diaDanh: diaDanhBaoCao(tc?.xa_phuong, tc?.dia_danh) };
+    return { biThu, diaDanh: diaDanhBaoCao(tc?.xa_phuong, tc?.dia_danh), coXaPhuong: !!tc?.xa_phuong?.trim() };
   });
 }
