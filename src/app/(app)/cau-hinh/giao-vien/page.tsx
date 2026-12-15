@@ -66,7 +66,7 @@ export default async function TrangGiaoVien() {
           {gv.map((g, i) => {
             const tenLopCn = pc.find((l) => l.lopId === lopCn.get(g.id))?.tenLop;
             const chonCn = sua && g.dangDung && (
-              <FormHanhDong action={hdDatLopChuNhiem}>
+              <FormHanhDong tuLuu action={hdDatLopChuNhiem}>
                 <input type="hidden" name="giaoVienId" value={g.id} />
                 <input type="hidden" name="lopCu" value={lopCn.get(g.id) ?? ""} />
                 <ChonTuLuu name="lopId" defaultValue={lopCn.get(g.id)} nhan={`Lớp chủ nhiệm của ${g.hoTen}`} className="o-nhap w-full py-1 text-sm">
@@ -98,14 +98,13 @@ export default async function TrangGiaoVien() {
               {sua && (
                 <details name="sua">
                   <summary className="sua absolute right-4 top-2 md:top-3.5 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
-                  <FormHanhDong action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_10rem_10rem_auto_auto] lg:items-end">
+                  <FormHanhDong tuLuu action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_10rem_10rem_auto_auto] lg:items-end">
                     <input type="hidden" name="id" value={g.id} />
                     <div><label className="nhan">Họ và tên *</label><input name="hoTen" defaultValue={g.hoTen} className="o-nhap" required maxLength={100} /></div>
                     <div><label className="nhan">CCCD *</label><input name="cccd" defaultValue={g.cccd ?? ""} className="o-nhap tabular-nums" required inputMode="numeric" pattern="\d{12}" title="12 chữ số" /></div>
                     <div><label className="nhan">Môn *</label><input name="mon" defaultValue={g.mon ?? ""} className="o-nhap" required maxLength={100} /></div>
                     <div><label className="nhan">Điện thoại *</label><input name="dienThoai" defaultValue={g.dienThoai ?? ""} className="o-nhap" required inputMode="tel" /></div>
                     <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={g.dangDung} /> Đang dùng</label>
-                    <div><NutGui className="nut-phu nut-nho">Lưu</NutGui></div>
                   </FormHanhDong>
                   {chonCn && <div className="mt-3 md:hidden"><label className="nhan">Lớp chủ nhiệm</label>{chonCn}</div>}
                   <NutXoa action={hdXoaGiaoVien} id={g.id} hoi={`Xóa giáo viên ${g.hoTen}?`} className="mt-3 block" />

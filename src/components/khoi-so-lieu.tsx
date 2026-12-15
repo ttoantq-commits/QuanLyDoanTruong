@@ -223,8 +223,10 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
 }
 
 /** Một dòng "Tuần n: x điểm, hạng h · a vi phạm · b việc tốt" (hạng dense trong toàn trường). */
-function dongTuanLop(s: SoLieuTongQuan, lopId: string, tuanId: string, nhan: string) {
+function dongTuanLop(s: SoLieuTongQuan, lopId: string, tuanId: string, nhan: string): string | null {
   const d = s.diemNam[lopId]?.[tuanId];
+  // Tuần chưa có điểm và chưa có ghi nhận: không hiện dòng trống "— điểm, hạng —".
+  if (d === undefined && !s.demLopTuan[lopId]?.[tuanId]) return null;
   const cacDiem = [...new Set(s.lop.map((l) => s.diemNam[l.id]?.[tuanId]).filter((x): x is number => x !== undefined))].sort((a, b) => b - a);
   const hang = d !== undefined ? cacDiem.indexOf(d) + 1 : null;
   const dem = s.demLopTuan[lopId]?.[tuanId] ?? { tot: 0, xau: 0 };
@@ -250,8 +252,8 @@ export function KhoiLop({ s, lopId, vaiTro, coDo }: { s: SoLieuTongQuan; lopId: 
       <TheGon tieuDe={<>Lớp {lop.ten} <span className="font-normal text-slate-500">· {vaiTro}</span></>}
         luon={<>
           {coDo}
-          {tuanXem && <span className="block">{dongTuanLop(s, lopId, tuanXem.id, tuanXem.ten)}</span>}
-          {tuanTruoc && <span className="block text-slate-500">{dongTuanLop(s, lopId, tuanTruoc.id, "Tuần trước")}</span>}
+          {tuanXem && dongTuanLop(s, lopId, tuanXem.id, tuanXem.ten) && <span className="block">{dongTuanLop(s, lopId, tuanXem.id, tuanXem.ten)}</span>}
+          {tuanTruoc && dongTuanLop(s, lopId, tuanTruoc.id, "Tuần trước") && <span className="block text-slate-500">{dongTuanLop(s, lopId, tuanTruoc.id, "Tuần trước")}</span>}
         </>}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <O nhan={cuoi ? `Điểm ${cuoi.ten}` : "Điểm tuần gần nhất"} gt={dNay !== null ? so(dNay) : "—"} phu={<Doi nay={dNay} truoc={dTruoc} />} />

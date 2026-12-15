@@ -89,12 +89,11 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
               {sua && (
                 <details name="sua">
                   <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
-                  <FormHanhDong action={hdSuaHocSinh} className="mt-2 space-y-3">
+                  <FormHanhDong tuLuu action={hdSuaHocSinh} className="mt-2 space-y-3">
                     <input type="hidden" name="id" value={h.id} />
                     <OHocSinh h={h} />
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={h.dangDung} /> Còn học</label>
-                      <NutGui className="nut-phu nut-nho">Lưu</NutGui>
                     </div>
                   </FormHanhDong>
                   <NutXoa action={hdXoaHocSinh} id={h.id} hoi={`Xóa học sinh ${h.hoTen}? Em đã có ghi nhận sẽ chuyển sang Ngừng.`} className="mt-2 block" />

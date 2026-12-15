@@ -70,7 +70,7 @@ export default async function TrangLop({ searchParams }: { searchParams: Promise
         <ul className="divide-y divide-slate-100">
           {ds.map((l) => {
             const chonCn = sua && (
-              <FormHanhDong action={hdDatChuNhiem}>
+              <FormHanhDong tuLuu action={hdDatChuNhiem}>
                 <input type="hidden" name="lopId" value={l.id} />
                 <ChonTuLuu name="giaoVienId" defaultValue={cn.get(l.id)} nhan={`GVCN lớp ${l.ten}`} className="o-nhap w-full max-w-sm py-1 text-sm">
                   <option value="">— Chưa có GVCN —</option>
@@ -94,12 +94,11 @@ export default async function TrangLop({ searchParams }: { searchParams: Promise
               {sua && (
                 <details name="sua">
                   <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan md:top-3.5 [&::-webkit-details-marker]:hidden">Sửa</summary>
-                  <FormHanhDong action={hdSuaLop} className="mt-2 grid gap-3 sm:flex sm:flex-wrap sm:items-end">
+                  <FormHanhDong tuLuu action={hdSuaLop} className="mt-2 grid gap-3 sm:flex sm:flex-wrap sm:items-end">
                     <input type="hidden" name="id" value={l.id} />
                     <div className="sm:w-40"><label className="nhan">Tên lớp *</label><input name="ten" defaultValue={l.ten} className="o-nhap" required maxLength={30} /></div>
                     <div className="sm:w-28"><label className="nhan">Sĩ số *</label><input name="siSo" defaultValue={l.siSo ?? ""} className="o-nhap" inputMode="numeric" required /></div>
                     <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={l.dangDung} /> Đang dùng</label>
-                    <div><NutGui className="nut-phu nut-nho">Lưu</NutGui></div>
                   </FormHanhDong>
                   {chonCn && <div className="mt-3 md:hidden"><label className="nhan">Giáo viên chủ nhiệm</label>{chonCn}</div>}
                   <NutXoa action={hdXoaLop} id={l.id} hoi={`Xóa lớp ${l.ten}? Lớp đã có điểm sẽ chuyển sang Ngừng.`} className="mt-3 block" />
