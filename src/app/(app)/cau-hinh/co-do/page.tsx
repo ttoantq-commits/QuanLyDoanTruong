@@ -53,7 +53,7 @@ export default async function TrangCoDo() {
               {sua && (
                 <details name="sua">
                   <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
-                  <FormHanhDong tuLuu action={hdSuaCoDo} className="mt-2 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
+                  <FormHanhDong tuLuu action={hdSuaCoDo} className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-center">
                     <input type="hidden" name="id" value={c.id} />
                     <ChonHocSinhLop lop={lop} hocSinh={hs} lopCoDinh={c.lopId} tenMacDinh={c.hoTen} />
                     <ChonTk tk={tk} macDinh={c.nguoiDungId} />

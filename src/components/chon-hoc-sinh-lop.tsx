@@ -48,7 +48,7 @@ export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }
             Lớp chưa có danh sách học sinh. Nhập danh sách ở Cấu hình › Học sinh trước.
           </p>
         ) : (
-          <ChonTimKiem key={lopId} name="hoTen" required giaTri={ten} onChon={datTen}
+          <ChonTimKiem key={lopId} name="hoTen" required giaTri={ten} onChon={datTen} ngang={!!lopCoDinh}
             ds={[...(coTenCu ? [{ value: tenMacDinh!, label: tenMacDinh! }] : []), ...ds.map((h) => ({ value: h.hoTen, label: h.hoTen }))]} />
         )}
       </div>
