@@ -1,6 +1,7 @@
 "use client";
 // Chọn ảnh / file đính kèm. Ảnh được nén ngay trên máy (cạnh dài ≤ 1600px, JPEG) trước khi gửi; mỗi tệp tối đa 3 MB.
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/bieu-tuong";
 
 const TOI_DA = 3 * 1024 * 1024;
 const CANH_DAI = 1600;
@@ -25,8 +26,16 @@ async function nenAnh(f: File): Promise<File> {
   return f;
 }
 
+const LOAI = [
+  { ten: "Hình ảnh", icon: "anh", accept: "image/*" },
+  { ten: "Chụp ảnh", icon: "may-anh", accept: "image/*", capture: "environment" },
+  { ten: "Tệp (PDF, Word, Excel…)", icon: "tep", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" },
+] as const;
+
+/** Nút "+" (đặt trong ô nhập tin): mở menu Hình ảnh / Chụp ảnh / Tệp. Danh sách tệp đã chọn hiện ở `DsTep` qua sự kiện. */
 export function ChonTep() {
   const o = useRef<HTMLInputElement>(null);
+  const [mo, setMo] = useState(false);
   const [ds, setDs] = useState<{ ten: string; co: number; goc: number }[]>([]);
   const [loi, setLoi] = useState("");
   const [dangNen, setDangNen] = useState(false);
@@ -37,6 +46,19 @@ export function ChonTep() {
     form.addEventListener("reset", xoa);
     return () => form.removeEventListener("reset", xoa);
   }, []);
+  useEffect(() => {
+    if (!mo) return;
+    const dong = () => setMo(false);
+    const t = setTimeout(() => document.addEventListener("click", dong), 0);
+    return () => { clearTimeout(t); document.removeEventListener("click", dong); };
+  }, [mo]);
+  const chon = (l: (typeof LOAI)[number]) => {
+    const input = o.current!;
+    input.accept = l.accept;
+    if ("capture" in l) input.setAttribute("capture", l.capture); else input.removeAttribute("capture");
+    setMo(false);
+    input.click();
+  };
   const doi = async () => {
     const input = o.current!;
     const goc = Array.from(input.files ?? []).slice(0, 5);
@@ -54,23 +76,41 @@ export function ChonTep() {
     setDs(thongTin); setDangNen(false);
     if (loiTep.length) setLoi(`Bỏ qua: ${loiTep.join("; ")}. Hãy nén hoặc chia nhỏ tệp.`);
   };
+  const boChon = () => { o.current!.value = ""; setDs([]); setLoi(""); };
   return (
-    <div className="space-y-1">
-      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m21 12-8.6 8.6a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 0 1 5.7 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l7.9-7.9" /></svg>
-        Ảnh / tệp
-        <input ref={o} type="file" name="tep" multiple className="sr-only" onChange={doi}
-          accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" />
-      </label>
-      {dangNen && <span className="ml-2 text-xs text-slate-500">Đang nén ảnh…</span>}
-      {ds.length > 0 && (
-        <ul className="flex flex-wrap gap-1 text-xs">
-          {ds.map((x, i) => (
-            <li key={i} className="rounded bg-slate-100 px-2 py-0.5">{x.ten} · {kb(x.co)}{x.co < x.goc ? ` (gốc ${kb(x.goc)})` : ""}</li>
-          ))}
-        </ul>
+    <>
+      <div className="relative self-end">
+        <button type="button" onClick={() => setMo(!mo)} aria-label="Đính kèm ảnh, tệp" aria-expanded={mo}
+          className={`flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 ${mo ? "bg-slate-100 text-doan" : ""}`}>
+          <Icon ten="cong" className="h-5 w-5" />
+        </button>
+        {mo && (
+          <ul className="absolute bottom-11 left-0 z-20 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+            {LOAI.map((l) => (
+              <li key={l.ten}>
+                <button type="button" onClick={() => chon(l)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-slate-50">
+                  <Icon ten={l.icon} className="h-5 w-5 text-doan" /> {l.ten}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input ref={o} type="file" name="tep" multiple className="sr-only" onChange={doi} tabIndex={-1} />
+      </div>
+      {(dangNen || ds.length > 0 || loi) && (
+        <div className="order-first w-full space-y-1 px-1 pt-1">
+          {dangNen && <span className="text-xs text-slate-500">Đang nén ảnh…</span>}
+          {ds.length > 0 && (
+            <ul className="flex flex-wrap items-center gap-1 text-xs">
+              {ds.map((x, i) => (
+                <li key={i} className="rounded bg-slate-100 px-2 py-0.5">{x.ten} · {kb(x.co)}{x.co < x.goc ? ` (gốc ${kb(x.goc)})` : ""}</li>
+              ))}
+              <li><button type="button" onClick={boChon} className="px-1 text-slate-500 hover:text-red-700" aria-label="Bỏ tệp">✕</button></li>
+            </ul>
+          )}
+          {loi && <p className="text-xs text-red-700">{loi}</p>}
+        </div>
       )}
-      {loi && <p className="text-xs text-red-700">{loi}</p>}
-    </div>
+    </>
   );
 }

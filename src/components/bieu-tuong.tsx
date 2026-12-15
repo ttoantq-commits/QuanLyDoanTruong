@@ -49,6 +49,10 @@ const NHO = {
   "lap-lanh": "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z",
   tep: DUONG["bao-cao"],
   chat: DUONG.chat,
+  cong: "M12 5v14M5 12h14",
+  gui: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
+  anh: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
+  "may-anh": "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
 } as const;
 export type TenIcon = keyof typeof NHO;
 
