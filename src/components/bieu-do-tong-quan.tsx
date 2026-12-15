@@ -89,13 +89,20 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
     return (
       <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`${nhanX[0]}: ${chuoi.map((c) => `${c.ten} ${so(c.gt[0]!)}${donVi}`).join("; ")}`}>
         <p className="text-xs text-slate-500">Số liệu {nhanDayDu?.[0] ?? nhanX[0]}.</p>
-        <ul className="grid gap-1 text-sm sm:grid-cols-2">
-          {chuoi.map((c, ci) => (
-            <li key={c.ten} className="flex items-center gap-2">
-              <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.mau ?? CHUOI_MAU[ci % CHUOI_MAU.length] }} />
-              <span className="min-w-0 flex-1">{c.ten}</span><b className="tabular-nums">{so(c.gt[0]!)}{donVi}</b>
-            </li>
-          ))}
+        <ul className="mt-2 max-w-2xl space-y-2 text-sm">
+          {chuoi.map((c, ci) => {
+            const v = c.gt[0], mau = c.mau ?? CHUOI_MAU[ci % CHUOI_MAU.length];
+            const lonNhat = Math.max(...chuoi.map((x) => Math.abs(x.gt[0] ?? 0)), 1);
+            return (
+              <li key={c.ten} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 sm:grid-cols-[11rem_1fr_6rem]">
+                <span className="truncate">{c.ten}</span>
+                <span className={`h-3 rounded-full ${daoTruc ? "" : "bg-slate-100"}`}>
+                  {v !== null && !daoTruc && <span className="block h-3 rounded-full" style={{ width: `${Math.max(2, (Math.abs(v) / lonNhat) * 100)}%`, background: mau }} />}
+                </span>
+                <b className="text-right tabular-nums">{v !== null ? `${so(v)}${donVi}` : "—"}</b>
+              </li>
+            );
+          })}
         </ul>
       </Khung>
     );
