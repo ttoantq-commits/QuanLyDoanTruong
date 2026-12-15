@@ -165,7 +165,7 @@ describe("Chấm theo tiêu chí: ghi lỗi / việc tốt cho từng học sinh
   it("điểm lớp = điểm gốc + Σ điểm ghi nhận; hủy ghi nhận thì tính lại; điểm tiêu chí được chụp lại", async () => {
     const t1 = await nh.luuTieuChi(dtB, { stt: "1", ten: "Đi học muộn", noiDung: "", diem: "-2", ghiChu: "" });
     const t2 = await nh.luuTieuChi(dtB, { stt: "2", ten: "Nhặt được của rơi", noiDung: "", diem: "1,5", ghiChu: "" });
-    await cd.luuDiemGoc(dtB, "100");
+    await cd.luuDiemGoc(dtB, "70", "30");
     expect(await hs.themNhieuHocSinh(ptB, lopB[0].id, "1\tNguyễn An\t001210000101\n2. Trần Bình; 001210000102\nLê Chi 001210000103")).toBe(3);
     const ds = await hs.danhSachHocSinh(ptB, lopB[0].id);
     expect(ds.map((x) => [x.stt, x.hoTen])).toEqual([[1, "Nguyễn An"], [2, "Trần Bình"], [3, "Lê Chi"]]);

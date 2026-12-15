@@ -619,6 +619,16 @@ export async function layDiemGoc(p: PhienTruong): Promise<string> {
   return giaoDich(nguCanh(p), async (c) => (await c.query(`SELECT diem_goc::text FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0].diem_goc);
 }
 
+/** Điểm gốc tách: nền nếp + học tập (tổng = diem_goc). */
+export async function layDiemGocTach(p: PhienTruong): Promise<{ nenNep: string; hocTap: string }> {
+  batBuocVaiTro(p, ...XEM);
+  const nh = namHocHienTai(p);
+  return giaoDich(nguCanh(p), async (c) => {
+    const r = (await c.query(`SELECT diem_goc_nn::text AS nn, diem_goc_ht::text AS ht FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
+    return { nenNep: r.nn, hocTap: r.ht };
+  });
+}
+
 export async function layCoDoGapDoi(p: PhienTruong): Promise<boolean> {
   batBuocVaiTro(p, ...XEM, "GVCN", "CAN_BO_LOP");
   const nh = namHocHienTai(p);
@@ -635,14 +645,15 @@ export async function luuCoDoGapDoi(p: PhienTruong, bat: boolean, ip?: string | 
     await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: nh.id, hanhDong: "SUA", cu: { coDoTruGapDoi: cu.co_do_tru_gap_doi }, moi: { coDoTruGapDoi: bat } });
   });
 }
-export async function luuDiemGoc(p: PhienTruong, giaTri: string, ip?: string | null) {
+export async function luuDiemGoc(p: PhienTruong, nenNep: string, hocTap: string, ip?: string | null) {
   const vt = batBuocVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
-  const d = tuXu(sangXu(kiemTra(DIEM, giaTri)));
+  const nn = sangXu(kiemTra(DIEM, nenNep || "0")), ht = sangXu(kiemTra(DIEM, hocTap || "0"));
   const nh = namHocHienTai(p);
   await giaoDich(nguCanh(p), async (c) => {
-    const cu = (await c.query(`SELECT diem_goc::text FROM nam_hoc WHERE id = $1 FOR UPDATE`, [nh.id])).rows[0];
-    await c.query(`UPDATE nam_hoc SET diem_goc = $2 WHERE id = $1`, [nh.id, d]);
-    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: nh.id, hanhDong: "SUA", cu: { diemGoc: cu.diem_goc }, moi: { diemGoc: d } });
+    const cu = (await c.query(`SELECT diem_goc::text AS t, diem_goc_nn::text AS nn, diem_goc_ht::text AS ht FROM nam_hoc WHERE id = $1 FOR UPDATE`, [nh.id])).rows[0];
+    await c.query(`UPDATE nam_hoc SET diem_goc_nn = $2, diem_goc_ht = $3, diem_goc = $4 WHERE id = $1`, [nh.id, tuXu(nn), tuXu(ht), tuXu(nn + ht)]);
+    await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nam_hoc", banGhiId: nh.id, hanhDong: "SUA",
+      cu: { diemGoc: cu.t, nenNep: cu.nn, hocTap: cu.ht }, moi: { diemGoc: tuXu(nn + ht), nenNep: tuXu(nn), hocTap: tuXu(ht) } });
   });
 }
 

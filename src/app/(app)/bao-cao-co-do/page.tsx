@@ -109,9 +109,13 @@ export default async function TrangBaoCaoCoDo({ searchParams }: { searchParams: 
           {chon.tinhTrang === "KHONG_CHAM" ? <p>Tuần này lớp không chấm{chon.lyDoKhongCham ? ` (${chon.lyDoKhongCham})` : ""}.</p> : (<>
             <p>Kết quả thi đua trong tuần như sau:</p>
             <ul className="list-disc pl-10">
-              {bc.diemGoc !== 0 && <li>Điểm chuẩn: {diemVN(String(bc.diemGoc))} điểm.</li>}
-              <li>Điểm nền nếp: {coDau(tongPhan("NEN_NEP"))} điểm.</li>
-              <li>Điểm học tập: {coDau(tongPhan("HOC_TAP"))} điểm.</li>
+              {bc.diemGoc !== 0 ? (<>
+                <li>Điểm nền nếp: {diemVN(String(Math.round((bc.gocNenNep + tongPhan("NEN_NEP")) * 100) / 100))} điểm.</li>
+                <li>Điểm học tập: {diemVN(String(Math.round((bc.gocHocTap + tongPhan("HOC_TAP")) * 100) / 100))} điểm.</li>
+              </>) : (<>
+                <li>Điểm nền nếp: {coDau(tongPhan("NEN_NEP"))} điểm.</li>
+                <li>Điểm học tập: {coDau(tongPhan("HOC_TAP"))} điểm.</li>
+              </>)}
               <li>Tổng điểm: <b>{chon.tinhTrang === "CO_DIEM" ? `${diemVN(chon.diem)} điểm` : "chưa nhập"}</b>.</li>
             </ul>
           </>)}

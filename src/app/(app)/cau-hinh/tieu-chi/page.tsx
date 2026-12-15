@@ -8,7 +8,7 @@ import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdDungTieuChi, hdLuuTieuChi, hdNhapNhieuTieuChi } from "@/app/actions/cau-hinh";
 import { diemVN } from "@/lib/dinh-dang";
-import { layCoDoGapDoi, layDiemGoc } from "@/lib/services/cham-diem";
+import { layCoDoGapDoi, layDiemGoc, layDiemGocTach } from "@/lib/services/cham-diem";
 import { hdLuuCoDoGapDoi, hdLuuDiemGoc } from "@/app/actions/cham-diem";
 import { KhungGapDoi } from "@/components/khung-gap-doi";
 import { TEN_PHAN, type TieuChi } from "@/lib/services/nam-hoc";
@@ -35,7 +35,7 @@ export default async function TrangTieuChi() {
   const p = await batBuocDangNhap();
   if (!p.namHoc) return null;
   const suaTc = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG");
-  const [ds, diemGoc, gapDoi] = await Promise.all([danhSachTieuChi(p), layDiemGoc(p), layCoDoGapDoi(p)]);
+  const [ds, diemGoc, gapDoi, goc] = await Promise.all([danhSachTieuChi(p), layDiemGoc(p), layCoDoGapDoi(p), layDiemGocTach(p)]);
   return (
     <div className="space-y-4">
       <KhungGapDoi bat={gapDoi}>
@@ -47,14 +47,15 @@ export default async function TrangTieuChi() {
         )}
       </KhungGapDoi>
       <details className="the">
-        <summary className="cursor-pointer font-bold">Điểm gốc mỗi tuần: <span className="text-doan">{diemVN(diemGoc)}</span></summary>
-        <p className="my-2 text-xs text-slate-500">Điểm tuần của lớp = điểm gốc + tổng điểm các lỗi (trừ) và việc tốt (cộng) cờ đỏ ghi nhận trong tuần. Ví dụ điểm gốc 100. Đổi điểm gốc không làm thay đổi điểm đã lưu.</p>
+        <summary className="cursor-pointer font-bold">Điểm gốc mỗi tuần: <span className="text-doan">{diemVN(diemGoc)}</span> <span className="text-sm font-normal text-slate-500">(Nền nếp {diemVN(goc.nenNep)} · Học tập {diemVN(goc.hocTap)})</span></summary>
+        <p className="my-2 text-xs text-slate-500">Điểm tuần = điểm gốc (nền nếp + học tập) + điểm ghi nhận trong tuần. Đổi điểm gốc không làm thay đổi điểm đã lưu.</p>
         {suaTc ? (
-          <FormHanhDong action={hdLuuDiemGoc} className="flex items-end gap-3">
-            <div className="w-32"><label className="nhan">Điểm gốc</label><input name="diemGoc" className="o-nhap" inputMode="decimal" required defaultValue={diemVN(diemGoc)} /></div>
+          <FormHanhDong action={hdLuuDiemGoc} className="flex flex-wrap items-end gap-3">
+            <div className="w-32"><label className="nhan">Nền nếp</label><input name="nenNep" className="o-nhap" inputMode="decimal" required defaultValue={diemVN(goc.nenNep)} /></div>
+            <div className="w-32"><label className="nhan">Học tập</label><input name="hocTap" className="o-nhap" inputMode="decimal" required defaultValue={diemVN(goc.hocTap)} /></div>
             <NutGui className="nut-phu">Lưu</NutGui>
           </FormHanhDong>
-        ) : <p className="text-lg font-semibold">{diemVN(diemGoc)}</p>}
+        ) : <p className="text-sm">Nền nếp <b>{diemVN(goc.nenNep)}</b> · Học tập <b>{diemVN(goc.hocTap)}</b></p>}
       </details>
       <section className="the">
         <h2 className="font-bold">Barem chấm năm học {p.namHoc.ten}</h2>

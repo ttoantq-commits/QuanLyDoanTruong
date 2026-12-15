@@ -17,7 +17,7 @@ export type BaoCaoLopCoDo = {
 
 const QT = ["PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG", "BGH"] as const;
 
-export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan: { id: string; ten: string; tuNgay: string; denNgay: string }; diemGoc: number; ds: BaoCaoLopCoDo[] }> {
+export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan: { id: string; ten: string; tuNgay: string; denNgay: string }; diemGoc: number; gocNenNep: number; gocHocTap: number; ds: BaoCaoLopCoDo[] }> {
   batBuocVaiTro(p, ...QT, "CO_DO", "GVCN");
   kiemTra(ID, tuanId);
   if (!p.namHoc) throw new LoiNghiepVu("Chưa có năm học hiện tại.");
@@ -42,8 +42,9 @@ export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan
       if (xemHet || lopCuaCoDo.has(lop)) return true;
       return lopGvcn.includes(lop);
     });
-    const diemGoc = Number((await c.query(`SELECT diem_goc FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0]?.diem_goc ?? 0);
-    if (!thay.length) return { tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, diemGoc, ds: [] };
+    const g0 = (await c.query(`SELECT diem_goc, diem_goc_nn, diem_goc_ht FROM nam_hoc WHERE id = $1`, [nh.id])).rows[0];
+    const diemGoc = Number(g0?.diem_goc ?? 0), gocNenNep = Number(g0?.diem_goc_nn ?? 0), gocHocTap = Number(g0?.diem_goc_ht ?? 0);
+    if (!thay.length) return { tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, diemGoc, gocNenNep, gocHocTap, ds: [] };
     const ids = thay.map((x) => String(x.lop_bi_cham_id));
     const dt = (await c.query(
       `SELECT lop_id, tinh_trang, diem::text, uu_diem, han_che, ly_do_khong_cham FROM diem_tuan
@@ -57,7 +58,7 @@ export async function baoCaoCoDo(p: PhienTruong, tuanId: string): Promise<{ tuan
     const daGuiLop = (lop: string) => gui.some((g) => String(g.lop_id) === lop && g.gui_luc);
     const hien = thay.filter((x) => { const lop = String(x.lop_bi_cham_id); return lopCuaCoDo.has(lop) || daGuiLop(lop); });
     return {
-      tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, diemGoc,
+      tuan: { id: String(t.id), ten: t.ten, tuNgay: t.tu_ngay, denNgay: t.den_ngay }, diemGoc, gocNenNep, gocHocTap,
       ds: hien.map((x) => {
         const lop = String(x.lop_bi_cham_id);
         const d = dt.find((r) => String(r.lop_id) === lop);

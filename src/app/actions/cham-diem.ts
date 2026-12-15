@@ -65,7 +65,7 @@ export const hdXoaDiem = async (_: KetQua, f: FormData) =>
   }, f);
 export const hdLuuDiemGoc = async (_: KetQua, f: FormData) =>
   chay(async (p, ip) => {
-    await cd.luuDiemGoc(p, s(f, "diemGoc"), ip);
+    await cd.luuDiemGoc(p, s(f, "nenNep"), s(f, "hocTap"), ip);
     return "Đã lưu điểm gốc.";
   });
 export const hdLuuCoDoGapDoi = async (_: KetQua, f: FormData) =>
