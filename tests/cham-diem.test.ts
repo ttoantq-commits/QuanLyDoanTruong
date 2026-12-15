@@ -296,6 +296,10 @@ describe("Báo cáo tuần, phản hồi, tin nhắn", () => {
     expect(r2.dong.find((d) => d.lopId === lopB[0].id)!.phanHoi[0]).toMatchObject({ trangThai: "DA_XU_LY", traLoi: "Đã xem, sẽ điều chỉnh." });
     const x = await bc.xuatExcelBaoCao(dtB, tuanB);
     expect(x.buf.length).toBeGreaterThan(1000);
+    // GVCN thấy cờ đỏ lớp nào (họ tên) kiểm tra lớp mình trong tuần.
+    const ai = await cd.coDoChamLopToi(gv, tuanB);
+    const pcB = (await cd.danhSachPhanCong(dtB, tuanB)).find((y) => y.lopBiChamId === lopB[0].id)!;
+    expect(ai!.ds).toEqual([{ lop: pcB.tenLopBiCham, lopCham: pcB.tenLopCham, coDo: pcB.coDo }]);
   });
   it("tin nhắn: nhóm chung; cờ đỏ chỉ đọc hội thoại riêng của mình", async () => {
     const tn = await import("@/lib/services/tin-nhan");

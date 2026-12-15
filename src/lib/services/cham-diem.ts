@@ -60,10 +60,13 @@ async function lopCuaCoDo(c: PoolClient, p: PhienTruong, namHocId: string): Prom
 }
 
 // ================= Phân công =================
-export type PhanCong = { id: string; lopChamId: string; tenLopCham: string; lopBiChamId: string; tenLopBiCham: string; loai: "XOAY_VONG" | "SUA_TAY" | "BO_SUNG"; lyDo: string | null };
+export type PhanCong = {
+  id: string; lopChamId: string; tenLopCham: string; lopBiChamId: string; tenLopBiCham: string; loai: "XOAY_VONG" | "SUA_TAY" | "BO_SUNG"; lyDo: string | null;
+  coDo: string[]; // họ tên thành viên cờ đỏ của lớp chấm
+};
 
 export async function danhSachPhanCong(p: PhienTruong, tuanId: string): Promise<PhanCong[]> {
-  batBuocVaiTro(p, ...XEM);
+  batBuocVaiTro(p, ...XEM, "GVCN", "CAN_BO_LOP");
   kiemTra(ID, tuanId);
   const nh = namHocHienTai(p);
   return giaoDich(nguCanh(p), async (c) => {
@@ -76,12 +79,17 @@ export async function danhSachPhanCong(p: PhienTruong, tuanId: string): Promise<
         ORDER BY lc.khoi NULLS LAST, length(lc.ten), lc.ten`,
       [tuanId],
     );
-    // Tài khoản chỉ có vai trò Cờ đỏ: chỉ thấy phân công của lớp mình
-    const chiCoDo = !coVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH");
-    const lopMinh = chiCoDo ? await lopCuaCoDo(c, p, nh.id) : null;
-    return r.rows.filter((x) => !lopMinh || lopMinh.includes(String(x.lop_cham_id))).map((x) => ({
+    // Không quản lý: cờ đỏ thấy phân công lớp mình đi chấm; GVCN / cán bộ lớp thấy ai chấm lớp mình.
+    const chiLopMinh = !coVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG", "BGH");
+    const lopCham = chiLopMinh ? await lopCuaCoDo(c, p, nh.id) : null;
+    const lopBiCham = chiLopMinh ? p.vaiTro.filter((v) => (v.vaiTro === "GVCN" || v.vaiTro === "CAN_BO_LOP") && v.lopId).map((v) => v.lopId!) : null;
+    const cd = await c.query(`SELECT lop_id, ho_ten FROM co_do WHERE nam_hoc_id = $1 AND dang_dung`, [nh.id]);
+    const coDo = new Map<string, string[]>();
+    for (const x of xepTheoTen(cd.rows, (y) => y.ho_ten)) coDo.set(String(x.lop_id), [...(coDo.get(String(x.lop_id)) ?? []), x.ho_ten]);
+    return r.rows.filter((x) => !chiLopMinh || lopCham!.includes(String(x.lop_cham_id)) || lopBiCham!.includes(String(x.lop_bi_cham_id))).map((x) => ({
       id: String(x.id), lopChamId: String(x.lop_cham_id), tenLopCham: x.ten_cham,
       lopBiChamId: String(x.lop_bi_cham_id), tenLopBiCham: x.ten_bi_cham, loai: x.loai, lyDo: x.ly_do,
+      coDo: coDo.get(String(x.lop_cham_id)) ?? [],
     }));
   });
 }
@@ -638,4 +646,18 @@ export function tuanMacDinh<T extends { id: string; tuNgay: string; denNgay: str
 }
 function ngayVN() {
   return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** GVCN / cán bộ lớp: cờ đỏ lớp nào (họ tên) kiểm tra lớp mình trong tuần chọn (mặc định tuần hiện tại). */
+export async function coDoChamLopToi(p: PhienTruong, tuanId?: string | null) {
+  const lop = p.vaiTro.filter((v) => (v.vaiTro === "GVCN" || v.vaiTro === "CAN_BO_LOP") && v.lopId).map((v) => v.lopId!);
+  if (!lop.length || !p.namHoc) return null;
+  const ds = await giaoDich(nguCanh(p), async (c) => (await c.query(
+    `SELECT id, ten, to_char(tu_ngay,'YYYY-MM-DD') AS tu, to_char(den_ngay,'YYYY-MM-DD') AS den, trang_thai FROM tuan
+      WHERE nam_hoc_id = $1 AND NOT da_huy ORDER BY tu_ngay`, [p.namHoc!.id])).rows
+    .map((x) => ({ id: String(x.id), ten: x.ten as string, tuNgay: x.tu as string, denNgay: x.den as string, trangThai: x.trang_thai as string })));
+  const t = ds.find((x) => x.id === tuanId) ?? tuanMacDinh(ds);
+  if (!t) return null;
+  const pc = (await danhSachPhanCong(p, t.id)).filter((x) => lop.includes(x.lopBiChamId));
+  return { tuan: t.ten, ds: pc.map((x) => ({ lop: x.tenLopBiCham, lopCham: x.tenLopCham, coDo: x.coDo })) };
 }

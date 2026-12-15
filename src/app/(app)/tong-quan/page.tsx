@@ -4,7 +4,7 @@ import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { TEN_VAI_TRO } from "@/lib/vai-tro";
 import { nhomTienDo, tienDoCoDo, type NhomTienDo } from "@/lib/services/tien-do";
 import { danhSachTuan } from "@/lib/services/nam-hoc";
-import { tuanMacDinh } from "@/lib/services/cham-diem";
+import { coDoChamLopToi, tuanMacDinh } from "@/lib/services/cham-diem";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import { hdHuyNhiemVu, hdNhacCoDo, hdXongNhiemVu } from "@/app/actions/bao-cao";
@@ -45,6 +45,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
     soLieuTongQuan(p, sp.ky, sp.tuan).catch(() => null), soLieuQuanTri(p).catch(() => null), soLieuCoDo(p).catch(() => null),
   ]);
   const lopMinh = lopCuaToi(p);
+  const aiCham = await coDoChamLopToi(p, soLieu?.ky === "TUAN" ? soLieu.tuanChon : null).catch(() => null);
   const tenVaiTroLop = (lopId: string) => p.vaiTro.filter((v) => v.lopId === lopId).map((v) => (v.vaiTro === "GVCN" ? "Chủ nhiệm" : "Cán bộ lớp")).join(", ");
   const homNay = homNayVN();
   const xong = tienDo.filter((x) => x.daGuiBaoCao).length;
@@ -196,6 +197,14 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
               )}
             </div>
           </div>
+          {aiCham && aiCham.ds.length > 0 && (
+            <div className="the space-y-1 text-sm">
+              <div className="font-bold">Cờ đỏ kiểm tra lớp mình · {aiCham.tuan}</div>
+              {aiCham.ds.map((x) => (
+                <p key={x.lop}>Lớp <b>{x.lop}</b> ← cờ đỏ lớp <b>{x.lopCham}</b>{x.coDo.length ? `: ${x.coDo.join(", ")}` : ""}</p>
+              ))}
+            </div>
+          )}
           {lopMinh.map((l) => <KhoiLop key={l} s={soLieu} lopId={l} vaiTro={tenVaiTroLop(l)} />)}
           {xemToanTruong(p) && <KhoiToanTruong s={soLieu} />}
         </section>
