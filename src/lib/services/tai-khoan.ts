@@ -224,14 +224,25 @@ export type DongNhatKy = {
 };
 
 /** Nhật ký của trường: QTT, PT, ĐT xem toàn bộ; vai trò khác không xem (Cờ đỏ xem của mình – làm ở module sau). */
-export async function xemNhatKy(p: PhienTruong, v: { trang?: number } = {}): Promise<DongNhatKy[]> {
+/** Các ngày có nhật ký (giờ Việt Nam), mới → cũ, kèm số mục. */
+export async function ngayNhatKy(p: PhienTruong, v: { trang?: number } = {}): Promise<{ ngay: string; so: number }[]> {
   batBuocVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG");
   const trang = Math.max(1, Math.floor(v.trang ?? 1));
+  return giaoDich(nguCanh(p), async (c) => (await c.query(
+    `SELECT to_char((luc AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS ngay, count(*)::int AS so
+       FROM lich_su_thay_doi GROUP BY 1 ORDER BY 1 DESC LIMIT 60 OFFSET $1`, [(trang - 1) * 60])).rows);
+}
+
+export async function xemNhatKy(p: PhienTruong, v: { trang?: number; ngay?: string } = {}): Promise<DongNhatKy[]> {
+  batBuocVaiTro(p, "QUAN_TRI_TRUONG", "PHU_TRACH", "DOAN_TRUONG");
+  const trang = Math.max(1, Math.floor(v.trang ?? 1));
+  const ngay = v.ngay && /^\d{4}-\d{2}-\d{2}$/.test(v.ngay) ? v.ngay : null;
   return giaoDich(nguCanh(p), async (c) => {
     const r = await c.query(
       `SELECT id, luc, bang, ban_ghi_id, hanh_dong, ho_ten_chup, vai_tro, ly_do, gia_tri_cu, gia_tri_moi, host(ip) AS ip
-         FROM lich_su_thay_doi ORDER BY luc DESC, id DESC LIMIT 100 OFFSET $1`,
-      [(trang - 1) * 100],
+         FROM lich_su_thay_doi WHERE $2::date IS NULL OR (luc AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = $2::date
+        ORDER BY luc DESC, id DESC LIMIT ${ngay ? 2000 : 100} OFFSET $1`,
+      [ngay ? 0 : (trang - 1) * 100, ngay],
     );
     return r.rows.map((x) => ({
       id: String(x.id), luc: x.luc, bang: x.bang, banGhiId: x.ban_ghi_id ? String(x.ban_ghi_id) : null, hanhDong: x.hanh_dong,

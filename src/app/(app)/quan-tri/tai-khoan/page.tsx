@@ -45,19 +45,19 @@ export default async function TrangTaiKhoan() {
 
       <section>
         <h2 className="mb-2 text-base font-bold">Danh sách tài khoản ({ds.length})</h2>
-        <div className="the hidden grid-cols-[minmax(14rem,1fr)_minmax(0,1.5fr)_6rem] gap-4 rounded-b-none px-4 py-2 text-xs font-semibold text-slate-500 lg:grid">
-          <span>Họ tên · Tên đăng nhập</span><span>Vai trò</span><span />
+        <div className="the hidden grid-cols-[minmax(14rem,1fr)_minmax(0,1.5fr)_7rem_6rem] gap-4 rounded-b-none px-4 py-2 text-xs font-semibold text-slate-500 lg:grid">
+          <span>Họ tên · Tên đăng nhập</span><span>Vai trò</span><span>Tình trạng</span><span />
         </div>
         <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-slate-100 lg:overflow-hidden lg:rounded-b-xl lg:border lg:border-t-0 lg:border-slate-200 lg:bg-white">
           {ds.map((t) => (
-            <li key={t.id} className="the lg:grid lg:grid-cols-[minmax(14rem,1fr)_minmax(0,1.5fr)_6rem] lg:items-center lg:gap-x-4 lg:rounded-none lg:border-0 lg:px-4 lg:py-2.5 lg:shadow-none">
+            <li key={t.id} className="the relative lg:grid lg:grid-cols-[minmax(14rem,1fr)_minmax(0,1.5fr)_7rem_6rem] lg:items-center lg:gap-x-4 lg:rounded-none lg:border-0 lg:px-4 lg:py-2.5 lg:shadow-none">
               <div className="flex flex-wrap items-start justify-between gap-3 lg:block">
                 <div>
                   <div className="font-semibold">{t.hoTen}</div>
                   <div className="text-sm text-slate-500">{t.tenDangNhap}{t.laAi ? ` · ${t.laAi}` : ""}</div>
                 </div>
                 <div className="flex flex-wrap gap-1 lg:mt-1">
-                  {!t.kichHoat && <span className="huy-hieu bg-red-100 text-red-700">Đã khóa</span>}
+                  {!t.kichHoat && <span className="huy-hieu bg-red-100 text-red-700 lg:hidden">Khóa</span>}
                   {t.phaiDoiMk && <span className="huy-hieu bg-amber-100 text-amber-800">{t.mkMacDinh ? "Còn mật khẩu mặc định" : "Chưa đổi mật khẩu tạm"}</span>}
                   {t.id === p.nguoiDung.id && <span className="huy-hieu bg-blue-100 text-blue-800">Bạn</span>}
                 </div>
@@ -75,8 +75,9 @@ export default async function TrangTaiKhoan() {
                   </FormHanhDong>
                 ))}
               </div>
-              <details className="mt-3 lg:mt-0 lg:text-right [&[open]]:col-span-full [&[open]]:text-left">
-                <summary className="cursor-pointer text-sm font-medium text-doan">Thao tác</summary>
+              <span className="hidden text-sm lg:block">{t.kichHoat ? <span className="text-green-700">Hoạt động</span> : <span className="font-medium text-red-700">Khóa</span>}</span>
+              <details name="sua" className="[&[open]]:col-span-full">
+                <summary className="sua absolute right-4 top-3 cursor-pointer list-none text-sm font-medium text-doan [&::-webkit-details-marker]:hidden">Thao tác</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <FormHanhDong tuLuu xoaSauKhiXong action={hanhDongGanVaiTro} className="space-y-3 rounded-lg bg-slate-50 p-3">
                     <input type="hidden" name="id" value={t.id} />
@@ -95,7 +96,7 @@ export default async function TrangTaiKhoan() {
                     <div className="flex items-center gap-2">
                       <input name="matKhauMoi" type="text" className="o-nhap min-w-0 flex-1" maxLength={200} autoComplete="off"
                         placeholder="Để trống = tự tạo" />
-                      <NutGui className="nut-phu nut-nho shrink-0">Đặt lại</NutGui>
+                      <NutGui className="nut-phu nut-nho shrink-0">Đặt lại mật khẩu</NutGui>
                     </div>
                   </FormHanhDong>
                   <FormHanhDong tuLuu action={hanhDongDatEmail} className="space-y-3 rounded-lg bg-slate-50 p-3">
