@@ -37,7 +37,7 @@ export default async function TrangGiaoVien() {
         <section className="khoi-tao the space-y-2">
           <h2 className="font-bold">Cập nhật theo file Excel</h2>
           <p className="text-xs text-slate-500">Tải danh sách về, sửa / thêm dòng, rồi tải lên. Trùng người thì cập nhật, chưa có thì thêm.</p>
-          <a href="/api/giao-vien-excel" className="nut-phu nut-nho">⬇ Tải danh sách (.xlsx)</a>
+          <a href="/api/giao-vien-excel" className="nut-phu nut-nho">⬇ Tải danh sách mẫu</a>
           <FormHanhDong action={hdNhapExcelGiaoVien} xoaSauKhiXong className="flex flex-wrap items-center gap-2">
             <input type="file" name="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="block min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-doan" />
