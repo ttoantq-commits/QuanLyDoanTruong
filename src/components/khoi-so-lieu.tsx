@@ -222,15 +222,13 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
   );
 }
 
-/** Một dòng "Tuần n: x điểm, hạng h · a vi phạm · b việc tốt" (hạng dense trong toàn trường). */
-function dongTuanLop(s: SoLieuTongQuan, lopId: string, tuanId: string, nhan: string): string | null {
+/** Điểm, hạng (dense, toàn trường) và số ghi nhận của lớp trong một tuần. */
+function soTuanLop(s: SoLieuTongQuan, lopId: string, tuanId: string | undefined) {
+  if (!tuanId) return { d: null, hang: null, soLop: 0, dem: null };
   const d = s.diemNam[lopId]?.[tuanId];
-  // Tuần chưa có điểm và chưa có ghi nhận: không hiện dòng trống "— điểm, hạng —".
-  if (d === undefined && !s.demLopTuan[lopId]?.[tuanId]) return null;
   const cacDiem = [...new Set(s.lop.map((l) => s.diemNam[l.id]?.[tuanId]).filter((x): x is number => x !== undefined))].sort((a, b) => b - a);
-  const hang = d !== undefined ? cacDiem.indexOf(d) + 1 : null;
-  const dem = s.demLopTuan[lopId]?.[tuanId] ?? { tot: 0, xau: 0 };
-  return `${nhan}: ${d !== undefined ? so(d) : "—"} điểm, hạng ${hang ?? "—"} · ${dem.xau} vi phạm · ${dem.tot} việc tốt`;
+  const soLop = s.lop.filter((l) => s.diemNam[l.id]?.[tuanId] !== undefined).length;
+  return { d: d ?? null, hang: d !== undefined ? cacDiem.indexOf(d) + 1 : null, soLop, dem: s.demLopTuan[lopId]?.[tuanId] ?? null };
 }
 
 export function KhoiLop({ s, lopId, vaiTro, coDo }: { s: SoLieuTongQuan; lopId: string; vaiTro: string; coDo?: React.ReactNode }) {
@@ -239,30 +237,28 @@ export function KhoiLop({ s, lopId, vaiTro, coDo }: { s: SoLieuTongQuan; lopId: 
   // Tuần đang xem (hoặc tuần mới nhất của kỳ) và tuần liền trước.
   const iTuan = s.namTuan.findIndex((t) => t.id === (s.tuanChon ?? s.tuan[s.tuan.length - 1]?.id));
   const tuanXem = iTuan >= 0 ? s.namTuan[iTuan] : null, tuanTruoc = iTuan > 0 ? s.namTuan[iTuan - 1] : null;
-  const coDiem = s.tuan.filter((t) => s.diem[lopId]?.[t.id] !== undefined);
-  const cuoi = coDiem[coDiem.length - 1], truoc = coDiem[coDiem.length - 2];
-  const dNay = cuoi ? s.diem[lopId][cuoi.id] : null, dTruoc = truoc ? s.diem[lopId][truoc.id] : null;
-  const hNay = cuoi ? s.hangTuan[cuoi.id][lopId] : null, hTruoc = truoc ? s.hangTuan[truoc.id][lopId] : null;
+  const nay = soTuanLop(s, lopId, tuanXem?.id), truocTuan = soTuanLop(s, lopId, tuanTruoc?.id);
+  const tenTuan = tuanXem?.ten ?? "tuần";
+  const motTuan = s.tieuDeKy === tenTuan; // Xem theo tuần: ô hạng kỳ trùng ô hạng tuần
   const tong = s.tong.find((d) => d.lopId === lopId);
   const soLopCoHang = s.tong.filter((d) => d.hang !== null).length;
-  const dem = s.demLop[lopId] ?? { viPham: 0, viecTot: 0, hocTot: 0, hocKem: 0 };
   const hs = s.hsLop[lopId] ?? [];
   return (
     <section className="space-y-3">
-      <TheGon tieuDe={<>Lớp {lop.ten} <span className="font-normal text-slate-500">· {vaiTro}</span></>}
-        luon={<>
-          {coDo}
-          {tuanXem && dongTuanLop(s, lopId, tuanXem.id, tuanXem.ten) && <span className="block">{dongTuanLop(s, lopId, tuanXem.id, tuanXem.ten)}</span>}
-          {tuanTruoc && dongTuanLop(s, lopId, tuanTruoc.id, "Tuần trước") && <span className="block text-slate-500">{dongTuanLop(s, lopId, tuanTruoc.id, "Tuần trước")}</span>}
-        </>}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <O nhan={cuoi ? `Điểm ${cuoi.ten}` : "Điểm tuần gần nhất"} gt={dNay !== null ? so(dNay) : "—"} phu={<Doi nay={dNay} truoc={dTruoc} />} />
-          <O nhan={cuoi ? `Hạng ${cuoi.ten}` : "Hạng tuần"} gt={hNay ?? "—"} phu={<Doi nay={hNay} truoc={hTruoc} hangTot />} />
-          <O nhan={`Hạng ${s.tieuDeKy}`} gt={tong?.hang ? `${tong.hang}/${soLopCoHang}` : "—"} phu={tong?.tong != null ? `${so(tong.tong)} điểm · ${tong.soTuan} tuần` : undefined} />
-          <O nhan="Vi phạm / việc tốt" gt={<><span className="text-red-700">{dem.viPham + dem.hocKem}</span> / <span className="text-green-700">{dem.viecTot + dem.hocTot}</span></>}
-            phu={`Nền nếp ${dem.viPham} · học tập ${dem.hocKem}`} />
+      <div className="the space-y-3">
+        <div>
+          <div className="font-semibold">Lớp {lop.ten} <span className="font-normal text-slate-500">· {vaiTro}</span></div>
+          {coDo && <div className="mt-1 text-sm">{coDo}</div>}
         </div>
-      </TheGon>
+        <div className={`grid gap-2 ${motTuan ? "grid-cols-3" : "grid-cols-2 lg:grid-cols-4"}`}>
+          <O nhan={`Điểm ${tenTuan}`} gt={nay.d !== null ? so(nay.d) : "—"} phu={<Doi nay={nay.d} truoc={truocTuan.d} />} />
+          <O nhan={`Hạng ${tenTuan}`} gt={nay.hang ? `${nay.hang}/${nay.soLop}` : "—"} phu={<Doi nay={nay.hang} truoc={truocTuan.hang} hangTot />} />
+          <O nhan="Vi phạm / việc tốt"
+            gt={nay.dem ? <><span className="text-red-700">{nay.dem.xau}</span> / <span className="text-green-700">{nay.dem.tot}</span></> : "0 / 0"}
+            phu={truocTuan.dem ? `Tuần trước ${truocTuan.dem.xau} / ${truocTuan.dem.tot}` : undefined} />
+          {!motTuan && <O nhan={`Hạng ${s.tieuDeKy}`} gt={tong?.hang ? `${tong.hang}/${soLopCoHang}` : "—"} phu={tong?.tong != null ? `${so(tong.tong)} điểm · ${tong.soTuan} tuần` : undefined} />}
+        </div>
+      </div>
       <NhanDinh tieuDe="Nhận định nhanh" ds={nhanDinhLop(s, lopId)} />
       <div className="luoi-2">
         <BieuDoDuong tieuDe="Điểm của lớp"
