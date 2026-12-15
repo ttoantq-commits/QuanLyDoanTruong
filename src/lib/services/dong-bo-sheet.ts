@@ -319,7 +319,7 @@ async function ghiVaKiemTra(token: string, spreadsheetId: string, luoi: Luoi): P
     { repeatCell: { range: vung(0, 1, 0, soCot), cell: { userEnteredFormat: { textFormat: { bold: true, fontSize: 14 }, horizontalAlignment: "LEFT", wrapStrategy: "OVERFLOW_CELL" } }, fields: "userEnteredFormat(textFormat,horizontalAlignment,wrapStrategy)" } },
     { repeatCell: { range: vung(1, 2, 0, soCot), cell: { userEnteredFormat: { textFormat: { italic: true, fontSize: 9 }, horizontalAlignment: "LEFT", wrapStrategy: "OVERFLOW_CELL" } }, fields: "userEnteredFormat(textFormat,horizontalAlignment,wrapStrategy)" } },
     { repeatCell: { range: vung(2, 4, 0, soCot), cell: { userEnteredFormat: { textFormat: { bold: true }, horizontalAlignment: "CENTER", backgroundColor: { red: 0.86, green: 0.91, blue: 0.98 } } }, fields: "userEnteredFormat(textFormat,horizontalAlignment,backgroundColor)" } },
-    { repeatCell: { range: vung(4, soHang, 2, soCot), cell: { userEnteredFormat: { numberFormat: { type: "NUMBER", pattern: "0.##" }, horizontalAlignment: "CENTER" } }, fields: "userEnteredFormat(numberFormat,horizontalAlignment)" } },
+    { repeatCell: { range: vung(4, soHang, 2, soCot), cell: { userEnteredFormat: { numberFormat: { type: "NUMBER", pattern: "0.00" }, horizontalAlignment: "CENTER" } }, fields: "userEnteredFormat(numberFormat,horizontalAlignment)" } },
     { repeatCell: { range: vung(2, soHang, soCot - 3, soCot), cell: { userEnteredFormat: { backgroundColor: { red: 1, green: 0.95, blue: 0.8 }, textFormat: { bold: true } } }, fields: "userEnteredFormat(backgroundColor,textFormat)" } },
     { setBasicFilter: { filter: { range: vung(2, soHang, 0, soCot) } } },
   ]);
