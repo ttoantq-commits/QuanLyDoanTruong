@@ -26,6 +26,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
   const chon = lop.find((l) => l.id === lopId) ?? lop[0];
   const ds = await danhSachHocSinh(p, chon.id);
   const sua = coTheSuaHocSinh(p, chon.id);
+  const lopSua = lop.filter((l) => coTheSuaHocSinh(p, l.id)).map((l) => ({ id: l.id, ten: l.ten }));
   const quanLy = coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG");
   return (
     <div className="space-y-4">
@@ -46,24 +47,23 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
           </div>
         </details>
       )}
-      <section className="the space-y-3">
-        <label className="nhan">Lớp</label>
-        <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} />
-        <p className="text-sm text-slate-500">Lớp {chon.ten}: {ds.filter((x) => x.dangDung).length} học sinh</p>
-      </section>
-      {sua && (
+      {lopSua.length > 0 && (
         <details className="khoi-tao the">
-          <summary className="cursor-pointer font-bold text-doan">＋ Thêm học sinh lớp {chon.ten}</summary>
+          <summary className="cursor-pointer font-bold text-doan">＋ Thêm học sinh</summary>
           <div className="mt-3 space-y-2">
           <FormHanhDong action={hdThemHocSinh} xoaSauKhiXong className="space-y-3">
-            <input type="hidden" name="lopId" value={chon.id} />
-            <OHocSinh />
+            <OHocSinh lop={{ ds: lopSua, chon: lopSua.some((l) => l.id === chon.id) ? chon.id : lopSua[0].id }} />
             <NutGui>Thêm</NutGui>
           </FormHanhDong>
           </div>
         </details>
       )}
       <section className="the p-0">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
+          <label className="text-sm font-semibold">Lớp</label>
+          <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} className="o-nhap w-32" />
+          <span className="text-sm text-slate-500">{ds.filter((x) => x.dangDung).length} học sinh</span>
+        </div>
         <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 lg:grid">
           <span>STT</span><span>Họ và tên</span><span>Ngày sinh</span><span>GT</span><span>Chỗ ở</span><span>CCCD</span><span>Địa chỉ</span>
         </div>
