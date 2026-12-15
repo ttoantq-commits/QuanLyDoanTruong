@@ -64,22 +64,17 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
           <ChonLop ds={lop.map((l) => ({ id: l.id, ten: l.ten }))} chon={chon.id} className="o-nhap w-32" />
           <span className="text-sm text-slate-500">{ds.filter((x) => x.dangDung).length} học sinh</span>
         </div>
-        <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 lg:grid">
+        <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] gap-3 border-b border-slate-100 py-2 pl-4 pr-16 text-xs font-semibold text-slate-500 lg:grid">
           <span>STT</span><span>Họ và tên</span><span>Ngày sinh</span><span>GT</span><span>Chỗ ở</span><span>CCCD</span><span>Địa chỉ</span>
         </div>
         <ul className="divide-y divide-slate-100">
           {ds.map((h) => (
-            <li key={h.id} className="px-4 py-2">
+            <li key={h.id} className="relative px-4 py-2">
               <div className={`text-sm ${h.dangDung ? "" : "text-slate-400 line-through"}`}>
-                <div className="lg:hidden">
-                  <span className="inline-block w-8 text-slate-400">{h.stt ?? ""}</span><b className="font-medium">{h.hoTen}</b>
-                  {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">Đoàn viên</span>}
-                  <div className="ml-8 text-xs text-slate-500">
-                    {[h.ngaySinh && ngayVN(h.ngaySinh), h.gioiTinh, h.choO, h.ghiChu].filter(Boolean).join(" · ")}
-                    {(h.cccd || h.diaChi) && <div>{[h.cccd && `CCCD ${h.cccd}`, h.diaChi].filter(Boolean).join(" · ")}</div>}
-                  </div>
+                <div className="pr-12 lg:hidden">
+                  <b className="font-medium">{h.hoTen}</b> <span className="text-slate-500">· {chon.ten}</span>
                 </div>
-                <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] items-baseline gap-3 lg:grid">
+                <div className="hidden grid-cols-[2.5rem_minmax(10rem,1fr)_6rem_3.5rem_8rem_8.5rem_minmax(8rem,1fr)] items-baseline gap-3 pr-12 lg:grid">
                   <span className="text-slate-400">{h.stt ?? ""}</span>
                   <span className="min-w-0"><b className="font-medium">{h.hoTen}</b>
                     {h.doanVien && <span className="huy-hieu ml-2 bg-blue-100 text-doan">ĐV</span>}
@@ -93,7 +88,7 @@ export default async function TrangHocSinh({ searchParams }: { searchParams: Pro
               </div>
               {sua && (
                 <details name="sua">
-                  <summary className="sua cursor-pointer text-xs text-doan lg:ml-[3.25rem]">Sửa</summary>
+                  <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
                   <FormHanhDong action={hdSuaHocSinh} className="mt-2 space-y-3">
                     <input type="hidden" name="id" value={h.id} />
                     <OHocSinh h={h} />
