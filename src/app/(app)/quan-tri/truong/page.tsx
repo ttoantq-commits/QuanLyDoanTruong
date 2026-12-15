@@ -33,7 +33,7 @@ export default async function TrangThongTinTruong() {
         <O sua={sua} ten="tenTruong" nhan="Tên trường" gt={t.tenTruong} bb />
         <O sua={sua} ten="diaDanh" nhan="Tỉnh/thành" gt={t.diaDanh} goiY="Tuyên Quang" />
         <O sua={sua} ten="xaPhuong" nhan="Xã/phường" gt={t.xaPhuong} goiY="Xã Minh Quang" />
-        <h2 className="pt-2 font-bold">Tổ chức Đoàn {p.namHoc ? `năm học ${p.namHoc.ten}` : ""}</h2>
+        <h2 className="pt-2 font-bold">Tổ chức Đoàn</h2>
         <O sua={sua} ten="tenDonVi" nhan="Tên đơn vị" gt={t.tenDonVi} bb goiY="Đoàn trường THPT Minh Quang" />
         <O sua={sua} ten="capTren" nhan="Cấp trên trực tiếp" gt={t.capTren} goiY="Để trống = Đoàn xã/phường ở trên" />
         <O sua={sua} ten="biThu" nhan="Bí thư Đoàn trường" gt={t.biThu} />
