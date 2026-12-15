@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { coVaiTro } from "@/lib/services/phan-quyen";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
 import { xepHangTheo, type LoaiXepHang } from "@/lib/services/xep-hang";
-import { DAI_CSS, mauTheoHang } from "@/lib/bieu-do";
+import { mauTheoHang } from "@/lib/bieu-do";
 import { danhSachDot, danhSachTuan } from "@/lib/services/nam-hoc";
 import { tuanMacDinh } from "@/lib/services/cham-diem";
 import { diemVN, ngayVN } from "@/lib/dinh-dang";
@@ -45,9 +45,6 @@ export default async function TrangXepHang({ searchParams }: { searchParams: Pro
           <p className="px-4 text-xs text-slate-500">
             {loai === "TUAN" ? "Điểm tuần của lớp." : `Điểm = tổng điểm các tuần lớp có điểm (${kq.soTuanTrongKhoang} tuần trong khoảng).`} Bằng điểm thì cùng hạng.
           </p>
-          {hangCuoi >= 2 && (
-            <p className="flex items-center gap-2 px-4 pt-1 text-xs">Hạng 1 <span className="inline-block h-2.5 w-48 rounded-full" style={{ background: DAI_CSS }} /> Hạng cuối</p>
-          )}
           <div className="overflow-x-auto">
             <table className="bang">
               <thead><tr><th>Hạng</th><th>Lớp</th><th className="text-right">{loai === "TUAN" ? "Điểm" : "Tổng điểm"}</th>{loai !== "TUAN" && <th className="text-right">Số tuần chấm</th>}</tr></thead>

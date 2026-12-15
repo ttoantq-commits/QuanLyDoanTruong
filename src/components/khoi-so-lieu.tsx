@@ -5,7 +5,7 @@ import { BieuDoDuong, BieuDoTron } from "@/components/bieu-do-tong-quan";
 import { TheXepHang } from "@/components/the-xep-hang";
 import { BieuDoDiemCacLop } from "@/components/bieu-do-diem-cac-lop";
 import { TheGon } from "@/components/the-gon";
-import { MAU, so } from "@/lib/bieu-do";
+import { MAU, mauTheoHang, so } from "@/lib/bieu-do";
 import { ngayVN } from "@/lib/dinh-dang";
 
 const nhanTuan = (s: SoLieuTongQuan) => s.tuan.map((t) => `T${t.soTuan}`);
@@ -51,9 +51,11 @@ function BangNhiet({ s, lopNoiBat }: { s: SoLieuTongQuan; lopNoiBat?: string[] }
     const muc = [...new Set(ds)].sort((a, b) => b - a); // dense rank: điểm cao hạng cao
     hang[t.id] = Object.fromEntries(s.lop.filter((l) => s.diemNam[l.id]?.[t.id] !== undefined).map((l) => [l.id, muc.indexOf(s.diemNam[l.id][t.id]) + 1]));
   }
-  const mauHang = (h: number, n: number) => {
-    const ramp = ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"];
-    return ramp[Math.min(ramp.length - 1, Math.floor(((h - 1) / Math.max(1, n)) * ramp.length))];
+  // Cùng dải màu với Xếp hạng: hạng 1 xanh lá đậm → giữa vàng → hạng cuối đỏ đậm.
+  const mauHang = (h: number, n: number) => mauTheoHang(h, Math.max(2, n)) ?? "#e5e7eb";
+  const chuTren = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? "#fff" : "#191919";
   };
   return (
     <TheGon mo tieuDe="Thứ hạng từng tuần" tom={`${s.lop.length} lớp × ${tuan.length} tuần`}>
@@ -72,7 +74,7 @@ function BangNhiet({ s, lopNoiBat }: { s: SoLieuTongQuan; lopNoiBat?: string[] }
                     const n = Math.max(0, ...Object.values(hang[t.id] ?? {}));
                     return (
                       <td key={t.id} title={h ? `${l.ten} · ${t.ten}: hạng ${h}, ${so(s.diemNam[l.id][t.id])} điểm` : undefined}
-                        className="h-6 rounded" style={h ? { background: mauHang(h, n), color: h <= n / 2 ? "#fff" : "#191919" } : undefined}>
+                        className="h-6 rounded" style={h ? { background: mauHang(h, n), color: chuTren(mauHang(h, n)) } : undefined}>
                         {h ?? ""}
                       </td>
                     );

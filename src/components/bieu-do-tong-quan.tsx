@@ -1,7 +1,7 @@
 "use client";
 // Biểu đồ trang Tổng quan: SVG thuần, rê chuột hoặc chạm vào điểm / cột để xem số liệu.
 import { useEffect, useRef, useState } from "react";
-import { DAI_CSS, MAU, mauTheoHang, so } from "@/lib/bieu-do";
+import { MAU, mauTheoHang, so } from "@/lib/bieu-do";
 import { TheGon } from "@/components/the-gon";
 
 const CHUOI_MAU = [MAU.xanh, MAU.cam, MAU.ngoc];
@@ -66,7 +66,9 @@ function tomDuong(nhanX: string[], chuoi: Chuoi[], donVi: string) {
 export type Chuoi = { ten: string; gt: (number | null)[]; mau?: string; net?: boolean; /** Đường nền xám mờ: không chú giải, không chấm, không hiện trong ô chi tiết. */ nen?: boolean };
 
 /** Đường theo tuần (nhiều chuỗi). daoTruc: số nhỏ ở trên (dùng cho thứ hạng). */
-export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo, mo }: {
+export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo, mo, anChuGiai, dauKhung }: {
+  /** Không hiện chú giải (nhiều chuỗi, đã có cách nhận biết khác). */ anChuGiai?: boolean;
+  /** Phần tử đặt ngay dưới tiêu đề (ví dụ ô chọn). */ dauKhung?: React.ReactNode;
   mo?: boolean; tieuDe: string; phu?: string; nhanX: string[]; chuoi: Chuoi[]; donVi?: string; daoTruc?: boolean; nhanDayDu?: string[];
   /** Số đếm (lượt, người): trục bắt đầu từ 0, mốc là số nguyên. */
   demSo?: boolean;
@@ -123,7 +125,8 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
   const cot = Math.max(buoc, 8);
   return (
     <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={tomDuong(nhanX, chuoi, donVi)}>
-      {chuoi.filter((c) => !c.nen).length > 1 && <ChuGiai ds={chuoi.map((c, i) => ({ ten: c.ten, mau: mau(c, i), net: c.net, nen: c.nen })).filter((c) => !c.nen)} />}
+      {dauKhung}
+      {!anChuGiai && chuoi.filter((c) => !c.nen).length > 1 && <ChuGiai ds={chuoi.map((c, i) => ({ ten: c.ten, mau: mau(c, i), net: c.net, nen: c.nen })).filter((c) => !c.nen)} />}
       <div ref={ref} className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block touch-pan-y" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
           {(daoTruc ? [...new Set([1, ...m.filter((t) => t >= 1)])] : m).map((t) => (
@@ -196,12 +199,7 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
   const coNhom = coHang && hangCuoi >= 2;
   return (
     <Khung tieuDe={tieuDe} phu={phu} mo={mo} tom={`Cao nhất: ${ds[0].nhan} (${so(ds[0].gt)}${donVi})`}>
-      {coNhom ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
-          <span className="flex items-center gap-2">Hạng 1 <span className="inline-block h-2.5 w-40 rounded-full" style={{ background: DAI_CSS }} /> Hạng cuối</span>
-          {coNoiBat && <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-full border-[3px] border-blue-700" /> Lớp của bạn</span>}
-        </div>
-      ) : coNoiBat && <ChuGiai ds={[{ ten: "Lớp của bạn", mau: MAU.cam }, { ten: "Lớp khác", mau: MAU.xanh }]} />}
+      {coNoiBat && <ChuGiai ds={[{ ten: "Lớp của bạn", mau: coNhom ? "#1d4ed8" : MAU.cam }]} />}
       <div ref={ref}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img" aria-label={tieuDe} onPointerLeave={() => datChon(null)}>
         {cham && m.map((t) => (

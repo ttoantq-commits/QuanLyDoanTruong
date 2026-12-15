@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { batBuocDangNhap } from "@/lib/auth/phien-hien-tai";
-import { hanhDongDangXuat } from "@/app/actions/xac-thuc";
+import { hanhDongDangXuat, hanhDongDoiMatKhau } from "@/app/actions/xac-thuc";
+import { FormDoiMatKhau } from "@/components/form-doi-mat-khau";
 import { TEN_VAI_TRO } from "@/lib/vai-tro";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
@@ -19,43 +20,50 @@ export default async function TaiKhoanCuaToi() {
   const email = await emailCuaToi(p);
   const eg = coVaiTro(p, "DOAN_TRUONG", "QUAN_TRI_TRUONG") ? await emailGoogleCuaToi(p) : null;
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      <section className="the space-y-1 text-sm">
-        <h1 className="mb-2 text-lg font-bold">Tài khoản của tôi</h1>
-        <div><span className="text-slate-500">Trường:</span> {p.truong.ten} ({p.truong.ma})</div>
-        <div><span className="text-slate-500">Tên đăng nhập:</span> {p.nguoiDung.tenDangNhap}</div>
-        <div><span className="text-slate-500">Vai trò:</span> {p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? ` lớp ${v.tenLop}` : "")).join(", ") || "—"}</div>
+    <div className="space-y-4">
+      <section className="the space-y-3">
+        <h1 className="text-lg font-bold">Tài khoản của tôi</h1>
+        <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.2fr)] lg:items-end">
+          <div><div className="nhan">Trường</div><div className="font-medium">{p.truong.ten} ({p.truong.ma})</div></div>
+          <div><div className="nhan">Tên đăng nhập</div><div className="font-medium">{p.nguoiDung.tenDangNhap}</div></div>
+          <div><div className="nhan">Vai trò</div><div className="font-medium">{p.vaiTro.map((v) => TEN_VAI_TRO[v.vaiTro] + (v.tenLop ? ` lớp ${v.tenLop}` : "")).join(", ") || "—"}</div></div>
+          <FormHanhDong tuLuu action={hanhDongSuaHoTenCuaToi}>
+            <label className="nhan" htmlFor="hoTen">Họ và tên</label>
+            <input id="hoTen" name="hoTen" className="o-nhap" required maxLength={100} defaultValue={p.nguoiDung.hoTen} />
+          </FormHanhDong>
+        </div>
       </section>
-      <section className="the">
-        <FormHanhDong action={hanhDongSuaHoTenCuaToi} className="space-y-2">
-          <label className="nhan" htmlFor="hoTen">Họ và tên</label>
-          <input id="hoTen" name="hoTen" className="o-nhap" required maxLength={100} defaultValue={p.nguoiDung.hoTen} />
-          <NutGui className="nut-chinh">Lưu họ tên</NutGui>
-        </FormHanhDong>
-      </section>
-      <section className="the">
-        <FormHanhDong action={hdDatEmail} className="space-y-2">
-          <label className="nhan" htmlFor="email">Email (để đăng nhập bằng email và lấy lại mật khẩu khi quên)</label>
-          <input id="email" name="email" type="email" className="o-nhap" maxLength={254} defaultValue={email ?? ""} placeholder="ten@gmail.com" autoComplete="email" />
-          <label className="nhan" htmlFor="matKhauEmail">Mật khẩu hiện tại (để xác nhận)</label>
-          <input id="matKhauEmail" name="matKhau" type="password" className="o-nhap" required autoComplete="current-password" />
-          <NutGui className="nut-chinh">{email ? "Lưu email" : "Gắn email"}</NutGui>
-          <p className="text-xs text-slate-500">Để trống ô email rồi lưu nếu muốn gỡ email.</p>
-        </FormHanhDong>
-      </section>
-      {coVaiTro(p, "DOAN_TRUONG", "QUAN_TRI_TRUONG") && googleBat() && (
-        <section className="the space-y-1 text-sm">
-          <div className="font-semibold">Email Google (kết nối Google Sheets)</div>
-          {eg ? <p>{eg.email} · {eg.daXacMinh ? <span className="text-green-700">✓ đã xác minh</span> : <span className="text-amber-700">chưa xác minh</span>}</p> : <p className="text-slate-500">Chưa khai báo.</p>}
-          <Link className="text-doan" href="/bo-sung-email?ve=/tai-khoan-cua-toi">{eg ? "Đổi / xác minh email Google" : "Khai báo email Google"}</Link>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <section className="the space-y-3">
+          <h2 className="font-bold">Email</h2>
+          <FormHanhDong action={hdDatEmail} className="grid gap-3 sm:grid-cols-2 sm:items-end">
+            <div><label className="nhan" htmlFor="email">Email (đăng nhập, lấy lại mật khẩu)</label>
+              <input id="email" name="email" type="email" className="o-nhap" maxLength={254} defaultValue={email ?? ""} placeholder="ten@gmail.com" autoComplete="email" /></div>
+            <div><label className="nhan" htmlFor="matKhauEmail">Mật khẩu hiện tại</label>
+              <input id="matKhauEmail" name="matKhau" type="password" className="o-nhap" required autoComplete="current-password" /></div>
+            <div className="flex items-center gap-3 sm:col-span-2">
+              <NutGui className="nut-chinh">{email ? "Lưu email" : "Gắn email"}</NutGui>
+              <span className="text-xs text-slate-500">Để trống email rồi lưu để gỡ.</span>
+            </div>
+          </FormHanhDong>
+          {coVaiTro(p, "DOAN_TRUONG", "QUAN_TRI_TRUONG") && googleBat() && (
+            <div className="border-t border-slate-100 pt-3 text-sm">
+              <div className="font-semibold">Email Google (kết nối Google Sheets)</div>
+              {eg ? <p>{eg.email} · {eg.daXacMinh ? <span className="text-green-700">Đã xác minh</span> : <span className="text-amber-700">Chưa xác minh</span>}</p> : <p className="text-slate-500">Chưa khai báo.</p>}
+              <Link className="text-doan" href="/bo-sung-email?ve=/tai-khoan-cua-toi">{eg ? "Đổi / xác minh email Google" : "Khai báo email Google"}</Link>
+            </div>
+          )}
         </section>
-      )}
-      <section className="the flex flex-col gap-3">
-        <Link href="/doi-mat-khau" className="nut-phu">Đổi mật khẩu</Link>
-        <form action={hanhDongDangXuat}><button className="nut-phu w-full">Đăng xuất</button></form>
+        <section className="the space-y-3">
+          <h2 className="font-bold">Đổi mật khẩu</h2>
+          <FormDoiMatKhau action={hanhDongDoiMatKhau} gon />
+        </section>
+      </div>
+      <section className="the flex flex-wrap gap-3">
+        <form action={hanhDongDangXuat}><button className="nut-phu">Đăng xuất</button></form>
         <form action={hanhDongDangXuat}>
           <input type="hidden" name="moiThietBi" value="1" />
-          <button className="nut-nguy w-full">Đăng xuất trên mọi thiết bị</button>
+          <button className="nut-nguy">Đăng xuất trên mọi thiết bị</button>
         </form>
       </section>
     </div>

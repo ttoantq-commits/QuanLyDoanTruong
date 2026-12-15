@@ -13,7 +13,7 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
   tuan: Tuan[]; lop: Lop[]; diem: Record<string, Record<string, number>>; lopNoiBat?: string;
 }) {
   const coDiem = tuan.filter((t) => lop.some((l) => diem[l.id]?.[t.id] !== undefined));
-  const [xem, datXem] = useState(lopNoiBat ? `lop:${lopNoiBat}` : "dau-cuoi");
+  const [xem, datXem] = useState(lopNoiBat ? `lop:${lopNoiBat}` : "tat-ca");
   if (coDiem.length < 2) return null;
   // Hạng theo tổng điểm cả năm (bằng điểm cùng hạng).
   const tong = Object.fromEntries(lop.map((l) => [l.id, coDiem.reduce((a, t) => a + (diem[l.id]?.[t.id] ?? 0), 0)]));
@@ -22,11 +22,12 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
   const hangCuoi = muc.length;
   const khoiDs = [...new Set(lop.map((l) => l.khoi).filter((k): k is number => k !== null))].sort((a, b) => a - b);
 
+  const theoHang = (ds: Lop[]) => ds.sort((a, b) => hang(a.id) - hang(b.id)).map((l) => ({ id: l.id, mau: mauTheoHang(hang(l.id), hangCuoi) ?? MAU.xanh }));
   let chon: { id: string; mau: string }[] = [];
-  if (xem === "dau-cuoi") {
-    chon = lop.filter((l) => hang(l.id) <= 3 || hang(l.id) >= hangCuoi - 2).sort((a, b) => hang(a.id) - hang(b.id))
-      .map((l) => ({ id: l.id, mau: mauTheoHang(hang(l.id), hangCuoi) ?? MAU.xanh }));
-  } else if (xem.startsWith("khoi:")) {
+  if (xem === "tat-ca") chon = theoHang([...lop]);
+  else if (xem === "dau") chon = theoHang(lop.filter((l) => hang(l.id) <= 3));
+  else if (xem === "cuoi") chon = theoHang(lop.filter((l) => hang(l.id) >= hangCuoi - 2));
+  else if (xem.startsWith("khoi:")) {
     chon = lop.filter((l) => String(l.khoi) === xem.slice(5)).map((l, i) => ({ id: l.id, mau: BANG_MAU[i % BANG_MAU.length] }));
   } else {
     chon = [{ id: xem.slice(4), mau: MAU.xanh }];
@@ -37,17 +38,16 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
     ...chon.map((c) => ({ ten: `${ten(c.id)} (hạng ${hang(c.id)})`, mau: c.mau, gt: coDiem.map((t) => diem[c.id]?.[t.id] ?? null) })),
   ];
   return (
-    <div className="space-y-2">
-      <BieuDoDuong tieuDe="Điểm các lớp qua các tuần" donVi=" điểm"
-        nhanX={coDiem.map((t) => `T${t.soTuan}`)} nhanDayDu={coDiem.map((t) => `${t.ten} (${ngayVN(t.tuNgay)})`)} chuoi={chuoi} />
-      <label className="flex items-center gap-2 text-sm">
-        <span className="text-slate-600">Làm nổi bật</span>
-        <select className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" value={xem} onChange={(e) => datXem(e.target.value)}>
-          <option value="dau-cuoi">3 lớp dẫn đầu và 3 lớp cuối (cả năm)</option>
+    <BieuDoDuong tieuDe="Điểm các lớp qua các tuần" donVi=" điểm" anChuGiai={xem === "tat-ca"}
+      dauKhung={
+        <select className="w-fit rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" value={xem} onChange={(e) => datXem(e.target.value)} aria-label="Xem lớp">
+          <option value="tat-ca">Toàn trường</option>
           {khoiDs.map((k) => <option key={k} value={`khoi:${k}`}>Khối {k}</option>)}
-          {lop.map((l) => <option key={l.id} value={`lop:${l.id}`}>{l.ten}</option>)}
+          <option value="dau">Top 3</option>
+          <option value="cuoi">3 lớp xếp cuối</option>
+          {lop.map((l) => <option key={l.id} value={`lop:${l.id}`}>Lớp {l.ten}</option>)}
         </select>
-      </label>
-    </div>
+      }
+      nhanX={coDiem.map((t) => `T${t.soTuan}`)} nhanDayDu={coDiem.map((t) => `${t.ten} (${ngayVN(t.tuNgay)})`)} chuoi={chuoi} />
   );
 }
