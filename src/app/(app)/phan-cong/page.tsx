@@ -27,8 +27,8 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
     <div className="space-y-3">
       <div className="the space-y-3">
         <h1 className="text-lg font-bold">Phân công cờ đỏ</h1>
-        <ChonTuan ds={ds} chon={chon.id} />
-        {chon.pcKhoa && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm"><Icon ten="khoa" /> Phân công {chon.ten} đã khóa: không phân công lại hay sửa tay được.</p>}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        <div className="min-w-0 lg:min-w-[20rem] lg:flex-1"><ChonTuan ds={ds} chon={chon.id} /></div>
         {quyen && (
           <FormHanhDong action={hdKhoaPhanCong} className="flex flex-wrap items-end gap-2"
             xacNhan={chon.pcKhoa ? "Mở khóa phân công? Sau đó có thể phân công lại hoặc sửa tay." : "Khóa phân công? Tuần chưa có phân công sẽ được tự xoay vòng rồi khóa."}>
@@ -44,22 +44,21 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
           </FormHanhDong>
         )}
         {sua && (
-          <FormHanhDong action={hdSinhPhanCong} className="space-y-3"
+          <FormHanhDong action={hdSinhPhanCong} className="flex flex-wrap items-end gap-2"
             xacNhan="Phân công cũ (kể cả sửa tay) của các tuần được chọn sẽ bị thay. Tuần đã chốt giữ nguyên. Tiếp tục?">
             <input type="hidden" name="tuanId" value={chon.id} />
-            <div>
-              <label className="nhan">Phân công cho</label>
-              <select name="phamVi" className="o-nhap" defaultValue={pc.length ? "TUAN" : "NAM"}>
+            <select name="phamVi" className="o-nhap w-auto" aria-label="Phân công cho" defaultValue={pc.length ? "TUAN" : "NAM"}>
                 <option value="TUAN">{chon.ten} (tuần đang chọn)</option>
                 <option value="HK1">Học kỳ 1</option>
                 <option value="HK2">Học kỳ 2</option>
                 <option value="NAM">Cả năm học</option>
               </select>
-            </div>
             <NutGui>Phân công xoay vòng</NutGui>
-            <p className="text-xs text-slate-500">Xoay vòng: tuần 1 lớp kiểm tra lớp liền sau (10A1 › 10A2 … 12C6 › 10A1), tuần 2 cách 2 lớp, …; không lớp nào tự kiểm tra. Tuần đã chốt/khóa không bị thay.</p>
           </FormHanhDong>
         )}
+        </div>
+        {chon.pcKhoa && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm"><Icon ten="khoa" /> Phân công {chon.ten} đã khóa: không phân công lại hay sửa tay được.</p>}
+        {sua && <p className="text-xs text-slate-500">Xoay vòng: tuần 1 lớp kiểm tra lớp liền sau (10A1 › 10A2 … 12C6 › 10A1), tuần 2 cách 2 lớp, …; không lớp nào tự kiểm tra. Tuần đã chốt/khóa không bị thay.</p>}
       </div>
       {(() => {
         const trung = [...new Set(pc.map((x) => x.tenLopCham).filter((t, i, a) => a.indexOf(t) !== i))];
@@ -73,13 +72,13 @@ export default async function TrangPhanCong({ searchParams }: { searchParams: Pr
         <div className="grid grid-cols-2 gap-3 px-4 pt-3 text-sm font-bold"><span>Cờ đỏ lớp</span><span>› Chấm điểm lớp</span></div>
         <ul className="divide-y divide-slate-100">
           {pc.map((x) => (
-            <li key={x.id} className="px-4 py-2 text-sm">
-              <div className="grid grid-cols-2 gap-3"><b>{x.tenLopCham}</b><span>› <b>{x.tenLopBiCham}</b></span></div>
+            <li key={x.id} className="relative px-4 py-2 text-sm">
+              <div className="grid grid-cols-2 gap-3 pr-12"><b>{x.tenLopCham}</b><span>› <b>{x.tenLopBiCham}</b></span></div>
               {x.loai === "SUA_TAY" && <span className="huy-hieu ml-2 bg-amber-100 text-amber-800" title={x.lyDo ?? ""}>Sửa tay: {x.lyDo}</span>}
               {sua && (
                 <details name="sua">
-                  <summary className="sua cursor-pointer text-xs text-doan">Đổi lớp chấm {x.tenLopBiCham}</summary>
-                  <FormHanhDong action={hdDoiPhanCong} className="mt-1 grid gap-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
+                  <summary className="sua absolute right-4 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Đổi</summary>
+                  <FormHanhDong action={hdDoiPhanCong} className="mt-2 grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
                     <input type="hidden" name="tuanId" value={chon.id} /><input type="hidden" name="lopBiChamId" value={x.lopBiChamId} />
                     <select name="lopChamId" className="o-nhap" defaultValue={x.lopChamId}>
                       <option value="">— Không ai chấm —</option>

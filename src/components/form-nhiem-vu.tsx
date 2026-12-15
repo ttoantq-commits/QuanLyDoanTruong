@@ -35,7 +35,8 @@ export function FormNhiemVu({ nhiemVu, giaoVien, hocSinh, lop, matKhauMacDinh }:
             {nguoi.tenDangNhap ? <>Tài khoản: <b>{nguoi.tenDangNhap}</b></> : <>Chưa có tài khoản: hệ thống sẽ tự tạo, mật khẩu mặc định <b>{matKhauMacDinh}</b>.</>}
           </p>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_10rem_10rem_minmax(0,1fr)]">
+          <div className={nv === "KHAC" ? "lg:col-span-4 lg:grid lg:grid-cols-2 lg:gap-3" : "contents"}>
           <div>
             <label className="nhan">Nhiệm vụ</label>
             <select name="nhiemVu" className="o-nhap" required value={nv} onChange={(e) => datNv(e.target.value)}>
@@ -49,8 +50,7 @@ export function FormNhiemVu({ nhiemVu, giaoVien, hocSinh, lop, matKhauMacDinh }:
               <input name="tenKhac" className="o-nhap" required maxLength={200} placeholder="VD: Phụ trách phát thanh măng non" />
             </div>
           )}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+          </div>
           <div>
             <label className="nhan">Từ ngày</label>
             <ONgay key={`tu${lamMoi}`} name="tuNgay" />
@@ -59,10 +59,10 @@ export function FormNhiemVu({ nhiemVu, giaoVien, hocSinh, lop, matKhauMacDinh }:
             <label className="nhan">Đến ngày</label>
             <ONgay key={`den${lamMoi}`} name="denNgay" />
           </div>
-        </div>
         <div>
           <label className="nhan">Ghi chú</label>
           <input name="ghiChu" className="o-nhap" maxLength={500} />
+        </div>
         </div>
         <NutGui>Giao nhiệm vụ</NutGui>
         <p className="text-xs text-slate-500">Để trống ngày = cả năm học. Hết “Đến ngày” thì quyền đi kèm nhiệm vụ tự hết, tài khoản vẫn giữ.</p>

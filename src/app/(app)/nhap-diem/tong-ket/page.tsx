@@ -48,9 +48,9 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
         ) : (
         <FormHanhDong action={hdLuuTongKet} className="space-y-3">
           <input type="hidden" name="tuanId" value={b.tuan.id} />
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 lg:grid lg:grid-cols-3 lg:divide-y-0">
             {b.dong.map((d) => (
-              <li key={d.lopId} className="flex items-center gap-3 px-3 py-2">
+              <li key={d.lopId} className="flex items-center gap-3 px-3 py-2 lg:border-b lg:border-r lg:border-slate-100">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{d.tenLop}</p>
                   <p className="truncate text-xs text-slate-500">

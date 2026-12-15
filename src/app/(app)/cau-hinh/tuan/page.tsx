@@ -22,10 +22,9 @@ function ChonTuan({ tuan, chon }: { tuan: Tuan[]; chon: string[] }) {
     </select>
   );
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 lg:contents">
       <div><label className="nhan">Từ tuần</label>{chon1("tuTuan", tu)}</div>
       <div><label className="nhan">Đến tuần</label>{chon1("denTuan", den)}</div>
-      <p className="col-span-2 text-xs text-slate-500">Các đợt được dùng chung tuần, ví dụ Đợt 1 tuần 1–10, Đợt 2 tuần 1–20.</p>
     </div>
   );
 }
@@ -54,7 +53,7 @@ export default async function TrangTuan() {
                 {sua && d.trangThai === "MO" && (
                   <details name="sua">
                     <summary className="sua absolute right-3 top-2 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
-                    <FormHanhDong tuLuu action={hdLuuDot} className="mt-2 space-y-3">
+                    <FormHanhDong tuLuu action={hdLuuDot} className="mt-2 grid gap-3 lg:grid-cols-3 lg:items-end">
                       <input type="hidden" name="id" value={d.id} />
                       <div><label className="nhan">Tên đợt</label><input name="ten" defaultValue={d.ten} className="o-nhap" required maxLength={100} /></div>
                       <ChonTuan tuan={tuan} chon={d.tuanIds} />
@@ -70,10 +69,10 @@ export default async function TrangTuan() {
         {sua && tuan.length > 0 && (
           <details className="khoi-tao rounded-lg bg-slate-50 p-3">
             <summary className="cursor-pointer text-sm font-medium text-doan">+ Tạo đợt mới</summary>
-            <FormHanhDong action={hdLuuDot} xoaSauKhiXong className="mt-2 space-y-3">
-              <input name="ten" className="o-nhap" placeholder={`Đợt ${dot.length + 1}`} required maxLength={100} />
+            <FormHanhDong action={hdLuuDot} xoaSauKhiXong className="mt-2 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+              <div><label className="nhan">Tên đợt</label><input name="ten" className="o-nhap" placeholder={`Đợt ${dot.length + 1}`} required maxLength={100} /></div>
               <ChonTuan tuan={tuan} chon={[]} />
-              <NutGui className="nut-phu nut-nho">Tạo đợt</NutGui>
+              <NutGui className="nut-chinh lg:py-3">Tạo đợt</NutGui>
             </FormHanhDong>
           </details>
         )}

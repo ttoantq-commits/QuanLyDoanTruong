@@ -32,13 +32,13 @@ export default async function TrangGiaoVien() {
           <summary className="cursor-pointer font-bold text-doan">＋ Thêm giáo viên</summary>
           <div className="mt-3 space-y-2">
           <FormHanhDong action={hdThemGiaoVien} xoaSauKhiXong className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_11rem_minmax(0,1fr)_10rem_auto] lg:items-end">
               <div><label className="nhan">Họ và tên *</label><input name="hoTen" className="o-nhap" required maxLength={100} /></div>
               <div><label className="nhan">CCCD *</label><input name="cccd" className="o-nhap tabular-nums" required inputMode="numeric" pattern="\d{12}" title="12 chữ số" maxLength={12} /></div>
               <div><label className="nhan">Môn dạy *</label><input name="mon" className="o-nhap" required maxLength={100} /></div>
               <div><label className="nhan">Số điện thoại *</label><input name="dienThoai" className="o-nhap" required inputMode="tel" pattern="[0-9+ .\-]{8,15}" /></div>
+              <NutGui className="nut-chinh lg:py-3">Thêm</NutGui>
             </div>
-            <NutGui>Thêm</NutGui>
           </FormHanhDong>
           </div>
         </details>

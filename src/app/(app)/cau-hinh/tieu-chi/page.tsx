@@ -20,13 +20,13 @@ function OTieuChi({ t, sttGoiY, phan }: { t?: TieuChi; sttGoiY?: number; phan: s
     <>
       {t && <input type="hidden" name="id" value={t.id} />}
       <input type="hidden" name="phan" value={phan} />
-      <div className="grid gap-3 sm:grid-cols-[5rem_1fr_7rem]">
+      <div className="grid gap-3 sm:grid-cols-[5rem_1fr_7rem] lg:grid-cols-[4.5rem_minmax(0,1.3fr)_minmax(0,2fr)_6.5rem_minmax(0,1fr)] lg:items-start">
         <div><label className="nhan">STT</label><input name="stt" className="o-nhap" inputMode="numeric" required defaultValue={t?.stt ?? sttGoiY} /></div>
         <div><label className="nhan">Tên tiêu chí</label><input name="ten" className="o-nhap" required maxLength={300} defaultValue={t?.ten} /></div>
-        <div><label className="nhan">Điểm (±)</label><input name="diem" className="o-nhap" inputMode="decimal" required placeholder="-2 hoặc 5" defaultValue={t ? diemVN(t.diem) : ""} /></div>
+        <div className="sm:col-span-3 sm:row-start-2 lg:col-span-1 lg:col-start-3 lg:row-start-1"><label className="nhan">Nội dung tiêu chí</label><textarea name="noiDung" rows={1} className="o-nhap min-h-[2.9rem]" maxLength={3000} defaultValue={t?.noiDung ?? ""} /></div>
+        <div className="sm:col-start-3 sm:row-start-1 lg:col-start-4"><label className="nhan">Điểm (±)</label><input name="diem" className="o-nhap" inputMode="decimal" required placeholder="-2 hoặc 5" defaultValue={t ? diemVN(t.diem) : ""} /></div>
+        <div className="sm:col-span-3 lg:col-span-1 lg:col-start-5 lg:row-start-1"><label className="nhan">Ghi chú</label><input name="ghiChu" className="o-nhap" maxLength={1000} defaultValue={t?.ghiChu ?? ""} /></div>
       </div>
-      <div><label className="nhan">Nội dung tiêu chí</label><textarea name="noiDung" rows={2} className="o-nhap" maxLength={3000} defaultValue={t?.noiDung ?? ""} /></div>
-      <div><label className="nhan">Ghi chú</label><input name="ghiChu" className="o-nhap" maxLength={1000} defaultValue={t?.ghiChu ?? ""} /></div>
     </>
   );
 }
@@ -97,7 +97,7 @@ export default async function TrangTieuChi() {
           </table>
         </div>
             {suaTc && (
-              <div className="mt-2 grid gap-3 lg:grid-cols-2">
+              <div className="mt-2 space-y-2">
                 <details className="khoi-tao rounded-lg bg-slate-50 p-3" open={ds.filter((t) => t.phan === ph).length === 0 && ph === "NEN_NEP"}>
                   <summary className="cursor-pointer text-sm font-medium text-doan">+ Thêm tiêu chí {TEN_PHAN[ph].toLowerCase()}</summary>
                   <FormHanhDong action={hdLuuTieuChi} xoaSauKhiXong className="mt-2 space-y-3">

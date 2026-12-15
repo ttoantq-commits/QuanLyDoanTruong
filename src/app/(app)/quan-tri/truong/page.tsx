@@ -30,14 +30,18 @@ export default async function TrangThongTinTruong() {
         <p className="text-sm text-slate-500">Mã trường: <b>{t.ma}</b> (dùng khi đăng nhập){t.email && <> · Email người đăng ký: {t.email}</>}</p>
       </section>
       <FormHanhDong action={hdLuuThongTinTruong} className="the space-y-3">
+        <div className="grid gap-3 lg:grid-cols-3">
         <O sua={sua} ten="tenTruong" nhan="Tên trường" gt={t.tenTruong} bb />
         <O sua={sua} ten="diaDanh" nhan="Tỉnh/thành" gt={t.diaDanh} goiY="Tuyên Quang" />
         <O sua={sua} ten="xaPhuong" nhan="Xã/phường" gt={t.xaPhuong} goiY="Xã Minh Quang" />
+        </div>
         <h2 className="pt-2 font-bold">Tổ chức Đoàn</h2>
+        <div className="grid gap-3 lg:grid-cols-2">
         <O sua={sua} ten="tenDonVi" nhan="Tên đơn vị" gt={t.tenDonVi} bb goiY="Đoàn trường THPT Minh Quang" />
         <O sua={sua} ten="capTren" nhan="Cấp trên trực tiếp" gt={t.capTren} goiY="Để trống = Đoàn xã/phường ở trên" />
         <O sua={sua} ten="biThu" nhan="Bí thư Đoàn trường" gt={t.biThu} />
         <O sua={sua} ten="hieuTruong" nhan="Hiệu trưởng" gt={t.hieuTruong} />
+        </div>
         {sua ? <NutGui>Lưu</NutGui> : <p className="text-xs text-slate-500">Chỉ Quản trị trường sửa được.</p>}
       </FormHanhDong>
       {em && (
@@ -46,7 +50,7 @@ export default async function TrangThongTinTruong() {
             : em.daCo ? <span className="huy-hieu ml-1 bg-amber-100 text-amber-800">Đã lưu, gửi thử chưa thành công</span>
             : <span className="huy-hieu ml-1 bg-slate-100 text-slate-600">Chưa cài</span>}</h2>
           <p className="text-sm text-slate-600">Gmail chung của Đoàn trường: hệ thống dùng để gửi thư (quên mật khẩu, thông báo) cho mọi người trong trường; cũng nên dùng chính Gmail này khi kết nối Google Sheets. Mật khẩu được mã hóa khi lưu, không ai xem lại được.</p>
-          <FormHanhDong action={hdLuuEmailTruong} className="space-y-3">
+          <FormHanhDong action={hdLuuEmailTruong} className="grid gap-3 lg:grid-cols-3">
             <div><label className="nhan" htmlFor="diaChi">Địa chỉ Gmail của Đoàn trường</label>
               <div className="relative"><input id="diaChi" name="diaChi" type="email" className={`o-nhap ${em.hoatDong ? "pr-10" : ""}`} defaultValue={em.diaChi} placeholder="doantruong.minhquang@gmail.com" autoComplete="off" />
               {em.hoatDong && <span className="absolute inset-y-0 right-3 flex items-center text-xl font-bold text-green-600" title="Đã gửi thử thành công">✓</span>}</div></div>
@@ -54,7 +58,7 @@ export default async function TrangThongTinTruong() {
               <input id="matKhauUd" name="matKhau" type="password" className="o-nhap" autoComplete="new-password" placeholder={em.daCo ? "•••• •••• •••• ••••" : "abcd efgh ijkl mnop"} /></div>
             <div><label className="nhan" htmlFor="tenHienThi">Tên người gửi hiển thị</label>
               <input id="tenHienThi" name="tenHienThi" className="o-nhap" maxLength={200} defaultValue={em.tenHienThi} placeholder={t.tenDonVi || "Đoàn trường"} /></div>
-            <NutGui>Lưu và gửi thử</NutGui>
+            <div className="lg:col-span-3"><NutGui>Lưu và gửi thử</NutGui></div>
           </FormHanhDong>
           {em.daCo && (
             <FormHanhDong action={hdGuiThuEmail}>

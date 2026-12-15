@@ -35,7 +35,7 @@ export default async function TrangCoDo() {
           <div className="mt-3 space-y-2">
           <FormHanhDong action={hdThemCoDo} xoaSauKhiXong className="space-y-3">
             <ChonHocSinhLop lop={lop} hocSinh={hs} taiKhoan={{ ds: tk, tienTo, matKhauMacDinh: `${tienTo}@${new Date().getFullYear()}` }} />
-            <NutGui className="nut-chinh w-full">Thêm</NutGui>
+            <NutGui className="nut-chinh w-full lg:w-auto">Thêm</NutGui>
           </FormHanhDong>
           
           </div>

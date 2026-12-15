@@ -29,7 +29,7 @@ export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }
   const coTenCu = !!tenMacDinh && !ds.some((h) => h.hoTen === tenMacDinh);
 
   return (
-    <div ref={goc} className={lopCoDinh ? "contents" : "space-y-3"}>
+    <div ref={goc} className={lopCoDinh ? "contents" : "grid gap-3 lg:grid-cols-[8rem_minmax(0,1fr)]"}>
       {!lopCoDinh && (
         <div>
           <label className="nhan">Lớp</label>
@@ -48,14 +48,14 @@ export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }
             Lớp chưa có danh sách học sinh. Nhập danh sách ở Cấu hình › Học sinh trước.
           </p>
         ) : (
-          <ChonTimKiem key={lopId} name="hoTen" required giaTri={ten} onChon={datTen} ngang={!!lopCoDinh}
+          <ChonTimKiem key={lopId} name="hoTen" required giaTri={ten} onChon={datTen} ngang
             ds={[...(coTenCu ? [{ value: tenMacDinh!, label: tenMacDinh! }] : []), ...ds.map((h) => ({ value: h.hoTen, label: h.hoTen }))]} />
         )}
       </div>
       {taiKhoan && (
-        <div className="space-y-3">
+        <div className="grid gap-3 lg:col-span-2 lg:grid-cols-3">
           <div>
-            <label className="nhan">Tài khoản đăng nhập (vai trò Cờ đỏ)</label>
+            <label className="nhan">Tài khoản đăng nhập (Cờ đỏ)</label>
             <select name="nguoiDungId" className="o-nhap" value={tk} onChange={(e) => datTk(e.target.value)}>
               <option value="__moi__">+ Tạo tài khoản mới</option>
               <option value="">— Chưa gắn tài khoản —</option>
@@ -63,7 +63,7 @@ export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }
             </select>
           </div>
           {tk === "__moi__" && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <>
               <div>
                 <label className="nhan">Tên đăng nhập</label>
                 <input key={ten} name="tenDangNhap" className="o-nhap" required autoCapitalize="none" maxLength={50}
@@ -73,8 +73,7 @@ export function ChonHocSinhLop({ lop, hocSinh, lopCoDinh, tenMacDinh, taiKhoan }
                 <label className="nhan">Mật khẩu mặc định</label>
                 <input name="matKhau" className="o-nhap" required minLength={6} defaultValue={taiKhoan.matKhauMacDinh} />
               </div>
-              <p className="text-xs text-slate-500 sm:col-span-2">Tên trùng sẽ tự thêm số. Học sinh phải đổi mật khẩu ở lần đăng nhập đầu.</p>
-            </div>
+            </>
           )}
         </div>
       )}

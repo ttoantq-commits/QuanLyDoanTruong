@@ -79,7 +79,7 @@ export function FormChucVu({ chucVu, giaoVien, lop, hocSinh, daCo }: Props) {
       )}
       <fieldset className="m-0 border-0 p-0">
         <legend className="nhan">Chức vụ (có thể tích nhiều)</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {dsCv.map((c) => (
             <label key={c.ma} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
               <input type="checkbox" name="chucVu" value={c.ma} checked={chon.includes(c.ma)}

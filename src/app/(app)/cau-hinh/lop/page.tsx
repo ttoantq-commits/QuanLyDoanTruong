@@ -34,8 +34,8 @@ export default async function TrangLop({ searchParams }: { searchParams: Promise
           <summary className="cursor-pointer font-bold text-doan">＋ Thêm lớp</summary>
           <div className="mt-3 space-y-2">
           <FormHanhDong action={hdTaoLop} xoaSauKhiXong className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="sm:w-40"><label className="nhan">Tên lớp *</label><input name="ten" className="o-nhap" required maxLength={30} pattern="\S+" placeholder="10A1" /></div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[10rem_minmax(0,1fr)_7rem_minmax(0,1.5fr)_auto] lg:items-end">
+              <div className="sm:w-40 lg:w-auto"><label className="nhan">Tên lớp *</label><input name="ten" className="o-nhap" required maxLength={30} pattern="\S+" placeholder="10A1" /></div>
               <div>
                 <label className="nhan">Khối *</label>
                 <select name="khoi" className="o-nhap" required defaultValue="">
@@ -43,7 +43,7 @@ export default async function TrangLop({ searchParams }: { searchParams: Promise
                   {[6, 7, 8, 9, 10, 11, 12].map((k) => <option key={k} value={k}>Khối {k}</option>)}
                 </select>
               </div>
-              <div className="sm:w-28"><label className="nhan">Sĩ số *</label><input name="siSo" className="o-nhap" required inputMode="numeric" pattern="\d{1,3}" /></div>
+              <div className="sm:w-28 lg:w-auto"><label className="nhan">Sĩ số *</label><input name="siSo" className="o-nhap" required inputMode="numeric" pattern="\d{1,3}" /></div>
               <div>
                 <label className="nhan">GVCN</label>
                 <select name="gvcn" className="o-nhap" defaultValue="">
@@ -51,8 +51,8 @@ export default async function TrangLop({ searchParams }: { searchParams: Promise
                   {gv.map((g) => <option key={g.id} value={g.id}>{g.hoTen}</option>)}
                 </select>
               </div>
+              <NutGui className="nut-chinh lg:py-3">Thêm lớp</NutGui>
             </div>
-            <NutGui>Thêm lớp</NutGui>
           </FormHanhDong>
           </div>
         </details>

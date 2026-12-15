@@ -24,9 +24,10 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
   }
   return (
     <form ref={ref} onSubmit={guiKhongXoa(guiDi)} className="space-y-3">
-      <fieldset disabled={dangGui} className="m-0 min-w-0 space-y-3 border-0 p-0">
+      <fieldset disabled={dangGui} className="m-0 min-w-0 space-y-3 border-0 p-0 lg:grid lg:grid-cols-[minmax(14rem,22rem)_minmax(0,1fr)_auto] lg:items-start lg:gap-4 lg:space-y-0">
         <input type="hidden" name="tuanId" value={tuanId} />
         <input type="hidden" name="lopId" value={dong.lopId} />
+        <div className="space-y-3">
         <div className="flex gap-4 text-sm">
           <label className="flex items-center gap-1"><input type="radio" name="tinhTrang" value="CO_DIEM" checked={tinhTrang === "CO_DIEM"} onChange={() => setTinhTrang("CO_DIEM")} /> Có điểm</label>
           <label className="flex items-center gap-1"><input type="radio" name="tinhTrang" value="KHONG_CHAM" checked={tinhTrang === "KHONG_CHAM"} onChange={() => setTinhTrang("KHONG_CHAM")} /> Không chấm</label>
@@ -43,6 +44,7 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
               : <>Chưa có ghi nhận nào. Bấm lưu để xác nhận lớp không có lỗi: <b>{diemGoc.replace(".", ",")}</b> điểm (điểm gốc).</>}
           </p>
         )}
+        </div>
         <details className="text-sm" open={!!(d?.uuDiem || d?.hanChe)}>
           <summary className="cursor-pointer text-doan">Nhận xét (ưu điểm, hạn chế)</summary>
           <div className="mt-1 grid gap-3 sm:grid-cols-2">
@@ -50,7 +52,7 @@ export function FormNhapDiem({ tuanId, dong, cheDoCham, diemGoc }: {
             <textarea name="hanChe" rows={2} className="o-nhap" placeholder="Hạn chế" maxLength={2000} defaultValue={d?.hanChe ?? ""} />
           </div>
         </details>
-        <button type="submit" className="nut-chinh w-full sm:w-auto">{dangGui ? "Đang lưu…" : cheDoCham === "THEO_TIEU_CHI" ? "Lưu" : "Lưu điểm"}</button>
+        <button type="submit" className="nut-chinh w-full sm:w-auto lg:self-end">{dangGui ? "Đang lưu…" : cheDoCham === "THEO_TIEU_CHI" ? "Lưu" : "Lưu điểm"}</button>
       </fieldset>
       {kq?.canXacNhan && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
