@@ -5,6 +5,7 @@ import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as gv from "@/lib/services/giao-vien";
 import { luuChucVu } from "@/lib/services/to-chuc-doan";
+import { boNhiemVuNguoi, giaoNhiemVuNguoi } from "@/lib/services/tai-khoan-nguoi";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 async function chay(fn: (p: Awaited<ReturnType<typeof batBuocDangNhap>>, ip: string | null) => Promise<string>): Promise<KetQua> {
@@ -48,4 +49,25 @@ export const hdLuuChucVu = async (_: KetQua, f: FormData) =>
     const cv = f.getAll("chucVu").map(String);
     await luuChucVu(p, { loai, nguoiId, chucVu: cv }, ip);
     return cv.length ? "Đã lưu chức vụ." : "Đã bỏ khỏi tổ chức Đoàn.";
+  });
+
+const thongBaoTaiKhoan = (r: { hoTen: string; tenDangNhap: string; matKhau: string | null }) =>
+  r.matKhau
+    ? ` Đã tạo tài khoản ${r.tenDangNhap}, mật khẩu mặc định ${r.matKhau} (đổi khi đăng nhập lần đầu).`
+    : ` Tài khoản: ${r.tenDangNhap}.`;
+
+export const hdGiaoNhiemVu = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    const loai = s(f, "loai") === "GV" ? "GV" : "HS";
+    const nguoiId = loai === "GV" ? s(f, "giaoVienId") : s(f, "hocSinhId");
+    if (!nguoiId) throw new LoiNghiepVu(loai === "GV" ? "Chưa chọn giáo viên." : "Chưa chọn học sinh.");
+    const r = await giaoNhiemVuNguoi(p, {
+      loai, nguoiId, nhiemVu: s(f, "nhiemVu"), tenKhac: s(f, "tenKhac"), tuNgay: s(f, "tuNgay"), denNgay: s(f, "denNgay"), ghiChu: s(f, "ghiChu"),
+    }, ip);
+    return `Đã giao nhiệm vụ cho ${r.hoTen}.${thongBaoTaiKhoan(r)}`;
+  });
+export const hdBoNhiemVu = async (_: KetQua, f: FormData) =>
+  chay(async (p, ip) => {
+    await boNhiemVuNguoi(p, s(f, "id"), ip);
+    return "Đã bỏ nhiệm vụ.";
   });

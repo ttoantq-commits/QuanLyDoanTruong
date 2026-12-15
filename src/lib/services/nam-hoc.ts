@@ -456,6 +456,10 @@ export async function themCoDo(
     if (v.taoMoi) {
       const tk = await taoTaiKhoanCoDoTrongGd(c, p, { tenDangNhap: v.taoMoi.tenDangNhap, hoTen, matKhau: v.taoMoi.matKhau });
       ndId = tk.id; tenDangNhap = tk.tenDangNhap;
+      // Gắn tài khoản với học sinh cùng tên trong lớp (nếu đúng một người và người đó chưa có tài khoản).
+      await c.query(
+        `UPDATE hoc_sinh SET nguoi_dung_id = $3 WHERE id = (SELECT min(id) FROM hoc_sinh WHERE lop_id = $1 AND lower(ho_ten) = lower($2) AND dang_dung
+                                                             HAVING count(*) = 1) AND nguoi_dung_id IS NULL`, [lopId, hoTen, tk.id]);
       await ghiLichSu(c, nguoiThucHien(p, vt, ip), { bang: "nguoi_dung", banGhiId: tk.id, hanhDong: "THEM", moi: { tenDangNhap, hoTen, vaiTro: ["CO_DO"] } });
     } else if (nd) await kiemTraTaiKhoanCoDo(c, nd);
     try {

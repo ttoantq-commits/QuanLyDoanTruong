@@ -7,7 +7,8 @@ import { ghiLichSu } from "@/lib/services/nhat-ky";
 import { batBuocVaiTro, nguCanh, nguoiThucHien } from "@/lib/services/phan-quyen";
 import { HO_TEN, ID, TEN_DANG_NHAP, kiemTra } from "@/lib/services/kiem-tra";
 import { thuHoiPhienNguoiDung, type PhienTruong } from "@/lib/services/xac-thuc";
-import { VAI_TRO, type VaiTro } from "@/lib/vai-tro";
+import { homNayVN } from "@/lib/dinh-dang";
+import { TEN_VAI_TRO, VAI_TRO, VAI_TRO_CO_LOP, type VaiTro } from "@/lib/vai-tro";
 
 export type TaiKhoan = {
   id: string;
@@ -15,13 +16,23 @@ export type TaiKhoan = {
   hoTen: string;
   kichHoat: boolean;
   phaiDoiMk: boolean;
+  mkMacDinh: boolean;
+  /** Người thật gắn với tài khoản: "Giáo viên" / "Học sinh lớp 10A1" (năm học hiện tại). */
+  laAi: string | null;
   vaiTro: { id: string; vaiTro: VaiTro; lopId: string | null; tenLop: string | null }[];
 };
 
 export async function danhSachTaiKhoan(p: PhienTruong): Promise<TaiKhoan[]> {
   batBuocVaiTro(p, "QUAN_TRI_TRUONG");
   return giaoDich(nguCanh(p), async (c) => {
-    const nd = await c.query(`SELECT id, ten_dang_nhap, ho_ten, kich_hoat, phai_doi_mk FROM nguoi_dung ORDER BY lower(ten_dang_nhap)`);
+    const nd = await c.query(
+      `SELECT n.id, n.ten_dang_nhap, n.ho_ten, n.kich_hoat, n.phai_doi_mk, n.mk_mac_dinh,
+              CASE WHEN g.id IS NOT NULL THEN 'Giáo viên' WHEN h.id IS NOT NULL THEN 'Học sinh lớp ' || l.ten END AS la_ai
+         FROM nguoi_dung n
+         LEFT JOIN giao_vien g ON g.nguoi_dung_id = n.id AND g.nam_hoc_id = $1
+         LEFT JOIN hoc_sinh h ON h.nguoi_dung_id = n.id AND h.nam_hoc_id = $1
+         LEFT JOIN lop l ON l.id = h.lop_id
+        ORDER BY lower(n.ten_dang_nhap)`, [p.namHoc?.id ?? "0"]);
     const vt = await c.query(
       `SELECT v.id, v.nguoi_dung_id, v.vai_tro, v.lop_id, l.ten AS ten_lop
          FROM vai_tro_nguoi_dung v LEFT JOIN lop l ON l.id = v.lop_id
@@ -33,6 +44,8 @@ export async function danhSachTaiKhoan(p: PhienTruong): Promise<TaiKhoan[]> {
       hoTen: n.ho_ten,
       kichHoat: n.kich_hoat,
       phaiDoiMk: n.phai_doi_mk,
+      mkMacDinh: n.mk_mac_dinh,
+      laAi: n.la_ai,
       vaiTro: vt.rows
         .filter((v) => String(v.nguoi_dung_id) === String(n.id))
         .map((v) => ({ id: String(v.id), vaiTro: v.vai_tro, lopId: v.lop_id ? String(v.lop_id) : null, tenLop: v.ten_lop })),
@@ -42,15 +55,15 @@ export async function danhSachTaiKhoan(p: PhienTruong): Promise<TaiKhoan[]> {
 
 const VAI_TRO_SCHEMA = z.enum(VAI_TRO, { error: "Vai trò không hợp lệ." });
 
-async function ganVaiTroTrongGd(
+export async function ganVaiTroTrongGd(
   c: import("pg").PoolClient,
   p: PhienTruong,
   nguoiDungId: string,
   vaiTro: VaiTro,
   lopId: string | null,
 ) {
-  if (vaiTro === "GVCN") {
-    if (!lopId) throw new LoiNghiepVu("Vai trò Giáo viên chủ nhiệm cần chọn lớp.");
+  if (VAI_TRO_CO_LOP.includes(vaiTro)) {
+    if (!lopId) throw new LoiNghiepVu(`Vai trò ${TEN_VAI_TRO[vaiTro]} cần chọn lớp.`);
     const l = await c.query(`SELECT l.id FROM lop l JOIN nam_hoc n ON n.id = l.nam_hoc_id WHERE l.id = $1`, [lopId]);
     if (!l.rows[0]) throw new LoiNghiepVu("Không tìm thấy lớp.");
   } else {
@@ -243,8 +256,8 @@ export async function taoTaiKhoanCoDoTrongGd(
     ten = `${goc.slice(0, 48)}${i}`;
   }
   const r = await c.query(
-    `INSERT INTO nguoi_dung (truong_id, ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk) VALUES ($1,$2,$3,$4,true) RETURNING id`,
-    [p.truong.id, ten, hoTen, await bamMatKhau(v.matKhau)],
+    `INSERT INTO nguoi_dung (truong_id, ten_dang_nhap, ho_ten, mat_khau_bam, phai_doi_mk, mk_mac_dinh) VALUES ($1,$2,$3,$4,true,$5) RETURNING id`,
+    [p.truong.id, ten, hoTen, await bamMatKhau(v.matKhau), v.matKhau === `${p.truong.ma.toLowerCase()}@${homNayVN().slice(0, 4)}`],
   );
   const id = String(r.rows[0].id);
   await ganVaiTroTrongGd(c, p, id, "CO_DO", null);

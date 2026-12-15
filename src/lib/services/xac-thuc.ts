@@ -232,7 +232,11 @@ export async function docPhien(token: string | undefined | null): Promise<PhienT
     if (!n || !n.kich_hoat || n.phien_ban !== p.phien_ban_tk) return null;
     const vt = await c.query(
       `SELECT v.vai_tro, v.lop_id, l.ten AS ten_lop FROM vai_tro_nguoi_dung v LEFT JOIN lop l ON l.id = v.lop_id
-        WHERE v.nguoi_dung_id = $1 AND v.thu_hoi_luc IS NULL ORDER BY v.vai_tro`,
+        WHERE v.nguoi_dung_id = $1 AND v.thu_hoi_luc IS NULL
+          AND NOT EXISTS (SELECT 1 FROM nhiem_vu_nguoi nv WHERE nv.vai_tro_id = v.id
+                            AND ((nv.tu_ngay IS NOT NULL AND nv.tu_ngay > (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+                              OR (nv.den_ngay IS NOT NULL AND nv.den_ngay < (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)))
+        ORDER BY v.vai_tro`,
       [n.id],
     );
     const nh = await c.query(`SELECT id, ten, che_do_cham FROM nam_hoc WHERE hien_tai LIMIT 1`);

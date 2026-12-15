@@ -6,9 +6,11 @@ import { TEN_VAI_TRO } from "@/lib/vai-tro";
 import { FormHanhDong } from "@/components/form-hanh-dong";
 import { NutGui } from "@/components/nut-gui";
 import {
-  hanhDongDatEmail, hanhDongDatLaiMatKhau, hanhDongGanVaiTro, hanhDongKhoa, hanhDongSuaHoTen, hanhDongTaoTaiKhoan, hanhDongThuHoiVaiTro,
+  hanhDongDatEmail, hanhDongDatLaiMatKhau, hanhDongGanVaiTro, hanhDongKhoa, hanhDongSuaHoTen, hanhDongThuHoiVaiTro,
 } from "@/app/actions/tai-khoan";
 import { ChonVaiTro } from "./chon-vai-tro";
+import { FormTaoTaiKhoan } from "./form-tao";
+import { matKhauMacDinh, nguoiDeChon } from "@/lib/services/tai-khoan-nguoi";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
@@ -17,32 +19,16 @@ export default async function TrangTaiKhoan() {
   if (!coVaiTro(p, "QUAN_TRI_TRUONG")) {
     return <p className="the text-sm">Chỉ Quản trị trường được quản lý tài khoản.</p>;
   }
-  const [ds, lop, emails] = await Promise.all([danhSachTaiKhoan(p), danhSachLopChoGvcn(p), emailCacTaiKhoan(p)]);
+  const [ds, lop, emails, nguoi] = await Promise.all([danhSachTaiKhoan(p), danhSachLopChoGvcn(p), emailCacTaiKhoan(p), nguoiDeChon(p)]);
   return (
     <div className="space-y-5">
       <section className="the">
-        <h1 className="mb-3 text-lg font-bold">Tạo tài khoản</h1>
-        <FormHanhDong action={hanhDongTaoTaiKhoan} xoaSauKhiXong className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="nhan">Họ tên</label>
-              <input name="hoTen" className="o-nhap" required maxLength={100} />
-            </div>
-            <div>
-              <label className="nhan">Tên đăng nhập</label>
-              <div className="flex items-center">
-                <span className="rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-2 py-2 text-slate-500">{p.truong.ma.toLowerCase()}.</span>
-                <input name="tenDangNhap" className="o-nhap rounded-l-none" required pattern="[A-Za-z0-9._\-]{2,40}" autoCapitalize="none"
-                  placeholder="nguyenvanan" title="Chữ không dấu, số, dấu chấm, gạch" />
-              </div>
-            </div>
-          </div>
-          <div>
-            <span className="nhan">Vai trò (chọn một hoặc nhiều)</span>
-            <ChonVaiTro lop={lop} nhieu />
-          </div>
-          <NutGui>Tạo tài khoản</NutGui>
-        </FormHanhDong>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-lg font-bold">Tạo tài khoản</h1>
+          <a href="/api/tai-khoan-excel" className="nut-phu nut-nho">⬇ Xuất Excel danh sách tài khoản</a>
+        </div>
+        <FormTaoTaiKhoan tienTo={p.truong.ma.toLowerCase()} giaoVien={nguoi.giaoVien} hocSinh={nguoi.hocSinh} lop={lop}
+          matKhauMacDinh={matKhauMacDinh(p.truong.ma)} />
       </section>
 
       <section>
@@ -53,11 +39,11 @@ export default async function TrangTaiKhoan() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="font-semibold">{t.hoTen}</div>
-                  <div className="text-sm text-slate-500">{t.tenDangNhap}</div>
+                  <div className="text-sm text-slate-500">{t.tenDangNhap}{t.laAi ? ` · ${t.laAi}` : ""}</div>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {!t.kichHoat && <span className="huy-hieu bg-red-100 text-red-700">Đã khóa</span>}
-                  {t.phaiDoiMk && <span className="huy-hieu bg-amber-100 text-amber-800">Chưa đổi mật khẩu tạm</span>}
+                  {t.phaiDoiMk && <span className="huy-hieu bg-amber-100 text-amber-800">{t.mkMacDinh ? "Còn mật khẩu mặc định" : "Chưa đổi mật khẩu tạm"}</span>}
                   {t.id === p.nguoiDung.id && <span className="huy-hieu bg-blue-100 text-blue-800">Bạn</span>}
                 </div>
               </div>

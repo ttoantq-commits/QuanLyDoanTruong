@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { thongDiepLoi } from "@/lib/loi";
+import { LoiNghiepVu, thongDiepLoi } from "@/lib/loi";
 import type { KetQua } from "@/lib/ket-qua";
 import { batBuocDangNhap, layIp } from "@/lib/auth/phien-hien-tai";
 import * as tk from "@/lib/services/tai-khoan";
+import { taoTaiKhoanChoNguoi } from "@/lib/services/tai-khoan-nguoi";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -83,5 +84,19 @@ export async function hanhDongDatEmail(_: KetQua, f: FormData): Promise<KetQua> 
   return chay(async () => {
     await tk.datEmailTaiKhoan(p, s(f, "id"), s(f, "email"), await layIp());
     return { thongBao: s(f, "email").trim() ? "Đã lưu email." : "Đã gỡ email." };
+  });
+}
+
+export async function hanhDongTaoTaiKhoanNguoi(_: KetQua, f: FormData): Promise<KetQua> {
+  const p = await batBuocDangNhap();
+  const loai = s(f, "loaiNguoi");
+  if (loai !== "GV" && loai !== "HS") return hanhDongTaoTaiKhoan(_, f);
+  return chay(async () => {
+    const nguoiId = loai === "GV" ? s(f, "giaoVienId") : s(f, "hocSinhId");
+    if (!nguoiId) throw new LoiNghiepVu(loai === "GV" ? "Chưa chọn giáo viên." : "Chưa chọn học sinh.");
+    const r = await taoTaiKhoanChoNguoi(p, {
+      loai, nguoiId, tenDangNhap: s(f, "tuSinh") === "1" ? "" : s(f, "tenDangNhap"), vaiTro: f.getAll("vaiTro").map(String), lopId: s(f, "lopId") || null,
+    }, await layIp());
+    return { thongBao: `Đã tạo tài khoản ${r.tenDangNhap} cho ${r.hoTen}. Mật khẩu mặc định: ${r.matKhau} (phải đổi khi đăng nhập lần đầu).` };
   });
 }
