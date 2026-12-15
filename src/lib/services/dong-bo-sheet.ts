@@ -223,6 +223,15 @@ async function themYeuCau(c: PoolClient, truongId: string, namHocId: string, v: 
   return id;
 }
 
+/** Sau khi điểm thay đổi (ghi nhận, nhập điểm, mở chốt): xếp một yêu cầu đồng bộ nếu chưa có yêu cầu đang chờ. */
+export async function yeuCauSauNhapDiem(p: PhienTruong, tuanId?: string | null): Promise<boolean> {
+  if (!p.namHoc) return false;
+  return giaoDich(nguCanh(p), async (c) => {
+    if ((await c.query(`SELECT 1 FROM dong_bo_sheet WHERE trang_thai IN ('CHUA','DANG') LIMIT 1`)).rowCount) return false;
+    return !!(await themYeuCau(c, p.truong.id, p.namHoc!.id, { tuanId: tuanId || null, loai: "DONG_BO_LAI", nguoiTaoId: p.nguoiDung.id }));
+  });
+}
+
 /** Tạo yêu cầu đồng bộ (sau khi chốt, hoặc người dùng bấm Đồng bộ lại / Đồng bộ toàn bộ). */
 export async function yeuCauDongBo(p: PhienTruong, v: { tuanId?: string | null; loai: Loai }): Promise<string | null> {
   if (v.loai !== "SAU_CHOT") batBuocVaiTro(p, ...XEM);
@@ -246,6 +255,17 @@ async function dungLuoi(c: PoolClient, namHocId: string): Promise<Luoi> {
     `SELECT p.tuan_id, k.lop_id, k.diem::text FROM ket_qua_tuan k JOIN ket_qua_tuan_phien_ban p ON p.id = k.phien_ban_id
       WHERE p.nam_hoc_id = $1 AND p.hien_hanh AND k.tinh_trang = 'CO_DIEM'`, [namHocId])).rows;
   const theo = new Map(diem.map((d) => [`${d.tuan_id}|${d.lop_id}`, Number(d.diem)]));
+  // Tuần chưa chốt: lấy điểm đang có (tạm tính) để bảng luôn cập nhật; khi chốt sẽ thay bằng điểm chính thức.
+  const daChot = new Set(diem.map((d) => String(d.tuan_id)));
+  const tam = (await c.query(
+    `SELECT d.tuan_id, d.lop_id, d.diem::text FROM diem_tuan d JOIN tuan t ON t.id = d.tuan_id
+      WHERE t.nam_hoc_id = $1 AND NOT t.da_huy AND t.trang_thai <> 'DA_CHOT' AND d.huy_luc IS NULL AND d.tinh_trang = 'CO_DIEM' AND d.diem IS NOT NULL`, [namHocId])).rows;
+  const tuanTam = new Set<string>();
+  for (const d of tam) {
+    if (daChot.has(String(d.tuan_id))) continue;
+    theo.set(`${d.tuan_id}|${d.lop_id}`, Number(d.diem));
+    tuanTam.add(String(d.tuan_id));
+  }
   const hocKy = tuan.map((t) => hk
     ? (t.tu_ngay >= hk.hk1Tu && t.tu_ngay <= hk.hk1Den ? "HK1" : t.tu_ngay >= hk.hk2Tu && t.tu_ngay <= hk.hk2Den ? "HK2" : "")
     : (t.so_tuan <= SO_TUAN_HK1 ? "HK1" : "HK2"));
@@ -255,8 +275,8 @@ async function dungLuoi(c: PoolClient, namHocId: string): Promise<Luoi> {
   const tieuDe = `BẢNG THEO DÕI THI ĐUA NĂM HỌC ${n.ten}`.toUpperCase();
   const values: (string | number)[][] = [
     [tieuDe],
-    [`${truong?.ten ?? ""} · Cập nhật ${gioVN(new Date())} · Dữ liệu từ hệ thống quản lý thi đua (chỉ các tuần đã chốt). Không sửa tay: lần đồng bộ sau sẽ ghi đè.`],
-    ["STT", "Lớp", ...tuan.map((t) => `Tuần ${t.so_tuan}`), "Tổng điểm HK1", "Tổng điểm HK2", "Cả năm"],
+    [`${truong?.ten ?? ""} · Cập nhật ${gioVN(new Date())} · Tuần ghi "(tạm)" chưa chốt, điểm còn thay đổi. Không sửa tay: lần đồng bộ sau sẽ ghi đè.`],
+    ["STT", "Lớp", ...tuan.map((t) => `Tuần ${t.so_tuan}${tuanTam.has(String(t.id)) ? " (tạm)" : ""}`), "Tổng điểm HK1", "Tổng điểm HK2", "Cả năm"],
     ["", "", ...hocKy, "", "", ""],
   ];
   const lam2 = (x: number) => Math.round(x * 100) / 100;
