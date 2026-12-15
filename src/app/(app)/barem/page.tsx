@@ -28,7 +28,7 @@ export default async function TrangBarem() {
           {diemGoc !== null && <> Điểm tuần của lớp = điểm gốc <b>{diemVN(diemGoc)}</b> + tổng điểm các ghi nhận.</>}
         </p>
       </section>
-      <KhungGapDoi bat={gapDoi} />
+      {coVaiTro(p, "PHU_TRACH", "DOAN_TRUONG", "QUAN_TRI_TRUONG") && <KhungGapDoi bat={gapDoi} />}
       {(["NEN_NEP", "HOC_TAP"] as const).map((ph) => {
         const dong = ds.filter((t) => t.phan === ph);
         return (
