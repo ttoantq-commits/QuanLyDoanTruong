@@ -7,6 +7,7 @@ import { NutGui } from "@/components/nut-gui";
 import { ChonTuLuu } from "@/components/chon-tu-luu";
 import { hdDatLopChuNhiem, hdNhapExcelGiaoVien, hdSuaGiaoVien, hdThemBoMon, hdThemGiaoVien, hdXoaBoMon, hdXoaGiaoVien } from "@/app/actions/giao-vien";
 import { Icon } from "@/components/bieu-tuong";
+import { NutXoa } from "@/components/nut-xoa";
 
 export const metadata: Metadata = { title: "Giáo viên" };
 
@@ -58,57 +59,61 @@ export default async function TrangGiaoVien() {
 
       <section className="the p-0">
         <div className="px-4 pt-3 font-bold">Danh sách giáo viên ({gv.length})</div>
-        <div className="hidden grid-cols-[2.5rem_1fr_8.5rem_9rem_8.5rem_8rem_3rem] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 md:grid">
-          <span>STT</span><span>Họ và tên</span><span>CCCD</span><span>Môn</span><span>Điện thoại</span><span>Lớp chủ nhiệm</span><span />
+        <div className="hidden grid-cols-[2.5rem_1fr_8.5rem_9rem_8.5rem_10rem] gap-3 border-b border-slate-100 py-2 pl-4 pr-16 text-xs font-semibold text-slate-500 md:grid">
+          <span>STT</span><span>Họ và tên</span><span>CCCD</span><span>Môn</span><span>Điện thoại</span><span>Lớp chủ nhiệm</span>
         </div>
         <ul className="divide-y divide-slate-100">
-          {gv.map((g, i) => (
-            <li key={g.id} className="px-4 py-2">
-              <div className={`grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-3 text-sm md:grid-cols-[2.5rem_1fr_8.5rem_9rem_8.5rem_8rem_3rem] ${g.dangDung ? "" : "text-slate-400"}`}>
-                <span className="text-slate-400">{i + 1}</span>
-                <span className="min-w-0"><b className="font-semibold">{g.hoTen}</b>
+          {gv.map((g, i) => {
+            const tenLopCn = pc.find((l) => l.lopId === lopCn.get(g.id))?.tenLop;
+            const chonCn = sua && g.dangDung && (
+              <FormHanhDong action={hdDatLopChuNhiem}>
+                <input type="hidden" name="giaoVienId" value={g.id} />
+                <input type="hidden" name="lopCu" value={lopCn.get(g.id) ?? ""} />
+                <ChonTuLuu name="lopId" defaultValue={lopCn.get(g.id)} nhan={`Lớp chủ nhiệm của ${g.hoTen}`} className="o-nhap w-full py-1 text-sm">
+                  <option value="">—</option>
+                  {pc.map((l) => (
+                    <option key={l.lopId} value={l.lopId}>{l.tenLop}{l.chuNhiem && l.chuNhiem.giaoVienId !== g.id ? ` (đang: ${l.chuNhiem.hoTen})` : ""}</option>
+                  ))}
+                </ChonTuLuu>
+              </FormHanhDong>
+            );
+            return (
+            <li key={g.id} className="relative px-4 py-2">
+              <div className={`text-sm ${g.dangDung ? "" : "text-slate-400"}`}>
+                <div className="pr-12 md:hidden">
+                  <b className="font-medium">{g.hoTen}</b>
+                  {tenLopCn && <span className="text-slate-500"> · {tenLopCn}</span>}
                   {!g.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}
-                  <span className="block text-xs text-slate-500 md:hidden">{[g.cccd ? `CCCD ${g.cccd}` : sua ? "Thiếu CCCD" : null, g.mon, g.dienThoai].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className={`hidden tabular-nums md:block ${g.cccd ? "" : "text-amber-700"}`}>{g.cccd ?? (sua ? "Thiếu" : "")}</span>
-                <span className="hidden md:block">{g.mon ?? ""}</span>
-                <span className="hidden md:block">{g.dienThoai ?? ""}</span>
-                {sua && (
-                  <FormHanhDong action={hdXoaGiaoVien} className="text-right md:order-last" xacNhan={`Xóa giáo viên ${g.hoTen}?`}>
-                    <input type="hidden" name="id" value={g.id} />
-                    <button type="submit" className="text-xs text-red-700 hover:underline">Xóa</button>
-                  </FormHanhDong>
-                )}
-                {sua && g.dangDung ? (
-                  <FormHanhDong action={hdDatLopChuNhiem} className="col-span-2 col-start-2 mt-1 flex items-center gap-2 md:col-span-1 md:col-start-auto md:mt-0">
-                    <input type="hidden" name="giaoVienId" value={g.id} />
-                    <input type="hidden" name="lopCu" value={lopCn.get(g.id) ?? ""} />
-                    <span className="text-xs text-slate-500 md:hidden">Chủ nhiệm</span>
-                    <ChonTuLuu name="lopId" defaultValue={lopCn.get(g.id)} nhan={`Lớp chủ nhiệm của ${g.hoTen}`} className="o-nhap w-full py-1 text-sm">
-                      <option value="">—</option>
-                      {pc.map((l) => (
-                        <option key={l.lopId} value={l.lopId}>{l.tenLop}{l.chuNhiem && l.chuNhiem.giaoVienId !== g.id ? ` (đang: ${l.chuNhiem.hoTen})` : ""}</option>
-                      ))}
-                    </ChonTuLuu>
-                  </FormHanhDong>
-                ) : <span className="hidden md:block">{pc.find((l) => l.lopId === lopCn.get(g.id))?.tenLop ?? ""}</span>}
+                </div>
+                <div className="hidden grid-cols-[2.5rem_1fr_8.5rem_9rem_8.5rem_10rem] items-center gap-3 pr-12 md:grid">
+                  <span className="text-slate-400">{i + 1}</span>
+                  <span className="min-w-0"><b className="font-medium">{g.hoTen}</b>
+                    {!g.dangDung && <span className="huy-hieu ml-2 bg-slate-200">Ngừng</span>}</span>
+                  <span className={`tabular-nums ${g.cccd ? "" : "text-amber-700"}`}>{g.cccd ?? (sua ? "Thiếu" : "")}</span>
+                  <span>{g.mon ?? ""}</span>
+                  <span>{g.dienThoai ?? ""}</span>
+                  {chonCn || <span>{tenLopCn ?? ""}</span>}
+                </div>
               </div>
               {sua && (
                 <details name="sua">
-                  <summary className="sua cursor-pointer text-xs text-doan md:ml-[3.25rem]">Sửa</summary>
-                  <FormHanhDong action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-[1fr_9rem_10rem_10rem_auto_auto] sm:items-center">
+                  <summary className="sua absolute right-4 top-2 md:top-3.5 cursor-pointer list-none text-sm text-doan [&::-webkit-details-marker]:hidden">Sửa</summary>
+                  <FormHanhDong action={hdSuaGiaoVien} className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_10rem_10rem_auto_auto] lg:items-end">
                     <input type="hidden" name="id" value={g.id} />
-                    <input name="hoTen" defaultValue={g.hoTen} className="o-nhap" required maxLength={100} />
-                    <input name="cccd" defaultValue={g.cccd ?? ""} className="o-nhap" placeholder="CCCD" required inputMode="numeric" pattern="\d{12}" title="12 chữ số" />
-                    <input name="mon" defaultValue={g.mon ?? ""} className="o-nhap" placeholder="Môn" required maxLength={100} />
-                    <input name="dienThoai" defaultValue={g.dienThoai ?? ""} className="o-nhap" placeholder="Số điện thoại" required inputMode="tel" />
-                    <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={g.dangDung} /> Đang dùng</label>
-                    <NutGui className="nut-phu nut-nho">Lưu</NutGui>
+                    <div><label className="nhan">Họ và tên *</label><input name="hoTen" defaultValue={g.hoTen} className="o-nhap" required maxLength={100} /></div>
+                    <div><label className="nhan">CCCD *</label><input name="cccd" defaultValue={g.cccd ?? ""} className="o-nhap tabular-nums" required inputMode="numeric" pattern="\d{12}" title="12 chữ số" /></div>
+                    <div><label className="nhan">Môn *</label><input name="mon" defaultValue={g.mon ?? ""} className="o-nhap" required maxLength={100} /></div>
+                    <div><label className="nhan">Điện thoại *</label><input name="dienThoai" defaultValue={g.dienThoai ?? ""} className="o-nhap" required inputMode="tel" /></div>
+                    <label className="flex items-center gap-1 pb-2 text-sm"><input type="checkbox" name="dangDung" value="1" defaultChecked={g.dangDung} /> Đang dùng</label>
+                    <div><NutGui className="nut-phu nut-nho">Lưu</NutGui></div>
                   </FormHanhDong>
+                  {chonCn && <div className="mt-3 md:hidden"><label className="nhan">Lớp chủ nhiệm</label>{chonCn}</div>}
+                  <NutXoa action={hdXoaGiaoVien} id={g.id} hoi={`Xóa giáo viên ${g.hoTen}?`} className="mt-3 block" />
                 </details>
               )}
             </li>
-          ))}
+            );
+          })}
           {gv.length === 0 && <li className="px-4 py-4 text-sm text-slate-400">Chưa có giáo viên.</li>}
         </ul>
       </section>
