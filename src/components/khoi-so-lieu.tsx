@@ -45,7 +45,7 @@ function BangNhiet({ s, lopNoiBat }: { s: SoLieuTongQuan; lopNoiBat?: string[] }
     return ramp[Math.min(ramp.length - 1, Math.floor(((h - 1) / Math.max(1, n)) * ramp.length))];
   };
   return (
-    <TheGon mo className="sm:col-span-2" tieuDe="Thứ hạng từng tuần" tom={`${s.lop.length} lớp × ${s.tuan.length} tuần`}>
+    <TheGon mo tieuDe="Thứ hạng từng tuần" tom={`${s.lop.length} lớp × ${s.tuan.length} tuần`}>
       <div className="text-xs text-slate-500">Mỗi ô là hạng của lớp trong tuần; màu càng đậm hạng càng cao. Ô trống: tuần đó lớp chưa có điểm.</div>
       <div className="overflow-x-auto">
         <table className="border-separate border-spacing-0.5 text-center text-xs">
@@ -196,9 +196,8 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
         </div>
       </TheGon>
       <NhanDinh tieuDe="Điểm cần chú ý" ds={nhanDinhTruong(s)} />
-      <div className="grid items-start gap-3 sm:grid-cols-2">
+      <div className="luoi-2">
         <TheXepHang mo tuanMacDinh={s.tuanChon} tuan={s.namTuan} lop={s.lop} diem={s.diemNam} />
-        <div className="grid min-w-0 gap-3">
           <BieuDoDuong tieuDe="Điểm bình quân theo khối"
             nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" điểm"
             chuoi={khoi.map((k) => ({ ten: `Khối ${k}`, gt: s.tuan.map((t) => diemTbKhoi(s, k, t.id)) }))} />
@@ -207,10 +206,9 @@ export function KhoiToanTruong({ s }: { s: SoLieuTongQuan }) {
               { ten: "Việc tốt, học tập tốt", mau: MAU.ngoc, gt: s.tuan.map((t) => (coSoTuan(s, t.id) ? s.demTuan[t.id]?.tot ?? 0 : null)) },
               { ten: "Vi phạm", mau: MAU.cam, gt: s.tuan.map((t) => (coSoTuan(s, t.id) ? s.demTuan[t.id]?.xau ?? 0 : null)) },
             ]} />
-        </div>
         <BieuDoTron tieuDe="Lỗi vi phạm nhiều nhất" ds={s.loiTruong} />
-        <BangNhiet s={s} />
       </div>
+      <BangNhiet s={s} />
     </section>
   );
 }
@@ -239,7 +237,7 @@ export function KhoiLop({ s, lopId, vaiTro }: { s: SoLieuTongQuan; lopId: string
         </div>
       </TheGon>
       <NhanDinh tieuDe="Nhận định nhanh" ds={nhanDinhLop(s, lopId)} />
-      <div className="grid items-start gap-3 sm:grid-cols-2">
+      <div className="luoi-2">
         <BieuDoDuong tieuDe="Điểm của lớp"
           nhanX={nhanTuan(s)} nhanDayDu={nhanTuanDayDu(s)} donVi=" điểm"
           chuoi={[
@@ -305,7 +303,7 @@ export function KhoiCoDo({ c }: { c: SoLieuCoDo }) {
           <O nhan="Đã chấm" gt={`${c.lop.length} lớp`} phu={c.lop.slice(0, 4).map((l) => `${l.ten} (${l.so})`).join(", ")} />
         </div>
       </TheGon>
-      {c.tong === 0 ? <p className="text-sm italic text-slate-500">Chưa có lượt ghi nhận nào.</p> : <div className="grid items-start gap-3 sm:grid-cols-2">
+      {c.tong === 0 ? <p className="text-sm italic text-slate-500">Chưa có lượt ghi nhận nào.</p> : <div className="luoi-2">
         <BieuDoDuong demSo tieuDe="Lượt ghi nhận theo tuần" donVi=" lượt"
           nhanX={c.tuan.map((t) => `T${t.soTuan}`)} nhanDayDu={c.tuan.map((t) => `${t.ten} (${ngayVN(t.tuNgay)})`)}
           chuoi={[
