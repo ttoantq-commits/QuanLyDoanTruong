@@ -20,8 +20,8 @@ const NHOM: { ma: NhomTienDo; ten: string; mau: string; nhac: (tuan: string) => 
     nhac: (t) => `Nhắc: ${t} các em chưa có ghi nhận nào cho lớp được phân công. Các em cập nhật ngay nhé.` },
   { ma: "DANG_CHAM", ten: "đã chấm nhưng chưa gửi báo cáo tuần", mau: "bg-amber-100 text-amber-800",
     nhac: (t) => `Nhắc: ${t} các em đã chấm nhưng chưa gửi báo cáo tuần. Các em vào mục Báo cáo từ cờ đỏ, kiểm tra rồi bấm Gửi trước Chủ nhật nhé.` },
-  { ma: "CHUA_CO_THANH_VIEN", ten: "chưa có thành viên cờ đỏ", mau: "bg-slate-200 text-slate-700", nhac: () => "" },
-  { ma: "XONG", ten: "đã gửi báo cáo tuần", mau: "bg-green-100 text-green-800", nhac: () => "" },
+  { ma: "CHUA_CO_THANH_VIEN", ten: "chưa có cờ đỏ", mau: "bg-slate-200 text-slate-700", nhac: () => "" },
+  { ma: "XONG", ten: "đã gửi báo cáo", mau: "bg-green-100 text-green-800", nhac: () => "" },
 ];
 
 export const metadata: Metadata = { title: "Tổng quan" };
@@ -132,12 +132,12 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
       {tuan && tienDo.length > 0 && (
         <section className="the space-y-3 p-0">
           <div className="px-4 pt-3">
-            <h2 className="font-bold">{coDo ? `Tiến độ chấm điểm ${tuan.ten}` : `Tiến độ cờ đỏ · ${tuan.ten}`}</h2>
+            <h2 className="font-bold">{`Tiến độ cờ đỏ · ${tuan.ten}`}</h2>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full bg-green-500" style={{ width: `${Math.round((xong / tienDo.length) * 100)}%` }} />
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              Đã gửi báo cáo <b>{xong}/{tienDo.length}</b> lớp · Chưa có ghi nhận nào: <b className={chuaLam.length ? "text-red-700" : ""}>{chuaLam.length}</b> lớp
+              Đã gửi <b>{xong}/{tienDo.length}</b> · Chưa chấm <b className={chuaLam.length ? "text-red-700" : ""}>{chuaLam.length}</b>
             </p>
           </div>
           <div className="divide-y divide-slate-100">
@@ -152,7 +152,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
                     <p className="min-w-0 flex-1">{coDo ? "Lớp em" : <>Cờ đỏ <b>{ds.map((x) => x.tenLopCham).join(", ")}</b></>} {n.ten}</p>
                   </div>
                   <details className="pl-9">
-                    <summary className="cursor-pointer text-xs text-doan">Chi tiết{quanTri && n.ma !== "XONG" && coTk.length ? " · Nhắc nhở cả nhóm" : ""}</summary>
+                    <summary className="cursor-pointer text-xs text-doan">Chi tiết{quanTri && n.ma !== "XONG" && coTk.length ? " · Nhắc nhở" : ""}</summary>
                     <ul className="mt-1 space-y-0.5 text-xs text-slate-600">
                       {ds.map((x) => (
                         <li key={x.lopBiChamId}>
@@ -207,13 +207,13 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
         {vt.has("GVCN") && (
           <Link href="/bao-cao" className="the block hover:border-doan">
             <div className="font-semibold">Báo cáo tuần</div>
-            <div className="text-sm text-slate-500">Xem báo cáo chung của Đoàn trường và chi tiết lớp chủ nhiệm, gửi phản hồi</div>
+            <div className="text-sm text-slate-500">Xem báo cáo, gửi phản hồi</div>
           </Link>
         )}
         {vt.has("QUAN_TRI_TRUONG") && (
           <Link href="/quan-tri/tai-khoan" className="the block hover:border-doan">
             <div className="font-semibold">Tài khoản và vai trò</div>
-            <div className="text-sm text-slate-500">Tạo tài khoản, gán vai trò, khóa, đặt lại mật khẩu</div>
+            <div className="text-sm text-slate-500">Tạo, phân quyền, đặt lại mật khẩu</div>
           </Link>
         )}
         {(vt.has("QUAN_TRI_TRUONG") || vt.has("PHU_TRACH") || vt.has("DOAN_TRUONG")) && (

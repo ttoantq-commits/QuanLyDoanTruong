@@ -59,7 +59,7 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true, tuanMac
   if (!cuoi) return <TheGon tieuDe="Xếp hạng thi đua" tom="Chưa có điểm tuần nào" mo={mo}><p className="text-sm italic text-slate-400">Chưa có điểm tuần nào.</p></TheGon>;
   const minh = kq.ds.find((d) => lopNoiBat.includes(d.l.id));
   const nhanKy = tab === "TUAN" ? coDiem.find((t) => t.id === tuanId)?.ten : tab === "THANG" ? tenThang(thang) : tab === "HK" ? `Học kỳ ${hk}` : "Năm học";
-  const tom = minh ? `${nhanKy}: lớp ${minh.l.ten} hạng ${minh.hang}/${kq.ds.length}`
+  const tom = minh ? `${nhanKy}: ${minh.l.ten} hạng ${minh.hang}/${kq.ds.length}`
     : `${nhanKy}: ${kq.ds.filter((d) => d.hang === 1).map((d) => d.l.ten).join(", ")} dẫn đầu`;
 
   const chon = "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm";
@@ -94,7 +94,7 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true, tuanMac
           </select>
         )}
         <span className="text-xs text-slate-500">
-          {tab === "TUAN" ? "Điểm tuần" : `Tổng điểm ${kq.soTuan} tuần`} · {kq.ds.length} lớp · chạm vào lớp để xem chi tiết
+          {tab === "TUAN" ? "Điểm tuần" : `Tổng ${kq.soTuan} tuần`} · {kq.ds.length} lớp
         </span>
       </div>
       <BieuDoCotNgang cham
@@ -102,7 +102,7 @@ export function TheXepHang({ tuan, lop, diem, lopNoiBat = [], mo = true, tuanMac
           nhan: d.l.ten, gt: d.tong!, hang: d.hang, noiBat: lopNoiBat.includes(d.l.id),
           chuThich: tab === "TUAN" && d.truoc !== null
             ? (d.truoc === d.hang ? "giữ hạng" : d.truoc > d.hang! ? `▲ ${d.truoc - d.hang!} bậc` : `▼ ${d.hang! - d.truoc} bậc`)
-            : tab === "TUAN" ? `hạng ${d.hang}` : `hạng ${d.hang}, TB ${so(d.tong! / Math.max(1, kq.soTuan))}/tuần`,
+            : tab === "TUAN" ? `hạng ${d.hang}` : `TB ${so(d.tong! / Math.max(1, kq.soTuan))}/tuần`,
         }))} />
     </TheGon>
   );

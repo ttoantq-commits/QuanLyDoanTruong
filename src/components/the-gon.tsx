@@ -3,7 +3,7 @@ export function TheGon({ tieuDe, tom, mo, className = "", children }: {
   tieuDe: React.ReactNode; tom?: React.ReactNode; mo?: boolean; className?: string; children: React.ReactNode;
 }) {
   return (
-    <details className={`the the-gon group m-0 min-w-0 ${className}`} open={mo}>
+    <details className={`the the-gon group min-w-0 ${className}`} open={mo}>
       <summary className="flex cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{tieuDe}</span>
