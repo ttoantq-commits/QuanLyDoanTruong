@@ -26,8 +26,8 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
   const theoHang = (ds: Lop[]) => ds.sort((a, b) => hang(a.id) - hang(b.id)).map((l) => ({ id: l.id, mau: mauTheoHang(hang(l.id), hangCuoi) ?? MAU.xanh }));
   let chon: { id: string; mau: string }[] = [];
   if (xem === "tat-ca") chon = theoHang([...lop]).map((c) => (c.id === lopNoiBat ? { ...c, mau: MAU.xanh } : c));
-  else if (xem === "dau") chon = theoHang(lop.filter((l) => hang(l.id) <= 3));
-  else if (xem === "cuoi") chon = theoHang(lop.filter((l) => hang(l.id) >= hangCuoi - 2));
+  else if (xem === "dau") chon = theoHang(lop.filter((l) => hang(l.id) <= 5));
+  else if (xem === "cuoi") chon = theoHang(lop.filter((l) => hang(l.id) >= hangCuoi - 4));
   else if (xem.startsWith("khoi:")) {
     const ds = lop.filter((l) => String(l.khoi) === xem.slice(5));
     const khac = BANG_MAU.slice(1);
@@ -58,9 +58,8 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
           </>) : (<>
             <option value="tat-ca">Toàn trường</option>
             {khoiDs.map((k) => <option key={k} value={`khoi:${k}`}>Khối {k}</option>)}
-            <option value="dau">Top 3</option>
-            <option value="cuoi">3 lớp xếp cuối</option>
-            {lop.map((l) => <option key={l.id} value={`lop:${l.id}`}>Lớp {l.ten}</option>)}
+            <option value="dau">Top 5 đầu</option>
+            <option value="cuoi">Top 5 cuối</option>
           </>)}
         </select>
         {xem === "tat-ca" && (
