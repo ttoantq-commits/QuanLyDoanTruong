@@ -1,5 +1,5 @@
 "use client";
-// Biểu đồ đường: điểm tuần của các lớp qua cả năm. Các lớp được chọn có màu, các lớp khác là đường xám mờ phía sau.
+// Biểu đồ đường: điểm tuần của các lớp qua cả năm. Chỉ vẽ các lớp được chọn (+ đường TB toàn trường).
 import { useState } from "react";
 import { BieuDoDuong, type Chuoi } from "@/components/bieu-do-tong-quan";
 import { MAU, mauTheoHang } from "@/lib/bieu-do";
@@ -43,7 +43,6 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
   const lopToi = lop.find((l) => l.id === lopNoiBat);
   const ten = (id: string) => lop.find((l) => l.id === id)?.ten ?? "";
   const chuoi: Chuoi[] = [
-    ...lop.filter((l) => !chon.some((c) => c.id === l.id)).map((l) => ({ ten: l.ten, nen: true, gt: coDiem.map((t) => diem[l.id]?.[t.id] ?? null) })),
     ...chon.map((c) => ({ ten: `${ten(c.id)} (hạng ${hang(c.id)})`, mau: c.mau, gt: coDiem.map((t) => diem[c.id]?.[t.id] ?? null) })),
     { ten: "TB toàn trường", mau: "#334155", net: true, gt: tb },
   ];
