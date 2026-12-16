@@ -2,12 +2,12 @@
 // Biểu đồ đường: điểm tuần của các lớp qua cả năm. Chỉ vẽ các lớp được chọn (+ đường TB toàn trường).
 import { useState } from "react";
 import { BieuDoDuong, type Chuoi } from "@/components/bieu-do-tong-quan";
-import { MAU, mauTheoHang } from "@/lib/bieu-do";
 import { ngayVN } from "@/lib/dinh-dang";
 
 type Tuan = { id: string; soTuan: number; ten: string; tuNgay: string };
 type Lop = { id: string; ten: string; khoi: number | null };
-const BANG_MAU = [MAU.xanh, MAU.cam, MAU.ngoc, MAU.tim, MAU.vang, MAU.hong, "#0e7490", "#65a30d", "#7c2d12", "#475569"];
+// 10 màu dễ phân biệt (không trùng xanh dương của "lớp mình", không xám như đường TB).
+const BANG_MAU = ["#e6194b", "#3cb44b", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#9a6324", "#bfa100", "#469990", "#800000"];
 
 /** lopNoiBat: GVCN/cán bộ lớp — chỉ chọn Lớp mình / Khối mình / Toàn trường. */
 export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
@@ -23,18 +23,22 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
   const hangCuoi = muc.length;
   const khoiDs = [...new Set(lop.map((l) => l.khoi).filter((k): k is number => k !== null))].sort((a, b) => a - b);
 
-  const theoHang = (ds: Lop[]) => ds.sort((a, b) => hang(a.id) - hang(b.id)).map((l) => ({ id: l.id, mau: mauTheoHang(hang(l.id), hangCuoi) ?? MAU.xanh }));
+  // Màu theo số lớp được chọn: ≤10 lớp dùng 10 màu tách biệt; nhiều hơn thì chia đều vòng màu, xen đậm/nhạt.
+  // Lớp của GVCN luôn màu xanh dương đậm.
+  const toMau = (ds: Lop[]) => {
+    const khac = ds.filter((l) => l.id !== lopNoiBat);
+    const bang = (n: number) => (n <= BANG_MAU.length ? BANG_MAU.slice(0, n)
+      : Array.from({ length: n }, (_, i) => `hsl(${Math.round((i * 360) / n)} ${i % 2 ? 80 : 65}% ${i % 2 ? 32 : 48}%)`));
+    const b = bang(khac.length);
+    return ds.map((l) => ({ id: l.id, mau: l.id === lopNoiBat ? "#1d4ed8" : b[khac.indexOf(l)] }));
+  };
+  const theoHang = (ds: Lop[]) => toMau(ds.sort((a, b) => hang(a.id) - hang(b.id)));
   let chon: { id: string; mau: string }[] = [];
-  if (xem === "tat-ca") chon = theoHang([...lop]).map((c) => (c.id === lopNoiBat ? { ...c, mau: MAU.xanh } : c));
+  if (xem === "tat-ca") chon = theoHang([...lop]);
   else if (xem === "dau") chon = theoHang(lop.filter((l) => hang(l.id) <= 5));
   else if (xem === "cuoi") chon = theoHang(lop.filter((l) => hang(l.id) >= hangCuoi - 4));
-  else if (xem.startsWith("khoi:")) {
-    const ds = lop.filter((l) => String(l.khoi) === xem.slice(5));
-    const khac = BANG_MAU.slice(1);
-    chon = ds.map((l, i) => ({ id: l.id, mau: l.id === lopNoiBat ? MAU.xanh : khac[i % khac.length] }));
-  } else {
-    chon = [{ id: xem.slice(4), mau: MAU.xanh }];
-  }
+  else if (xem.startsWith("khoi:")) chon = toMau(lop.filter((l) => String(l.khoi) === xem.slice(5)));
+  else chon = [{ id: xem.slice(4), mau: "#1d4ed8" }];
   // Điểm trung bình toàn trường mỗi tuần (các lớp có điểm).
   const tb = coDiem.map((t) => {
     const v = lop.map((l) => diem[l.id]?.[t.id]).filter((x): x is number => x !== undefined);
@@ -47,7 +51,7 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
     { ten: "TB toàn trường", mau: "#334155", net: true, gt: tb },
   ];
   return (
-    <BieuDoDuong caoLon tieuDe="Điểm các lớp qua các tuần" donVi=" điểm" anChuGiai={xem === "tat-ca"}
+    <BieuDoDuong caoLon tieuDe="Điểm các lớp qua các tuần" donVi=" điểm"
       dauKhung={<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <select className="w-fit rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" value={xem} onChange={(e) => datXem(e.target.value)} aria-label="Xem lớp">
           {lopToi ? (<>
@@ -61,12 +65,6 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
             <option value="cuoi">Top 5 cuối</option>
           </>)}
         </select>
-        {xem === "tat-ca" && (
-          <span className="flex flex-wrap items-center gap-x-3 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1"><svg width="18" height="8" aria-hidden><line x1="0" x2="18" y1="4" y2="4" stroke="#334155" strokeWidth="2" strokeDasharray="4 3" /></svg>TB toàn trường</span>
-            {lopToi && <span className="inline-flex items-center gap-1"><svg width="18" height="8" aria-hidden><line x1="0" x2="18" y1="4" y2="4" stroke={MAU.xanh} strokeWidth="2" /></svg>Lớp {lopToi.ten}</span>}
-          </span>
-        )}
       </div>}
       nhanX={coDiem.map((t) => `T${t.soTuan}`)} nhanDayDu={coDiem.map((t) => `${t.ten} (${ngayVN(t.tuNgay)})`)} chuoi={chuoi} />
   );
