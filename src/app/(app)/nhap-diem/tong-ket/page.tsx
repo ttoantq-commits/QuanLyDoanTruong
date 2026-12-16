@@ -46,7 +46,7 @@ export default async function TrangTongKet({ searchParams }: { searchParams: Pro
         {b.tuan.daChot ? (
           <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm"><Icon ten="khoa" /> Tuần đã chốt nên không sửa được điểm. Muốn sửa, hãy đề nghị mở chốt ở chế độ <b>Chi tiết</b>.</p>
         ) : (
-        <FormHanhDong action={hdLuuTongKet} className="space-y-3">
+        <FormHanhDong key={b.tuan.id} action={hdLuuTongKet} className="space-y-3">
           <input type="hidden" name="tuanId" value={b.tuan.id} />
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 lg:grid lg:grid-cols-3 lg:divide-y-0">
             {b.dong.map((d) => (
