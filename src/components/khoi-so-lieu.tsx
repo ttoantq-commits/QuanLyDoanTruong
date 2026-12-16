@@ -64,8 +64,7 @@ function BangNhiet({ s, lopNoiBat }: { s: SoLieuTongQuan; lopNoiBat?: string[] }
           <thead><tr><th className="sticky left-0 w-14 bg-white px-1 text-left font-medium text-slate-500">Lớp</th>
             {tuan.map((t) => <th key={t.id} className="min-w-8 font-medium text-slate-500">T{t.soTuan}</th>)}</tr></thead>
           <tbody>
-            {s.tong.map((d) => {
-              const l = s.lop.find((x) => x.id === d.lopId)!;
+            {[...s.lop].sort((a, b) => a.ten.localeCompare(b.ten, "vi", { numeric: true })).map((l) => {
               return (
                 <tr key={l.id}>
                   <td className={`sticky left-0 bg-white px-1 text-left ${lopNoiBat?.includes(l.id) ? "font-bold text-orange-700" : ""}`}>{l.ten}</td>
