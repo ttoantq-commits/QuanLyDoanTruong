@@ -66,7 +66,8 @@ function tomDuong(nhanX: string[], chuoi: Chuoi[], donVi: string) {
 export type Chuoi = { ten: string; gt: (number | null)[]; mau?: string; net?: boolean; /** Đường nền xám mờ: không chú giải, không chấm, không hiện trong ô chi tiết. */ nen?: boolean };
 
 /** Đường theo tuần (nhiều chuỗi). daoTruc: số nhỏ ở trên (dùng cho thứ hạng). */
-export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo, mo, anChuGiai, dauKhung }: {
+export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi = "", daoTruc, nhanDayDu: nhanDayDu0, demSo, mo, anChuGiai, dauKhung, caoLon }: {
+  /** Biểu đồ cao hơn (nhiều đường). */ caoLon?: boolean;
   /** Không hiện chú giải (nhiều chuỗi, đã có cách nhận biết khác). */ anChuGiai?: boolean;
   /** Phần tử đặt ngay dưới tiêu đề (ví dụ ô chọn). */ dauKhung?: React.ReactNode;
   mo?: boolean; tieuDe: string; phu?: string; nhanX: string[]; chuoi: Chuoi[]; donVi?: string; daoTruc?: boolean; nhanDayDu?: string[];
@@ -113,7 +114,7 @@ export function BieuDoDuong({ tieuDe, phu, nhanX: nhanX0, chuoi: chuoi0, donVi =
   const dem = Math.max(1, (lon - nho) * 0.15, Math.abs(lon) * 0.05);
   const m = daoTruc ? moc(1, Math.max(2, ...tatCa)) : demSo ? moc(0, Math.max(4, ...tatCa)) : moc(nho - (lon - nho < 1 ? dem : 0), lon + (lon - nho < 1 ? dem : 0));
   const [lo, hi] = daoTruc ? [1, m[m.length - 1]] : [m[0], m[m.length - 1]];
-  const trai = 44, phai = 12, tren = 12, duoi = 26, H = 220;
+  const trai = 44, phai = 12, tren = 12, duoi = 26, H = caoLon ? (W < 640 ? 340 : 480) : 220;
   const buoc = nhanX.length > 1 ? (W - trai - phai) / (nhanX.length - 1) : 0;
   const x = (i: number) => (nhanX.length > 1 ? trai + i * buoc : (W + trai) / 2);
   const y = (v: number) => {
@@ -190,7 +191,7 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
   const m = cham ? moc(Math.min(...ds.map((d) => d.gt)), Math.max(...ds.map((d) => d.gt))) : [];
   const min = cham ? m[0] : Math.min(0, ...ds.map((d) => d.gt)), max = cham ? m[m.length - 1] : Math.max(0, ...ds.map((d) => d.gt));
   const coHang = ds.some((d) => d.hang != null);
-  const trai = coHang ? 80 : 52, phai = 72, hang = 22, tren = cham ? 20 : 4;
+  const trai = coHang ? 128 : 52, phai = 72, hang = 22, tren = cham || coHang ? 20 : 4;
   const H = tren + ds.length * hang + 4;
   const x = (v: number) => trai + ((v - min) / (max - min || 1)) * (W - trai - phai);
   const coNoiBat = ds.some((d) => d.noiBat);
@@ -208,6 +209,13 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
             <text x={x(t)} y={tren - 8} fontSize={11} fill={CHU_PHU} textAnchor="middle">{so(t)}</text>
           </g>
         ))}
+        {coHang && (
+          <g fontSize={11} fill={CHU_PHU} fontWeight={700}>
+            <text x={16} y={tren - 8} textAnchor="middle">STT</text>
+            <text x={50} y={tren - 8} textAnchor="middle">Hạng</text>
+            <text x={trai - 16} y={tren - 8} textAnchor="end">Lớp</text>
+          </g>
+        )}
         {!cham && min < 0 && <line x1={x(0)} x2={x(0)} y1={0} y2={H} stroke={CHU_PHU} />}
         {ds.map((d, i) => {
           const yy = tren + i * hang;
@@ -217,8 +225,9 @@ export function BieuDoCotNgang({ tieuDe, phu, ds, donVi = "", cham, mo }: {
           return (
             <g key={d.nhan} onPointerEnter={() => datChon(i)} onClick={() => datChon(i)}>
               <rect x={0} y={yy} width={W} height={hang} fill={chon === i ? "#f1f5f9" : "transparent"} />
-              {d.hang != null && <text x={16} y={yy + hang / 2 + 4} fontSize={11} fill={mh ?? CHU_PHU} fontWeight={mh ? 700 : 400} textAnchor="middle">{d.hang}</text>}
-              <text x={trai - 8} y={yy + hang / 2 + 4} fontSize={12} fill={CHU} textAnchor="end" fontWeight={d.noiBat ? 700 : 400}>{d.nhan}</text>
+              {coHang && <text x={16} y={yy + hang / 2 + 4} fontSize={11} fill={CHU_PHU} textAnchor="middle">{i + 1}</text>}
+              {d.hang != null && <text x={50} y={yy + hang / 2 + 4} fontSize={11} fill={mh ?? CHU_PHU} fontWeight={mh ? 700 : 400} textAnchor="middle">{d.hang}</text>}
+              <text x={trai - (coHang ? 16 : 8)} y={yy + hang / 2 + 4} fontSize={12} fill={CHU} textAnchor="end" fontWeight={d.noiBat ? 700 : 400}>{d.nhan}</text>
               {cham ? (
                 <>
                   <line x1={x(min)} x2={x(d.gt)} y1={yy + hang / 2} y2={yy + hang / 2} stroke={mh ? mh + "66" : d.noiBat ? "#fbd0b9" : "#cce3fd"} strokeWidth={2} />

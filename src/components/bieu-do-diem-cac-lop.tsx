@@ -48,7 +48,7 @@ export function BieuDoDiemCacLop({ tuan, lop, diem, lopNoiBat }: {
     { ten: "TB toàn trường", mau: "#334155", net: true, gt: tb },
   ];
   return (
-    <BieuDoDuong tieuDe="Điểm các lớp qua các tuần" donVi=" điểm" anChuGiai={xem === "tat-ca"}
+    <BieuDoDuong caoLon tieuDe="Điểm các lớp qua các tuần" donVi=" điểm" anChuGiai={xem === "tat-ca"}
       dauKhung={<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <select className="w-fit rounded-md border border-slate-300 bg-white px-2 py-1 text-sm" value={xem} onChange={(e) => datXem(e.target.value)} aria-label="Xem lớp">
           {lopToi ? (<>
